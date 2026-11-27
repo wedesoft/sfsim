@@ -87,6 +87,30 @@
     gui))
 
 
+(defn update-fullscreen!
+  "Synchronize window mode and GUI scale with the fullscreen setting"
+  [state gui window window-width window-height]
+  (when (not= (-> @state :input :sfsim.input/fullscreen) (-> @state :gui :sfsim.gui/fullscreen))
+    (let [fullscreen     (-> @state :input :sfsim.input/fullscreen)
+          monitor        (GLFW/glfwGetPrimaryMonitor)
+          mode           (GLFW/glfwGetVideoMode monitor)
+          desktop-width  (.width ^GLFWVidMode mode)
+          desktop-height (.height ^GLFWVidMode mode)]
+      (gui/destroy-navball @gui)
+      (gui/destroy-nuklear-gui-with-font @gui)
+      (if fullscreen
+        (let [scale (double (/ desktop-height ^long window-height))]
+          (GLFW/glfwSetWindowMonitor window 0 0 0 desktop-width desktop-height GLFW/GLFW_DONT_CARE)
+          (reset! gui (make-gui scale)))
+        (do
+          (GLFW/glfwSetWindowMonitor window 0
+                                     (quot (- desktop-width ^long window-width) 2)
+                                     (quot (- desktop-height ^long window-height) 2)
+                                     window-width window-height GLFW/GLFW_DONT_CARE)
+          (reset! gui (make-gui 1.0))))
+      (swap! state assoc-in [:gui :sfsim.gui/fullscreen] fullscreen))))
+
+
 (defn update-menu
   "Update state variable with window method"
   [state]
@@ -253,25 +277,7 @@
         (jolt/set-restitution body 0.25)
         (jolt/optimize-broad-phase)
         (while (not (GLFW/glfwWindowShouldClose window))
-               (when (not= (-> @state :input :sfsim.input/fullscreen) (-> @state :gui :sfsim.gui/fullscreen))
-                 (let [fullscreen     (-> @state :input :sfsim.input/fullscreen)
-                       monitor        (GLFW/glfwGetPrimaryMonitor)
-                       mode           (GLFW/glfwGetVideoMode monitor)
-                       desktop-width  (.width ^GLFWVidMode mode)
-                       desktop-height (.height ^GLFWVidMode mode)]
-                   (gui/destroy-navball @gui)
-                   (gui/destroy-nuklear-gui-with-font @gui)
-                   (if fullscreen
-                     (let [scale (double (/ desktop-height ^long window-height))]
-                       (GLFW/glfwSetWindowMonitor window 0 0 0 desktop-width desktop-height GLFW/GLFW_DONT_CARE)
-                       (reset! gui (make-gui scale)))
-                     (do
-                       (GLFW/glfwSetWindowMonitor window 0
-                                                  (quot (- desktop-width ^long window-width) 2)
-                                                  (quot (- desktop-height ^long window-height) 2)
-                                                  window-width window-height GLFW/GLFW_DONT_CARE)
-                       (reset! gui (make-gui 1.0))))
-                   (swap! state assoc-in [:gui :sfsim.gui/fullscreen] fullscreen)))
+               (update-fullscreen! state gui window window-width window-height)
                (swap! state update-window-size window)
                (let [dt              (elapsed-time)
                      time-lapse-info (-> @state
