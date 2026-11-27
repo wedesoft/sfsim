@@ -110,12 +110,17 @@
        (- 3.0 ^double gear)])))
 
 
+(defn wheel-animation
+  "Get vector with animation timings to animate the spacecraft wheels"
+  [physics-state]
+  (mapv #(mod (/ ^double % (* 2.0 PI)) 1.0) (physics/get-wheel-angles physics-state)))
+
+
 (defn animate-spacecraft
   "Apply landing gear and wheel animations to the spacecraft scene"
   [scene physics-state]
-  (let [wheel-animation (map #(mod (/ ^double % (* 2.0 PI)) 1.0)
-                             (physics/get-wheel-angles physics-state))
-        gear-animation (gear-animation physics-state)]
+  (let [wheel-animation (wheel-animation physics-state)
+        gear-animation  (gear-animation physics-state)]
     (model/apply-transforms
       scene
       (model/animations-frame
