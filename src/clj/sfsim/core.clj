@@ -110,6 +110,24 @@
        (- 3.0 ^double gear)])))
 
 
+(defn animate-spacecraft
+  "Apply landing gear and wheel animations to the spacecraft scene"
+  [scene physics-state]
+  (let [wheel-animation (map #(mod (/ ^double % (* 2.0 PI)) 1.0)
+                             (physics/get-wheel-angles physics-state))
+        gear-animation (gear-animation physics-state)]
+    (model/apply-transforms
+      scene
+      (model/animations-frame
+        scene
+        {"GearLeft" (nth gear-animation 0)
+         "GearRight" (nth gear-animation 1)
+         "GearFront" (nth gear-animation 2)
+         "WheelLeft" (nth wheel-animation 0)
+         "WheelRight" (nth wheel-animation 1)
+         "WheelFront" (nth wheel-animation 2)}))))
+
+
 (defn sunlight-direction
   "Determine vector to sun"
   [earth-sun jd-ut]
@@ -293,19 +311,7 @@
                        light-direction    (sunlight-direction earth-sun jd-ut)
                        model-vars         (model/make-model-vars (:sfsim.physics/offset-seconds (:physics @state)) pressure
                                                                  (:sfsim.physics/throttle (:physics @state)))
-                       wheels-scene       (let [wheel-animation (map #(mod (/ ^double % (* 2.0 PI)) 1.0)
-                                                                     (physics/get-wheel-angles (:physics @state)))
-                                                gear-animation (gear-animation (:physics @state))]
-                                            (model/apply-transforms
-                                              (first (:sfsim.graphics/scenes graphics))
-                                              (model/animations-frame
-                                                model
-                                                {"GearLeft" (nth gear-animation 0)
-                                                 "GearRight" (nth gear-animation 1)
-                                                 "GearFront" (nth gear-animation 2)
-                                                 "WheelLeft" (nth wheel-animation 0)
-                                                 "WheelRight" (nth wheel-animation 1)
-                                                 "WheelFront" (nth wheel-animation 2)})))
+                       wheels-scene       (animate-spacecraft model (:physics @state))
                        tree               (planet/get-current-tree tile-tree)
                        graphics           (assoc-in graphics [:sfsim.graphics/scenes 0] wheels-scene)
                        frame              (-> (graphics/make-frame graphics
