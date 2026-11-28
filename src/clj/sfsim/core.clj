@@ -87,6 +87,13 @@
     gui))
 
 
+(defn destroy-gui
+  "Destroy GUI object"
+  [gui]
+  (gui/destroy-navball gui)
+  (gui/destroy-nuklear-gui-with-font gui))
+
+
 (defn update-fullscreen!
   "Synchronize window mode and GUI scale with the fullscreen setting"
   [state gui window window-width window-height]
@@ -96,8 +103,7 @@
           mode           (GLFW/glfwGetVideoMode monitor)
           desktop-width  (.width ^GLFWVidMode mode)
           desktop-height (.height ^GLFWVidMode mode)]
-      (gui/destroy-navball @gui)
-      (gui/destroy-nuklear-gui-with-font @gui)
+      (destroy-gui @gui)
       (if fullscreen
         (let [scale (double (/ desktop-height ^long window-height))]
           (GLFW/glfwSetWindowMonitor window 0 0 0 desktop-width desktop-height GLFW/GLFW_DONT_CARE)
@@ -392,8 +398,7 @@
         (graphics/destroy-graphics2 graphics)
         (render/destroy-opengl-queries)
         (audio/destroy-audio-state audio-state)
-        (gui/destroy-navball @gui)
-        (gui/destroy-nuklear-gui-with-font @gui)
+        (destroy-gui @gui)
         (destroy-runtime runtime)
         (jolt/jolt-destroy)
         (GLFW/glfwTerminate)))
