@@ -165,6 +165,37 @@
     (normalize (mulv icrs-to-earth sun-pos))))
 
 
+(defn make-runway-overlay
+  [longitude latitude]
+  (let [earth-radius (:sfsim.planet/radius config/planet-config)
+        diffuse-tex  (texture/make-rgb-texture :sfsim.texture/linear :sfsim.texture/repeat
+                                               (image/slurp-image "data/texture/asphalt-diffuse.jpg"))
+        normal-tex   (texture/make-rgb-texture :sfsim.texture/linear :sfsim.texture/repeat
+                                               (image/slurp-image "data/texture/asphalt-normals.png"))
+        markings-tex (texture/make-rgb-texture :sfsim.texture/nearest :sfsim.texture/clamp
+                                               (image/slurp-image "data/texture/runway-markings.png"))]
+    (texture/generate-mipmap diffuse-tex)
+    (texture/generate-mipmap normal-tex)
+    {:sfsim.planet/overlay-to-world (reduce mulm
+                                            [(rotation-matrix (rotation-matrix-3d-z longitude))
+                                             (rotation-matrix (rotation-matrix-3d-y (- latitude)))
+                                             (rotation-matrix (rotation-matrix-3d-y (/ PI 2)))
+                                             (rotation-matrix (rotation-matrix-3d-z (/ PI 2)))
+                                             (transformation-matrix (eye 3) (vec3 -25 -50 earth-radius))])
+     :sfsim.planet/overlay-dx 50.0
+     :sfsim.planet/overlay-dy 3350.0
+     :sfsim.planet/diffuse-tex diffuse-tex
+     :sfsim.planet/normal-tex normal-tex
+     :sfsim.planet/markings-tex markings-tex}))
+
+
+(defn destroy-runway-overlay
+  [overlay]
+  (texture/destroy-texture (:sfsim.planet/markings-tex overlay))
+  (texture/destroy-texture (:sfsim.planet/normal-tex overlay))
+  (texture/destroy-texture (:sfsim.planet/diffuse-tex overlay)))
+
+
 (defn init-runtime
   []
   (let [window-width        (:sfsim.render/window-width config/render-config)
@@ -209,21 +240,7 @@
     (let [runtime             (init-runtime)
           longitude           (to-radians -1.3747)
           latitude            (to-radians 50.9672)
-          earth-radius        (:sfsim.planet/radius config/planet-config)
-          overlay             {:sfsim.planet/overlay-to-world (reduce mulm
-                                                                      [(rotation-matrix (rotation-matrix-3d-z longitude))
-                                                                       (rotation-matrix (rotation-matrix-3d-y (- latitude)))
-                                                                       (rotation-matrix (rotation-matrix-3d-y (/ PI 2)))
-                                                                       (rotation-matrix (rotation-matrix-3d-z (/ PI 2)))
-                                                                       (transformation-matrix (eye 3) (vec3 -25 -50 earth-radius))])
-                               :sfsim.planet/overlay-dx 50.0
-                               :sfsim.planet/overlay-dy 3350.0
-                               :sfsim.planet/diffuse-tex (texture/make-rgb-texture :sfsim.texture/linear :sfsim.texture/repeat
-                                                                                   (image/slurp-image "data/texture/asphalt-diffuse.jpg"))
-                               :sfsim.planet/normal-tex (texture/make-rgb-texture :sfsim.texture/linear :sfsim.texture/repeat
-                                                                                  (image/slurp-image "data/texture/asphalt-normals.png"))
-                               :sfsim.planet/markings-tex (texture/make-rgb-texture :sfsim.texture/nearest :sfsim.texture/clamp
-                                                                                    (image/slurp-image "data/texture/runway-markings.png"))}
+          overlay             (make-runway-overlay longitude latitude)
           height              0.0
           object-radius       (:sfsim.model/object-radius config/model-config)
           graphics            (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
@@ -238,8 +255,6 @@
           event-buffer        (atom (make-event-buffer))
           user-stats          (steam/initialize)]
 
-      (texture/generate-mipmap (:sfsim.planet/diffuse-tex overlay))
-      (texture/generate-mipmap (:sfsim.planet/normal-tex overlay))
 
       ; (when user-stats
       ;   (steam/debug-reset-all-achievements! user-stats))
@@ -374,8 +389,7 @@
                  (swap! frametime (fn [^double x] (+ (* 0.95 x) (* 0.05 ^double dt))))
                  (swap! uptime + ^double dt)
                  (swap! frame-counter inc)))
-        (texture/destroy-texture (:sfsim.planet/normal-tex overlay))
-        (texture/destroy-texture (:sfsim.planet/diffuse-tex overlay))
+        (destroy-runway-overlay overlay)
         (planet/destroy-tile-tree tile-tree)
         (graphics/destroy-graphics2 graphics)
         (render/destroy-opengl-queries)
