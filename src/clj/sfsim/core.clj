@@ -75,8 +75,8 @@
         height (int-array 1)]
     (GLFW/glfwGetWindowSize ^long window ^ints width ^ints height)
     (-> state
-        (assoc-in [:gui :sfsim.gui/window-width] (aget width 0))
-        (assoc-in [:gui :sfsim.gui/window-height] (aget height 0)))))
+        (assoc-in [:gui-state :sfsim.gui/window-width] (aget width 0))
+        (assoc-in [:gui-state :sfsim.gui/window-height] (aget height 0)))))
 
 
 (defn make-gui
@@ -90,7 +90,7 @@
 (defn update-menu
   "Update state variable with window method"
   [state]
-  (update-in state [:gui :sfsim.gui/menu]
+  (update-in state [:gui-state :sfsim.gui/menu]
              (fn [menu]
                  (when (-> state :input :sfsim.input/menu)
                    (or menu gui/main-dialog)))))
@@ -215,7 +215,8 @@
                                  :sfsim.gui/message-text nil}
             gui                 (atom (make-gui 1.0))
             audio-state         (audio/make-audio-state)
-            state               (atom {:gui gui-state
+            ; TODO: remove window, surface, and user stats (put into runtime hashmap)
+            state               (atom {:gui-state gui-state
                                        :input input-state
                                        :physics physics-state
                                        :camera camera-state
@@ -230,7 +231,7 @@
         (jolt/set-restitution body 0.25)
         (jolt/optimize-broad-phase)
         (while (not (GLFW/glfwWindowShouldClose window))
-               (when (not= (-> @state :input :sfsim.input/fullscreen) (-> @state :gui :sfsim.gui/fullscreen))
+               (when (not= (-> @state :input :sfsim.input/fullscreen) (-> @state :gui-state :sfsim.gui/fullscreen))
                  (let [fullscreen     (-> @state :input :sfsim.input/fullscreen)
                        monitor        (GLFW/glfwGetPrimaryMonitor)
                        mode           (GLFW/glfwGetVideoMode monitor)
@@ -248,7 +249,7 @@
                                                   (quot (- desktop-height ^long window-height) 2)
                                                   window-width window-height GLFW/GLFW_DONT_CARE)
                        (reset! gui (make-gui 1.0))))
-                   (swap! state assoc-in [:gui :sfsim.gui/fullscreen] fullscreen)))
+                   (swap! state assoc-in [:gui-state :sfsim.gui/fullscreen] fullscreen)))
                (swap! state update-window-size window)
                (let [dt              (elapsed-time)
                      time-lapse-info (-> @state
@@ -257,12 +258,12 @@
                                          (physics/time-lapse-limit (:physics @state)
                                                                    config/planet-config
                                                                    (-> @state :input :sfsim.input/controls)))
-                     window-width    (-> @state :gui :sfsim.gui/window-width)
-                     window-height   (-> @state :gui :sfsim.gui/window-height)]
+                     window-width    (-> @state :gui-state :sfsim.gui/window-width)
+                     window-height   (-> @state :gui-state :sfsim.gui/window-height)]
                  (swap! state assoc-in [:input :sfsim.input/time-lapse] (:sfsim.physics/time-lapse time-lapse-info))
-                 (swap! state update :gui gui/flash-message-update dt)
+                 (swap! state update :gui-state gui/flash-message-update dt)
                  (when-let [message (:sfsim.physics/message time-lapse-info)]
-                   (swap! state update :gui gui/set-flash-message message))
+                   (swap! state update :gui-state gui/set-flash-message message))
                  (planet/update-tile-tree (assoc (:sfsim.graphics/planet-geometry-renderer graphics)
                                                  :sfsim.planet/config config/planet-config)
                                           tile-tree (:sfsim.render/vfov config/render-config) window-height
@@ -325,7 +326,7 @@
                    (render/onscreen-render window
                                            (graphics/render-lighting frame graphics)
                                            (render/with-culling :sfsim.render/noculling
-                                             (let [menu (-> @state :gui :sfsim.gui/menu)]
+                                             (let [menu (-> @state :gui-state :sfsim.gui/menu)]
                                                (GLFW/glfwSetInputMode window GLFW/GLFW_CURSOR
                                                                       (if menu GLFW/GLFW_CURSOR_NORMAL GLFW/GLFW_CURSOR_HIDDEN))
                                                (when menu (swap! state menu @gui window-width window-height)))
