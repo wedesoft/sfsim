@@ -87,6 +87,30 @@
     gui))
 
 
+(defn update-fullscreen!
+  "Synchronize window mode and GUI scale with the fullscreen setting"
+  [state gui window window-width window-height]
+  (when (not= (-> @state :input :sfsim.input/fullscreen) (-> @state :gui-state :sfsim.gui/fullscreen))
+    (let [fullscreen     (-> @state :input :sfsim.input/fullscreen)
+          monitor        (GLFW/glfwGetPrimaryMonitor)
+          mode           (GLFW/glfwGetVideoMode monitor)
+          desktop-width  (.width ^GLFWVidMode mode)
+          desktop-height (.height ^GLFWVidMode mode)]
+      (gui/destroy-navball @gui)
+      (gui/destroy-nuklear-gui-with-font @gui)
+      (if fullscreen
+        (let [scale (double (/ desktop-height ^long window-height))]
+          (GLFW/glfwSetWindowMonitor window 0 0 0 desktop-width desktop-height GLFW/GLFW_DONT_CARE)
+          (reset! gui (make-gui scale)))
+        (do
+          (GLFW/glfwSetWindowMonitor window 0
+                                     (quot (- desktop-width ^long window-width) 2)
+                                     (quot (- desktop-height ^long window-height) 2)
+                                     window-width window-height GLFW/GLFW_DONT_CARE)
+          (reset! gui (make-gui 1.0))))
+      (swap! state assoc-in [:gui-state :sfsim.gui/fullscreen] fullscreen))))
+
+
 (defn update-menu
   "Update state variable with window method"
   [state]
@@ -110,12 +134,79 @@
        (- 3.0 ^double gear)])))
 
 
+(defn wheel-animation
+  "Get vector with animation timings to animate the spacecraft wheels"
+  [physics-state]
+  (mapv #(mod (/ ^double % (* 2.0 PI)) 1.0) (physics/get-wheel-angles physics-state)))
+
+
+(defn animate-spacecraft
+  "Apply landing gear and wheel animations to the spacecraft scene"
+  [scene physics-state]
+  (let [wheel-animation (wheel-animation physics-state)
+        gear-animation  (gear-animation physics-state)]
+    (model/apply-transforms
+      scene
+      (model/animations-frame
+        scene
+        {"GearLeft" (nth gear-animation 0)
+         "GearRight" (nth gear-animation 1)
+         "GearFront" (nth gear-animation 2)
+         "WheelLeft" (nth wheel-animation 0)
+         "WheelRight" (nth wheel-animation 1)
+         "WheelFront" (nth wheel-animation 2)}))))
+
+
 (defn sunlight-direction
   "Determine vector to sun"
   [earth-sun jd-ut]
   (let [icrs-to-earth (inverse (astro/earth-to-icrs jd-ut))
         sun-pos       (earth-sun jd-ut)]
     (normalize (mulv icrs-to-earth sun-pos))))
+
+
+(defn make-runway-overlay
+  [longitude latitude]
+  (let [earth-radius (:sfsim.planet/radius config/planet-config)
+        diffuse-tex  (texture/make-rgb-texture :sfsim.texture/linear :sfsim.texture/repeat
+                                               (image/slurp-image "data/texture/asphalt-diffuse.jpg"))
+        normal-tex   (texture/make-rgb-texture :sfsim.texture/linear :sfsim.texture/repeat
+                                               (image/slurp-image "data/texture/asphalt-normals.png"))
+        markings-tex (texture/make-rgb-texture :sfsim.texture/nearest :sfsim.texture/clamp
+                                               (image/slurp-image "data/texture/runway-markings.png"))]
+    (texture/generate-mipmap diffuse-tex)
+    (texture/generate-mipmap normal-tex)
+    {:sfsim.planet/overlay-to-world (reduce mulm
+                                            [(rotation-matrix (rotation-matrix-3d-z longitude))
+                                             (rotation-matrix (rotation-matrix-3d-y (- latitude)))
+                                             (rotation-matrix (rotation-matrix-3d-y (/ PI 2)))
+                                             (rotation-matrix (rotation-matrix-3d-z (/ PI 2)))
+                                             (transformation-matrix (eye 3) (vec3 -25 -50 earth-radius))])
+     :sfsim.planet/overlay-dx 50.0
+     :sfsim.planet/overlay-dy 3350.0
+     :sfsim.planet/diffuse-tex diffuse-tex
+     :sfsim.planet/normal-tex normal-tex
+     :sfsim.planet/markings-tex markings-tex}))
+
+
+(defn destroy-runway-overlay
+  [overlay]
+  (texture/destroy-texture (:sfsim.planet/markings-tex overlay))
+  (texture/destroy-texture (:sfsim.planet/normal-tex overlay))
+  (texture/destroy-texture (:sfsim.planet/diffuse-tex overlay)))
+
+
+(defn init-runtime
+  []
+  (let [window-width        (:sfsim.render/window-width config/render-config)
+        window-height       (:sfsim.render/window-height config/render-config)
+        window              (render/make-window "sfsim" window-width window-height false)]
+    {:window window}))
+
+
+(defn destroy-runtime
+  [{:keys [window]}]
+  (render/destroy-window window))
 
 
 (defn -main
@@ -146,26 +237,10 @@
     (jolt/jolt-init)
     (jolt/set-gravity (vec3 0 0 0))
 
-    (let [window-width        (:sfsim.render/window-width config/render-config)
-          window-height       (:sfsim.render/window-height config/render-config)
-          window              (render/make-window "sfsim" window-width window-height false)
+    (let [runtime             (init-runtime)
           longitude           (to-radians -1.3747)
           latitude            (to-radians 50.9672)
-          earth-radius        (:sfsim.planet/radius config/planet-config)
-          overlay             {:sfsim.planet/overlay-to-world (reduce mulm
-                                                                      [(rotation-matrix (rotation-matrix-3d-z longitude))
-                                                                       (rotation-matrix (rotation-matrix-3d-y (- latitude)))
-                                                                       (rotation-matrix (rotation-matrix-3d-y (/ PI 2)))
-                                                                       (rotation-matrix (rotation-matrix-3d-z (/ PI 2)))
-                                                                       (transformation-matrix (eye 3) (vec3 -25 -50 earth-radius))])
-                               :sfsim.planet/overlay-dx 50.0
-                               :sfsim.planet/overlay-dy 3350.0
-                               :sfsim.planet/diffuse-tex (texture/make-rgb-texture :sfsim.texture/linear :sfsim.texture/repeat
-                                                                                   (image/slurp-image "data/texture/asphalt-diffuse.jpg"))
-                               :sfsim.planet/normal-tex (texture/make-rgb-texture :sfsim.texture/linear :sfsim.texture/repeat
-                                                                                  (image/slurp-image "data/texture/asphalt-normals.png"))
-                               :sfsim.planet/markings-tex (texture/make-rgb-texture :sfsim.texture/nearest :sfsim.texture/clamp
-                                                                                    (image/slurp-image "data/texture/runway-markings.png"))}
+          overlay             (make-runway-overlay longitude latitude)
           height              0.0
           object-radius       (:sfsim.model/object-radius config/model-config)
           graphics            (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
@@ -180,14 +255,12 @@
           event-buffer        (atom (make-event-buffer))
           user-stats          (steam/initialize)]
 
-      (texture/generate-mipmap (:sfsim.planet/diffuse-tex overlay))
-      (texture/generate-mipmap (:sfsim.planet/normal-tex overlay))
 
       ; (when user-stats
       ;   (steam/debug-reset-all-achievements! user-stats))
 
       ;; Register GLFW callbacks
-      (register-input-callbacks! window event-buffer)
+      (register-input-callbacks! (:window runtime) event-buffer)
 
       (let [frametime           (atom 0.25)
             spk                 (astro/make-spk-document "data/astro/de430_1850-2150.bsp")  ; Spacecraft and Planet Kernel (SPK)
@@ -207,6 +280,8 @@
                                     (physics/set-geographic surface config/planet-config elevation longitude latitude height)
                                     (physics/set-julian-date-ut (astro/julian-date jd-ut)))
             camera-state        (camera/make-camera-state)
+            window-width        (:sfsim.render/window-width config/render-config)
+            window-height       (:sfsim.render/window-height config/render-config)
             gui-state           {:sfsim.gui/menu nil
                                  :sfsim.gui/window-width window-width
                                  :sfsim.gui/window-height window-height
@@ -222,7 +297,6 @@
                                        :camera camera-state
                                        :audio audio-state
                                        :surface surface
-                                       :window window
                                        :user-stats user-stats})
             recording           (atom (and (.exists (java.io.File. "recording.edn"))  ; Initialize recording with "echo [] > recording.edn"
                                            (clojure.edn/read-string (slurp "recording.edn"))))]
@@ -230,27 +304,9 @@
         (jolt/set-friction body 0.8)
         (jolt/set-restitution body 0.25)
         (jolt/optimize-broad-phase)
-        (while (not (GLFW/glfwWindowShouldClose window))
-               (when (not= (-> @state :input :sfsim.input/fullscreen) (-> @state :gui-state :sfsim.gui/fullscreen))
-                 (let [fullscreen     (-> @state :input :sfsim.input/fullscreen)
-                       monitor        (GLFW/glfwGetPrimaryMonitor)
-                       mode           (GLFW/glfwGetVideoMode monitor)
-                       desktop-width  (.width ^GLFWVidMode mode)
-                       desktop-height (.height ^GLFWVidMode mode)]
-                   (gui/destroy-navball @gui)
-                   (gui/destroy-nuklear-gui-with-font @gui)
-                   (if fullscreen
-                     (let [scale (double (/ desktop-height ^long window-height))]
-                       (GLFW/glfwSetWindowMonitor window 0 0 0 desktop-width desktop-height GLFW/GLFW_DONT_CARE)
-                       (reset! gui (make-gui scale)))
-                     (do
-                       (GLFW/glfwSetWindowMonitor window 0
-                                                  (quot (- desktop-width ^long window-width) 2)
-                                                  (quot (- desktop-height ^long window-height) 2)
-                                                  window-width window-height GLFW/GLFW_DONT_CARE)
-                       (reset! gui (make-gui 1.0))))
-                   (swap! state assoc-in [:gui-state :sfsim.gui/fullscreen] fullscreen)))
-               (swap! state update-window-size window)
+        (while (not (GLFW/glfwWindowShouldClose (:window runtime)))
+               (update-fullscreen! state gui (:window runtime) window-width window-height)
+               (swap! state update-window-size (:window runtime))
                (let [dt              (elapsed-time)
                      time-lapse-info (-> @state
                                          :input
@@ -294,19 +350,7 @@
                        light-direction    (sunlight-direction earth-sun jd-ut)
                        model-vars         (model/make-model-vars (:sfsim.physics/offset-seconds (:physics @state)) pressure
                                                                  (:sfsim.physics/throttle (:physics @state)))
-                       wheels-scene       (let [wheel-animation (map #(mod (/ ^double % (* 2.0 PI)) 1.0)
-                                                                     (physics/get-wheel-angles (:physics @state)))
-                                                gear-animation (gear-animation (:physics @state))]
-                                            (model/apply-transforms
-                                              (first (:sfsim.graphics/scenes graphics))
-                                              (model/animations-frame
-                                                model
-                                                {"GearLeft" (nth gear-animation 0)
-                                                 "GearRight" (nth gear-animation 1)
-                                                 "GearFront" (nth gear-animation 2)
-                                                 "WheelLeft" (nth wheel-animation 0)
-                                                 "WheelRight" (nth wheel-animation 1)
-                                                 "WheelFront" (nth wheel-animation 2)})))
+                       wheels-scene       (animate-spacecraft model (:physics @state))
                        tree               (planet/get-current-tree tile-tree)
                        graphics           (assoc-in graphics [:sfsim.graphics/scenes 0] wheels-scene)
                        frame              (-> (graphics/make-frame graphics
@@ -323,11 +367,11 @@
                                               (graphics/render-clouds-and-shockwave-and-plume
                                                 graphics (physics/active-rcs (:physics @state)) mach shockwave-strength)
                                               (graphics/render-geometry graphics tree))]
-                   (render/onscreen-render window
+                   (render/onscreen-render (:window runtime)
                                            (graphics/render-lighting frame graphics)
                                            (render/with-culling :sfsim.render/noculling
                                              (let [menu (-> @state :gui-state :sfsim.gui/menu)]
-                                               (GLFW/glfwSetInputMode window GLFW/GLFW_CURSOR
+                                               (GLFW/glfwSetInputMode (:window runtime) GLFW/GLFW_CURSOR
                                                                       (if menu GLFW/GLFW_CURSOR_NORMAL GLFW/GLFW_CURSOR_HIDDEN))
                                                (when menu (swap! state menu @gui window-width window-height)))
                                              (gui/information-display @gui window-width window-height @state @frametime
@@ -346,15 +390,14 @@
                  (swap! frametime (fn [^double x] (+ (* 0.95 x) (* 0.05 ^double dt))))
                  (swap! uptime + ^double dt)
                  (swap! frame-counter inc)))
-        (texture/destroy-texture (:sfsim.planet/normal-tex overlay))
-        (texture/destroy-texture (:sfsim.planet/diffuse-tex overlay))
+        (destroy-runway-overlay overlay)
         (planet/destroy-tile-tree tile-tree)
         (graphics/destroy-graphics2 graphics)
         (render/destroy-opengl-queries)
         (audio/destroy-audio-state audio-state)
         (gui/destroy-navball @gui)
         (gui/destroy-nuklear-gui-with-font @gui)
-        (render/destroy-window window)
+        (destroy-runtime runtime)
         (jolt/jolt-destroy)
         (GLFW/glfwTerminate)
         (when user-stats (steam/destroy))))
