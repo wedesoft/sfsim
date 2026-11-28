@@ -200,12 +200,15 @@
   []
   (let [window-width        (:sfsim.render/window-width config/render-config)
         window-height       (:sfsim.render/window-height config/render-config)
-        window              (render/make-window "sfsim" window-width window-height false)]
-    {:window window}))
+        window              (render/make-window "sfsim" window-width window-height false)
+        user-stats          (steam/initialize)]
+    {:window window
+     :user-stats user-stats}))
 
 
 (defn destroy-runtime
-  [{:keys [window]}]
+  [{:keys [window user-stats]}]
+  (when user-stats (steam/destroy))
   (render/destroy-window window))
 
 
@@ -252,12 +255,7 @@
           tile-tree           (planet/make-tile-tree)
           split-orientations  (render/quad-splits-orientations (:sfsim.planet/tilesize config/planet-config) 8)
           surface             (quadtree/distance-to-surface config/planet-config split-orientations)
-          event-buffer        (atom (make-event-buffer))
-          user-stats          (steam/initialize)]
-
-
-      ; (when user-stats
-      ;   (steam/debug-reset-all-achievements! user-stats))
+          event-buffer        (atom (make-event-buffer))]
 
       ;; Register GLFW callbacks
       (register-input-callbacks! (:window runtime) event-buffer)
@@ -296,8 +294,7 @@
                                        :physics physics-state
                                        :camera camera-state
                                        :audio audio-state
-                                       :surface surface
-                                       :user-stats user-stats})
+                                       :surface surface})
             recording           (atom (and (.exists (java.io.File. "recording.edn"))  ; Initialize recording with "echo [] > recording.edn"
                                            (clojure.edn/read-string (slurp "recording.edn"))))]
         (start-clock)
@@ -384,8 +381,8 @@
                  (Nuklear/nk_input_end (:sfsim.gui/context @gui))
                  (swap! state update :input process-events @event-buffer (->InputHandler @gui))
                  (reset! event-buffer (make-event-buffer))
-                 (when user-stats
-                   (steam/detect-achievements user-stats (:physics @state))
+                 (when (:user-stats runtime)
+                   (steam/detect-achievements (:user-stats runtime) (:physics @state))
                    (steam/run-callbacks))
                  (swap! frametime (fn [^double x] (+ (* 0.95 x) (* 0.05 ^double dt))))
                  (swap! uptime + ^double dt)
@@ -399,8 +396,7 @@
         (gui/destroy-nuklear-gui-with-font @gui)
         (destroy-runtime runtime)
         (jolt/jolt-destroy)
-        (GLFW/glfwTerminate)
-        (when user-stats (steam/destroy))))
+        (GLFW/glfwTerminate)))
   (catch Throwable e
          (log/error e "Throwable in main function")
          (NewRelic/noticeError e)
