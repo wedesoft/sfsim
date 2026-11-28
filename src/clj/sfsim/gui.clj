@@ -1033,9 +1033,9 @@
 
 (defn toggle-joystick-control
   [state control]
-  (if (= (-> state :gui ::joystick-config) control)
-    (dissoc-in state [:gui ::joystick-config])
-    (assoc-in state [:gui ::joystick-config] control)))
+  (if (= (-> state :gui-state ::joystick-config) control)
+    (dissoc-in state [:gui-state ::joystick-config])
+    (assoc-in state [:gui-state ::joystick-config] control)))
 
 
 (defn joystick-dialog-item
@@ -1055,14 +1055,14 @@
                       (-> state
                           (dissoc-in [:input last-event])
                           (toggle-joystick-control control)))
-                    (when-let [[device-new sensor-new] (and (= (-> state :gui ::joystick-config) control)
+                    (when-let [[device-new sensor-new] (and (= (-> state :gui-state ::joystick-config) control)
                                                             (-> state :input last-event))]
                               (-> state
                                   (dissoc-in [:input :sfsim.input/mappings :sfsim.input/joysticks :sfsim.input/devices
                                               device sensor-type sensor])
                                   (assoc-in [:input :sfsim.input/mappings :sfsim.input/joysticks :sfsim.input/devices
                                              device-new sensor-type sensor-new] control)
-                                  (dissoc-in [:gui ::joystick-config])))
+                                  (dissoc-in [:gui-state ::joystick-config])))
                     (layout-row-push gui 0.57)
                     (text-label gui (if (= (-> state :input ::joystick-config) control)
                                       prompt
@@ -1127,11 +1127,11 @@
                   (layout-row-dynamic gui (scale gui row-height) 2)
                   (when (button-label gui "Save")
                     (config/write-user-config "joysticks.edn" (get-in state [:input :sfsim.input/mappings :sfsim.input/joysticks]))
-                    (assoc-in state [:gui ::menu] main-dialog))
+                    (assoc-in state [:gui-state ::menu] main-dialog))
                   (when (button-label gui "Cancel")
                     (-> state
                         (update :input read-joystick-config)
-                        (assoc-in [:gui ::menu] main-dialog))))))
+                        (assoc-in [:gui-state ::menu] main-dialog))))))
 
 
 (defn keyboard-dialog
@@ -1182,7 +1182,7 @@
                                   (text-label gui (if (keyword? control-key) (get-key-name (control-key mappings)) control-key))))
                     (layout-row-dynamic gui (scale gui row-height) 1)
                     (when (button-label gui "Close")
-                      (assoc-in state [:gui ::menu] main-dialog))))))
+                      (assoc-in state [:gui-state ::menu] main-dialog))))))
 
 
 (defn settings-dialog
@@ -1197,11 +1197,11 @@
                   (layout-row-dynamic gui (scale gui row-height) 2)
                   (when (button-label gui "Save")
                     (config/write-user-config "settings.edn" (get-in state [:input :sfsim.input/settings]))
-                    (assoc-in state [:gui ::menu] main-dialog))
+                    (assoc-in state [:gui-state ::menu] main-dialog))
                   (when (button-label gui "Cancel")
                     (-> state
                         (update :input read-settings-config)
-                        (assoc-in [:gui ::menu] main-dialog))))))
+                        (assoc-in [:gui-state ::menu] main-dialog))))))
 
 
 (defn sound-dialog
@@ -1218,12 +1218,12 @@
                              (fn [off] (not (check-label gui "enable" (not off)))))
                   (when (button-label gui "Save")
                     (config/write-user-config "sound.edn" (get-in state [:audio :sfsim.audio/settings]))
-                    (assoc-in state [:gui ::menu] main-dialog))
+                    (assoc-in state [:gui-state ::menu] main-dialog))
                   (when (button-label gui "Cancel")
                     (-> state
                         (assoc-in [:audio :sfsim.audio/settings]
                                   (config/read-user-config "sound.edn" {:sfsim.audio/volume 1.0 :sfsim.audio/no-music false}))
-                        (assoc-in [:gui ::menu] main-dialog))))))
+                        (assoc-in [:gui-state ::menu] main-dialog))))))
 
 
 (defn license-dialog
@@ -1240,7 +1240,7 @@
                     (text-label gui line)))
       (layout-row-dynamic gui (scale gui row-height) 1)
       (when (button-label gui "Close")
-        (assoc-in state [:gui ::menu] main-dialog)))))
+        (assoc-in state [:gui-state ::menu] main-dialog)))))
 
 
 (defn privacy-dialog
@@ -1257,7 +1257,7 @@
                     (text-label gui line)))
       (layout-row-dynamic gui (scale gui row-height) 1)
       (when (button-label gui "Close")
-        (assoc-in state [:gui ::menu] main-dialog)))))
+        (assoc-in state [:gui-state ::menu] main-dialog)))))
 
 
 (def position-data
@@ -1304,7 +1304,7 @@
                                   (update :physics physics/set-geographic (:surface state) config/planet-config
                                           (:sfsim.model/elevation config/model-config) longitude latitude height))))
                   (when (button-label gui "Cancel")
-                    (assoc-in state [:gui ::menu] main-dialog)))))
+                    (assoc-in state [:gui-state ::menu] main-dialog)))))
 
 
 (def time-data
@@ -1385,7 +1385,7 @@
                     (when-let [datetime (datetime-dialog-get time-data)]
                               (update state :physics physics/set-julian-date-ut datetime)))
                   (when (button-label gui "Close")
-                    (assoc-in state [:gui ::menu] main-dialog)))))
+                    (assoc-in state [:gui-state ::menu] main-dialog)))))
 
 
 (defn main-dialog
@@ -1399,22 +1399,22 @@
                   (layout-row-dynamic gui (scale gui row-height) 1)
                   (when (button-label gui "Location")
                     (location-dialog-set position-data state)
-                    (assoc-in state [:gui ::menu] location-dialog))
+                    (assoc-in state [:gui-state ::menu] location-dialog))
                   (when (button-label gui "Date/Time")
                     (datetime-dialog-set time-data state)
-                    (assoc-in state [:gui ::menu] datetime-dialog))
+                    (assoc-in state [:gui-state ::menu] datetime-dialog))
                   (when (button-label gui "Joystick")
-                    (assoc-in state [:gui ::menu] joystick-dialog))
+                    (assoc-in state [:gui-state ::menu] joystick-dialog))
                   (when (button-label gui "Keyboard")
-                    (assoc-in state [:gui ::menu] keyboard-dialog))
+                    (assoc-in state [:gui-state ::menu] keyboard-dialog))
                   (when (button-label gui "Settings")
-                    (assoc-in state [:gui ::menu] settings-dialog))
+                    (assoc-in state [:gui-state ::menu] settings-dialog))
                   (when (button-label gui "Sound")
-                    (assoc-in state [:gui ::menu] sound-dialog))
+                    (assoc-in state [:gui-state ::menu] sound-dialog))
                   (when (button-label gui "License")
-                    (assoc-in state [:gui ::menu] license-dialog))
+                    (assoc-in state [:gui-state ::menu] license-dialog))
                   (when (button-label gui "Privacy Policy")
-                    (assoc-in state [:gui ::menu] privacy-dialog))
+                    (assoc-in state [:gui-state ::menu] privacy-dialog))
                   (when (button-label gui "Resume")
                     (assoc-in state [:input :sfsim.input/menu] nil))
                   (when (button-label gui "Quit")
@@ -2352,7 +2352,7 @@
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (navball-prepare gui (physics/orbit-orientation (:physics state)))
                       (navball-mfd gui (physics/rotation-rates (:physics state))))
-      (when-let [message (or (-> state :gui ::message-text) (when (-> state :input :sfsim.input/pause) "Pause"))]
+      (when-let [message (or (-> state :gui-state ::message-text) (when (-> state :input :sfsim.input/pause) "Pause"))]
                 (let [tw2 (text-width message font)]
                   (nuklear-window gui "Pause" (scale gui 10) (scale gui (+ 20 ^long text-height)) tw2 (scale gui text-row-height) :widget
                                   (layout-row-dynamic gui (scale gui text-row-height) 1)
