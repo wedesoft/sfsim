@@ -165,6 +165,19 @@
     (normalize (mulv icrs-to-earth sun-pos))))
 
 
+(defn init-runtime
+  []
+  (let [window-width        (:sfsim.render/window-width config/render-config)
+        window-height       (:sfsim.render/window-height config/render-config)
+        window              (render/make-window "sfsim" window-width window-height false)]
+    {:window window}))
+
+
+(defn destroy-runtime
+  [{:keys [window]}]
+  (render/destroy-window window))
+
+
 (defn -main
   "Space flight simulator main function"
   [& _args]
@@ -193,9 +206,7 @@
     (jolt/jolt-init)
     (jolt/set-gravity (vec3 0 0 0))
 
-    (let [window-width        (:sfsim.render/window-width config/render-config)
-          window-height       (:sfsim.render/window-height config/render-config)
-          window              (render/make-window "sfsim" window-width window-height false)
+    (let [runtime             (init-runtime)
           longitude           (to-radians -1.3747)
           latitude            (to-radians 50.9672)
           earth-radius        (:sfsim.planet/radius config/planet-config)
@@ -234,7 +245,7 @@
       ;   (steam/debug-reset-all-achievements! user-stats))
 
       ;; Register GLFW callbacks
-      (register-input-callbacks! window event-buffer)
+      (register-input-callbacks! (:window runtime) event-buffer)
 
       (let [frametime           (atom 0.25)
             spk                 (astro/make-spk-document "data/astro/de430_1850-2150.bsp")  ; Spacecraft and Planet Kernel (SPK)
@@ -254,6 +265,8 @@
                                     (physics/set-geographic surface config/planet-config elevation longitude latitude height)
                                     (physics/set-julian-date-ut (astro/julian-date jd-ut)))
             camera-state        (camera/make-camera-state)
+            window-width        (:sfsim.render/window-width config/render-config)
+            window-height       (:sfsim.render/window-height config/render-config)
             gui-state           {:sfsim.gui/menu nil
                                  :sfsim.gui/window-width window-width
                                  :sfsim.gui/window-height window-height
@@ -268,7 +281,6 @@
                                        :camera camera-state
                                        :audio audio-state
                                        :surface surface
-                                       :window window
                                        :user-stats user-stats})
             recording           (atom (and (.exists (java.io.File. "recording.edn"))  ; Initialize recording with "echo [] > recording.edn"
                                            (clojure.edn/read-string (slurp "recording.edn"))))]
@@ -276,9 +288,9 @@
         (jolt/set-friction body 0.8)
         (jolt/set-restitution body 0.25)
         (jolt/optimize-broad-phase)
-        (while (not (GLFW/glfwWindowShouldClose window))
-               (update-fullscreen! state gui window window-width window-height)
-               (swap! state update-window-size window)
+        (while (not (GLFW/glfwWindowShouldClose (:window runtime)))
+               (update-fullscreen! state gui (:window runtime) window-width window-height)
+               (swap! state update-window-size (:window runtime))
                (let [dt              (elapsed-time)
                      time-lapse-info (-> @state
                                          :input
@@ -339,11 +351,11 @@
                                               (graphics/render-clouds-and-shockwave-and-plume
                                                 graphics (physics/active-rcs (:physics @state)) mach shockwave-strength)
                                               (graphics/render-geometry graphics tree))]
-                   (render/onscreen-render window
+                   (render/onscreen-render (:window runtime)
                                            (graphics/render-lighting frame graphics)
                                            (render/with-culling :sfsim.render/noculling
                                              (let [menu (-> @state :gui :sfsim.gui/menu)]
-                                               (GLFW/glfwSetInputMode window GLFW/GLFW_CURSOR
+                                               (GLFW/glfwSetInputMode (:window runtime) GLFW/GLFW_CURSOR
                                                                       (if menu GLFW/GLFW_CURSOR_NORMAL GLFW/GLFW_CURSOR_HIDDEN))
                                                (when menu (swap! state menu @gui window-width window-height)))
                                              (gui/information-display @gui window-width window-height @state @frametime
@@ -370,7 +382,7 @@
         (audio/destroy-audio-state audio-state)
         (gui/destroy-navball @gui)
         (gui/destroy-nuklear-gui-with-font @gui)
-        (render/destroy-window window)
+        (destroy-runtime runtime)
         (jolt/jolt-destroy)
         (GLFW/glfwTerminate)
         (when user-stats (steam/destroy))))
