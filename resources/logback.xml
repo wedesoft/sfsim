@@ -20,8 +20,13 @@
     </encoder>
   </appender>
 
+  <appender name="OTEL" class="steffan_westcott.clj_otel.adapter.logback.CljOtelAppender">
+    <captureMapMessageAttributes>true</captureMapMessageAttributes>
+  </appender>
+
   <root level="DEBUG">
     <appender-ref ref="STDOUT" />
     <appender-ref ref="FILE" />
+    <appender-ref ref="OTEL" />
   </root>
 </configuration>
