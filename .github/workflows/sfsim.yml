@@ -106,6 +106,11 @@ jobs:
           sed -i 's|"jdk": ".*"|"jdk": "'$JAVA_HOME'"|' scripts/packr-config-linux.json
       - name: Create Linux executable
         run: java -jar packr-all-4.0.0.jar scripts/packr-config-linux.json
+      - name: Fix broken cacerts symlink
+        shell: bash
+        run: |
+          rm -f out-linux/jre/lib/security/cacerts
+          cp cacerts out-linux/jre/lib/security/cacerts
       - name: upload
         uses: actions/upload-artifact@v7.0.2
         with:

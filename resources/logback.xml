@@ -22,9 +22,16 @@
 
   <appender name="OTEL" class="steffan_westcott.clj_otel.adapter.logback.CljOtelAppender" />
 
-  <root level="DEBUG">
+  <appender name="ASYNC_OTEL" class="ch.qos.logback.classic.AsyncAppender">
+    <neverBlock>true</neverBlock>
+    <queueSize>2048</queueSize>
+    <discardingThreshold>0</discardingThreshold>
+    <appender-ref ref="OTEL" />
+  </appender>
+
+  <root level="INFO">
     <appender-ref ref="STDOUT" />
     <appender-ref ref="FILE" />
-    <appender-ref ref="OTEL" />
+    <appender-ref ref="ASYNC_OTEL" />
   </root>
 </configuration>
