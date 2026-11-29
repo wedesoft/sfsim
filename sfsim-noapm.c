@@ -2,7 +2,7 @@
 
 int main(int argc, char *argv[]) {
   // Set the environment variable for this process
-  SetEnvironmentVariableA("NEW_RELIC_AGENT_ENABLED", "false");
+  SetEnvironmentVariableA("OTEL_SDK_DISABLED", "true");
 
   STARTUPINFOA si;
   PROCESS_INFORMATION pi;

@@ -12,6 +12,8 @@
     [clojure.math :refer (PI to-radians)]
     [clojure.tools.logging :as log]
     [clojure.edn]
+    [steffan-westcott.clj-otel.adapter.logback :as logback]
+    [steffan-westcott.clj-otel.sdk.autoconfigure :as autoconfig]
     [malli.dev :as dev]
     [malli.dev.pretty :as pretty]
     [fastmath.matrix :refer (inverse mulv mulm eye rotation-matrix-3d-y rotation-matrix-3d-z)]
@@ -46,9 +48,7 @@
       GLFWErrorCallback
       GLFWErrorCallbackI)
     (org.lwjgl.nuklear
-      Nuklear)
-    (com.newrelic.api.agent
-      NewRelic)))
+      Nuklear)))
 
 
 (set! *unchecked-math* :warn-on-boxed)
@@ -56,6 +56,13 @@
 
 (def frame-counter       (atom 0))
 (def uptime              (atom 0.0))
+
+
+(defn init-telemetry!
+  "Initializes OpenTelemetry via autoconfig and attaches the Logback bridge."
+  []
+  (autoconfig/init-otel-sdk!)
+  (logback/initialize))
 
 
 (defn register-input-callbacks!
@@ -225,6 +232,9 @@
     ;; Enable schema checking if ".schemas" exists.
     (when (.exists (io/file ".schemas"))
       (dev/start! {:report (pretty/thrower)}))
+
+    ;; Initialize telemetry
+    (init-telemetry!)
 
     ;; Add log message
     (log/info "starting sfsim" version)
@@ -404,18 +414,9 @@
         (GLFW/glfwTerminate)))
   (catch Throwable e
          (log/error e "Throwable in main function")
-         (NewRelic/noticeError e)
-         (-> (NewRelic/getAgent)
-             (.getInsights)
-             (.recordCustomEvent "AppShutdown" {"type" "Crash"}))
-         (Thread/sleep 2000)
          (System/exit 1)))
   (log/info (format "average fps was %.2f" (if (zero? ^double @uptime) 0.0 (/ ^double @frame-counter ^double @uptime))))
   (log/info "terminating sfsim" version)
-  (-> (NewRelic/getAgent)
-      (.getInsights)
-      (.recordCustomEvent "AppShutdown" {"type" "CleanExit"}))
-  (Thread/sleep 2000)
   (System/exit 0))
 
 

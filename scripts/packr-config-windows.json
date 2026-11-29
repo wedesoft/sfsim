@@ -17,8 +17,7 @@
     "-Dotel.logs.exporter=otlp",
     "-Dotel.traces.exporter=none",
     "-Dotel.metrics.exporter=none",
-    "-Dotel.resource.disabled.keys=host.name,host.id,host.arch,host.ip,host.type",
-    "-Dotel.sdk.disabled=false"
+    "-Dotel.resource.disabled.keys=host.name,host.id,host.arch,host.ip,host.type"
   ],
   "output": "out-windows"
 }
