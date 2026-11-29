@@ -4,7 +4,7 @@
   "executable": "sfsim",
   "classpath": ["target/sfsim.jar", "resources"],
   "mainclass": "sfsim.core",
-  "resources": ["LICENSE", "CREDITS", "about.txt", "privacy.txt", "AUTHORS", "libjolt.so", "opt", "sfsim-noapm"],
+  "resources": ["LICENSE", "CREDITS", "about.txt", "privacy.txt", "AUTHORS", "libjolt.so", "sfsim-noapm"],
   "vmargs": [
     "-Xms2g",
     "-Xmx4g",
