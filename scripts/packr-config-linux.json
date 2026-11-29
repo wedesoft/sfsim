@@ -5,6 +5,20 @@
   "classpath": ["target/sfsim.jar", "resources"],
   "mainclass": "sfsim.core",
   "resources": ["LICENSE", "CREDITS", "about.txt", "privacy.txt", "AUTHORS", "libjolt.so", "opt", "sfsim-noapm"],
-  "vmargs": ["-Xms2g", "-Xmx4g", "-XX:+UseZGC", "-XX:+UseDynamicNumberOfGCThreads", "-javaagent:opt/newrelic/newrelic.jar"],
+  "vmargs": [
+    "-Xms2g",
+    "-Xmx4g",
+    "-XX:+UseZGC",
+    "-XX:+UseDynamicNumberOfGCThreads",
+    "-Dotel.service.name=sfsim",
+    "-Dotel.exporter.otlp.endpoint=https://otlp.nr-data.net",
+    "-Dotel.exporter.otlp.protocol=http/protobuf",
+    "-Dotel.exporter.otlp.headers=api-key=",
+    "-Dotel.logs.exporter=otlp",
+    "-Dotel.traces.exporter=none",
+    "-Dotel.metrics.exporter=none",
+    "-Dotel.resource.disabled.keys=host.name,host.id,host.arch,host.ip,host.type",
+    "-Dotel.sdk.disabled=false"
+  ],
   "output": "out-linux"
 }
