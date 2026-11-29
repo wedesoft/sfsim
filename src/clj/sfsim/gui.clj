@@ -261,7 +261,7 @@
 (defn render-nuklear-gui
   "Display the graphical user interface"
   [{::keys [context config program vao cmds]} ^long width ^long height]
-  (let [stack (MemoryStack/stackPush)]
+  (with-open [stack (MemoryStack/stackPush)]
     (GL11/glViewport 0 0 width height)
     (use-program program)
     (uniform-matrix4 program "projection" (gui-matrix width height))
@@ -274,17 +274,16 @@
     (with-overlay-blending
       (with-scissor
         (loop [cmd (Nuklear/nk__draw_begin context cmds) offset 0]
-          (when cmd
-            (when (not (zero? (.elem_count cmd)))
-              (GL13/glActiveTexture GL13/GL_TEXTURE0)
-              (GL11/glBindTexture GL11/GL_TEXTURE_2D (.id (.texture cmd)))
-              (let [clip-rect (.clip_rect cmd)]
-                (set-scissor (.x clip-rect) (- height (long (+ (.y clip-rect) (.h clip-rect)))) (.w clip-rect) (.h clip-rect)))
-              (GL11/glDrawElements GL11/GL_TRIANGLES (.elem_count cmd) GL11/GL_UNSIGNED_SHORT offset))
-            (recur (Nuklear/nk__draw_next cmd cmds context) (+ offset (* 2 (.elem_count cmd))))))))
+              (when cmd
+                (when (not (zero? (.elem_count cmd)))
+                  (GL13/glActiveTexture GL13/GL_TEXTURE0)
+                  (GL11/glBindTexture GL11/GL_TEXTURE_2D (.id (.texture cmd)))
+                  (let [clip-rect (.clip_rect cmd)]
+                    (set-scissor (.x clip-rect) (- height (long (+ (.y clip-rect) (.h clip-rect)))) (.w clip-rect) (.h clip-rect)))
+                  (GL11/glDrawElements GL11/GL_TRIANGLES (.elem_count cmd) GL11/GL_UNSIGNED_SHORT offset))
+                (recur (Nuklear/nk__draw_next cmd cmds context) (+ offset (* 2 (.elem_count cmd))))))))
     (Nuklear/nk_clear context)
     (Nuklear/nk_buffer_clear cmds)
-    (MemoryStack/stackPop)
     nil))
 
 
@@ -303,10 +302,9 @@
 (defmacro nuklear-window
   "Create window using specified title, size, and set of instructions"
   [gui title x y width height decoration & body]
-  `(let [stack#   (MemoryStack/stackPush)
-         rect#    (NkRect/malloc stack#)
-         context# (::context ~gui)]
-     (try
+  `(with-open [stack# (MemoryStack/stackPush)]
+     (let [rect#    (NkRect/malloc stack#)
+           context# (::context ~gui)]
        (when (Nuklear/nk_begin ^NkContext context# ~title (Nuklear/nk_rect ~x ~y ~width ~height rect#)
                                ~(case decoration
                                   :dialog `(bit-or Nuklear/NK_WINDOW_BORDER Nuklear/NK_WINDOW_TITLE
@@ -315,25 +313,22 @@
                                   :widget `Nuklear/NK_WINDOW_NO_SCROLLBAR))
          (let [result# (do ~@body)]
            (Nuklear/nk_end context#)
-           result#))
-       (finally
-         (MemoryStack/stackPop)))))
+           result#)))))
 
 
 (defmacro without-window-padding
   "Temporarily disable window padding"
   [gui & body]
-  `(let [stack#   (MemoryStack/stackPush)
-         nk-vec2# (NkVec2/malloc stack#)
-         win#     (.window (.style ^NkContext (::context ~gui)))]
-     (.x nk-vec2# 0)
-     (.y nk-vec2# 0)
-     (.padding win# nk-vec2#)
-     ~@body
-      (.x nk-vec2# (scale ~gui 4))
-      (.y nk-vec2# (scale ~gui 4))
-     (.padding win# nk-vec2#)
-     (MemoryStack/stackPop)))
+  `(with-open [stack# (MemoryStack/stackPush)]
+     (let [nk-vec2# (NkVec2/malloc stack#)
+           win#     (.window (.style ^NkContext (::context ~gui)))]
+       (.x nk-vec2# 0)
+       (.y nk-vec2# 0)
+       (.padding win# nk-vec2#)
+       ~@body
+       (.x nk-vec2# (scale ~gui 4))
+       (.y nk-vec2# (scale ~gui 4))
+       (.padding win# nk-vec2#))))
 
 
 (defn layout-row-dynamic
@@ -391,24 +386,23 @@
 (defn text-width-callback
   "Determine width of text in pixels"
   [fontinfo scale text len scale-x]
-  (let [stack     (MemoryStack/stackPush)
-        unicode   (.mallocInt stack 1)
-        advance   (.mallocInt stack 1)
-        glyph-len (Nuklear/nnk_utf_decode ^long text (MemoryUtil/memAddress unicode) ^long len)
-        result
-        (loop [text-len glyph-len glyph-len glyph-len text-width 0.0]
-              (if (or (> ^long text-len ^long len)
-                      (zero? glyph-len)
-                      (= (.get unicode 0) Nuklear/NK_UTF_INVALID))
-                text-width
-                (do
-                  (STBTruetype/stbtt_GetCodepointHMetrics ^STBTTFontinfo fontinfo (.get unicode 0) advance nil)
-                  (let [text-width (+ text-width (* (.get advance 0) ^double scale ^double scale-x))
-                        glyph-len  (Nuklear/nnk_utf_decode (+ ^long text text-len)
-                                                           (MemoryUtil/memAddress unicode) (- ^long len text-len))]
-                    (recur (+ text-len glyph-len) glyph-len text-width)))))]
-    (MemoryStack/stackPop)
-    result))
+  (with-open [stack (MemoryStack/stackPush)]
+    (let [unicode   (.mallocInt stack 1)
+          advance   (.mallocInt stack 1)
+          glyph-len (Nuklear/nnk_utf_decode ^long text (MemoryUtil/memAddress unicode) ^long len)
+          result
+          (loop [text-len glyph-len glyph-len glyph-len text-width 0.0]
+                (if (or (> ^long text-len ^long len)
+                        (zero? glyph-len)
+                        (= (.get unicode 0) Nuklear/NK_UTF_INVALID))
+                  text-width
+                  (do
+                    (STBTruetype/stbtt_GetCodepointHMetrics ^STBTTFontinfo fontinfo (.get unicode 0) advance nil)
+                    (let [text-width (+ text-width (* (.get advance 0) ^double scale ^double scale-x))
+                          glyph-len  (Nuklear/nnk_utf_decode (+ ^long text text-len)
+                                                             (MemoryUtil/memAddress unicode) (- ^long len text-len))]
+                      (recur (+ text-len glyph-len) glyph-len text-width)))))]
+      result)))
 
 
 (defn text-width
@@ -450,26 +444,25 @@
             (reify NkQueryFontGlyphCallbackI  ; do not simplify using a Clojure fn, because otherwise the uber jar build breaks
               (invoke
                 [_this _handle font-height glyph codepoint _next-codepoint]
-                (let [stack   (MemoryStack/stackPush)
-                      x       (.floats stack 0.0)
-                      y       (.floats stack 0.0)
-                      q       (STBTTAlignedQuad/malloc stack)
-                      advance (.mallocInt stack 1)]
-                  (STBTruetype/stbtt_GetPackedQuad ^STBTTPackedchar$Buffer cdata ^long bitmap-width ^long bitmap-height
-                                                   (- codepoint 32) x y q false)
-                  (STBTruetype/stbtt_GetCodepointHMetrics ^STBTTFontinfo fontinfo codepoint advance nil)
-                  (let [ufg (NkUserFontGlyph/create glyph)
-                        w   (- (.x1 q) (.x0 q))
-                        h   (- (.y1 q) (.y0 q))
-                        ox  (* ^double scale-x (.x0 q))
-                        oy  (+ (* ^double scale-y (.y0 q)) font-height (* ^double scale-y ^double descent))]
-                    (.width ufg (* ^double scale-x w))
-                    (.height ufg (* ^double scale-y h))
-                    (.set (.offset ufg) ox oy)
-                    (.xadvance ufg (* (.get advance 0) ^double scale ^double scale-x))
-                    (.set (.uv ufg 0) (.s0 q) (.t0 q))
-                    (.set (.uv ufg 1) (.s1 q) (.t1 q)))
-                  (MemoryStack/stackPop)))))))
+                (with-open [stack (MemoryStack/stackPush)]
+                  (let [x       (.floats stack 0.0)
+                        y       (.floats stack 0.0)
+                        q       (STBTTAlignedQuad/malloc stack)
+                        advance (.mallocInt stack 1)]
+                    (STBTruetype/stbtt_GetPackedQuad ^STBTTPackedchar$Buffer cdata ^long bitmap-width ^long bitmap-height
+                                                     (- codepoint 32) x y q false)
+                    (STBTruetype/stbtt_GetCodepointHMetrics ^STBTTFontinfo fontinfo codepoint advance nil)
+                    (let [ufg (NkUserFontGlyph/create glyph)
+                          w   (- (.x1 q) (.x0 q))
+                          h   (- (.y1 q) (.y0 q))
+                          ox  (* ^double scale-x (.x0 q))
+                          oy  (+ (* ^double scale-y (.y0 q)) font-height (* ^double scale-y ^double descent))]
+                      (.width ufg (* ^double scale-x w))
+                      (.height ufg (* ^double scale-y h))
+                      (.set (.offset ufg) ox oy)
+                      (.xadvance ufg (* (.get advance 0) ^double scale ^double scale-x))
+                      (.set (.uv ufg 0) (.s0 q) (.t0 q))
+                      (.set (.uv ufg 1) (.s1 q) (.t1 q))))))))))
 
 
 (defn make-font
@@ -513,232 +506,229 @@
 
 (defn nuklear-global-scale
   [gui]
-  (let [stack       (MemoryStack/stackPush)
-        nk-vec2     (NkVec2/malloc ^MemoryStack stack)
-        context     (::context gui)
-        style       (.style ^NkContext context)]
-    ;; Scale widget dimensions
-    ;;
-    ;; see https://github.com/Immediate-Mode-UI/Nuklear/blob/master/src/nuklear_style.c
-    ;;
-    ;; default buttons
-    (let [button (.button style)]
-      (.x nk-vec2 (scale gui 2))
-      (.y nk-vec2 (scale gui 2))
-      (.padding button nk-vec2)
-      (.border button (scale gui 1))
-      (.rounding button (scale gui 4)))
-    ;; contextual button
-    (let [button (.contextual_button style)]
-      (.x nk-vec2 (scale gui 2))
-      (.y nk-vec2 (scale gui 2))
-      (.padding button nk-vec2))
-    ;; menu button
-    (let [button (.menu_button style)]
-      (.x nk-vec2 (scale gui 2))
-      (.y nk-vec2 (scale gui 2))
-      (.padding button nk-vec2)
-      (.rounding button(scale gui 1)))
-    ;; checkbox toggle
-    (let [toggle (.checkbox style)]
-      (.x nk-vec2 (scale gui 2))
-      (.y nk-vec2 (scale gui 2))
-      (.padding toggle nk-vec2)
-      (.spacing toggle (scale gui 4)))
-    ;; option toggle
-    (let [toggle (.option style)]
-      (.x nk-vec2 (scale gui 3))
-      (.y nk-vec2 (scale gui 3))
-      (.padding toggle nk-vec2)
-      (.spacing toggle (scale gui 4)))
-    ;; selectable
-    (let [select (.selectable style)]
-      (.x nk-vec2 (scale gui 2))
-      (.y nk-vec2 (scale gui 2))
-      (.padding select nk-vec2)
-      (.image_padding select nk-vec2))
-    ;; slider
-    (let [slider (.slider style)]
-      (.x nk-vec2 (scale gui 16))
-      (.y nk-vec2 (scale gui 16))
-      (.cursor_size slider nk-vec2)
-      (.x nk-vec2 (scale gui 2))
-      (.y nk-vec2 (scale gui 2))
-      (.padding slider nk-vec2)
-      (.spacing slider nk-vec2)
-      (.bar_height slider (scale gui 4)))
-    ;; slider buttons
-    (doseq [button [(.inc_button (.slider style))
-                    (.dec_button (.slider style))]]
-           (.border ^NkStyleButton button(scale gui 1)))
-    ;; knob
-    (let [knob (.knob style)]
-      (.knob_border knob(scale gui 1))
-      (.x nk-vec2 (scale gui 2))
-      (.y nk-vec2 (scale gui 2))
-      (.padding knob nk-vec2)
-      (.cursor_width knob (scale gui 2)))
-    ;; progress
-    (let [prog (.progress style)]
-      (.x nk-vec2 (scale gui 4))
-      (.y nk-vec2 (scale gui 4))
-      (.padding prog nk-vec2))
-    ;; scrollbars
-    (doseq [_scroll [(.scrollh style) (.scrollv style)]])
-    ;; scrollbars buttons
-    (doseq [scroll [(.scrollh style) (.scrollv style)]]
-           (doseq [button [(.inc_button ^NkStyleScrollbar scroll)
-                           (.dec_button ^NkStyleScrollbar scroll)]]
-                  (.border ^NkStyleButton button(scale gui 1))))
-    ;; edit
-    (let [edit (.edit style)]
-      (.x nk-vec2 (scale gui 10))
-      (.y nk-vec2 (scale gui 10))
-      (.scrollbar_size edit nk-vec2)
-      (let [_scroll (.scrollbar edit)])
-      (.x nk-vec2 (scale gui 4))
-      (.y nk-vec2 (scale gui 4))
-      (.padding edit nk-vec2)
-      (.row_padding edit (scale gui 2))
-      (.cursor_size edit (scale gui 4))
-      (.border edit(scale gui 1)))
-    ;; property
-    (let [property (.property style)]
-      (.x nk-vec2 (scale gui 4))
-      (.y nk-vec2 (scale gui 4))
-      (.padding property nk-vec2)
-      (.border property(scale gui 1))
-      (.rounding property (scale gui 10)))
-    ;; property buttons
-    (doseq [_button [(.inc_button (.property style))
-                     (.dec_button (.property style))]])
-    ;; property edit
-    (let [edit (.edit (.property style))]
-      (.cursor_size edit (scale gui 8)))
-    ;; chart
-    (let [chart (.chart style)]
-      (.x nk-vec2 (scale gui 4))
-      (.y nk-vec2 (scale gui 4))
-      (.padding chart nk-vec2))
-    ;; combo
-    (let [combo (.combo style)]
-      (.x nk-vec2 (scale gui 4))
-      (.y nk-vec2 (scale gui 4))
-      (.content_padding combo nk-vec2)
-      (.x nk-vec2 (scale gui 0))
-      (.y nk-vec2 (scale gui 4))
-      (.button_padding combo nk-vec2)
-      (.x nk-vec2 (scale gui 4))
-      (.y nk-vec2 (scale gui 0))
-      (.spacing combo nk-vec2)
-      (.border combo(scale gui 1)))
-    ;; combo button
-    (let [button (.button (.combo style))]
-      (.x nk-vec2 (scale gui 2))
-      (.y nk-vec2 (scale gui 2))
-      (.padding button nk-vec2))
-    ;; tab
-    (let [tab (.tab style)]
-      (.x nk-vec2 (scale gui 4))
-      (.y nk-vec2 (scale gui 4))
-      (.padding tab nk-vec2)
-      (.spacing tab nk-vec2)
-      (.indent tab (scale gui 10))
-      (.border tab(scale gui 1)))
-    ;; tab button
-    (doseq [button [(.tab_minimize_button (.tab style))
-                    (.tab_maximize_button (.tab style))]]
-           (.x nk-vec2 (scale gui 2))
-           (.y nk-vec2 (scale gui 2))
-           (.padding ^NkStyleButton button nk-vec2))
-    ;; node button
-    (doseq [button [(.node_minimize_button (.tab style))
-                    (.node_maximize_button (.tab style))]]
-           (.x nk-vec2 (scale gui 2))
-           (.y nk-vec2 (scale gui 2))
-           (.padding ^NkStyleButton button nk-vec2))
-    ;; window header
-    (let [header (.header (.window style))]
-           (.x nk-vec2 (scale gui 4))
-           (.y nk-vec2 (scale gui 4))
-           (.label_padding header nk-vec2)
-           (.padding header nk-vec2))
-    ;; window header close button
-    (let [_button (.close_button (.header (.window style)))])
-    ;; window header minimize button
-    (let [_button (.minimize_button (.header (.window style)))])
-    ;; window
-    (let [win (.window style)]
-      (.x nk-vec2 (scale gui 4))
-      (.y nk-vec2 (scale gui 4))
-      (.spacing win nk-vec2)
-      (.x nk-vec2 (scale gui 10))
-      (.y nk-vec2 (scale gui 10))
-      (.scrollbar_size win nk-vec2)
-      (.x nk-vec2 (scale gui 64))
-      (.y nk-vec2 (scale gui 64))
-      (.min_size win nk-vec2)
-      (.combo_border win (scale gui 1))
-      (.contextual_border win (scale gui 1))
-      (.menu_border win (scale gui 1))
-      (.group_border win (scale gui 1))
-      (.tooltip_border win (scale gui 1))
-      (.popup_border win (scale gui 1))
-      (.border win (scale gui 2))
-      (.min_row_height_padding win (scale gui 8))
-      (.x nk-vec2 (scale gui 4))
-      (.y nk-vec2 (scale gui 4))
-      (.padding win nk-vec2)
-      (.group_padding win nk-vec2)
-      (.popup_padding win nk-vec2)
-      (.combo_padding win nk-vec2)
-      (.contextual_padding win nk-vec2)
-      (.menu_padding win nk-vec2)
-      (.tooltip_padding win nk-vec2))
-    (MemoryStack/stackPop)))
+  (with-open [stack (MemoryStack/stackPush)]
+    (let [nk-vec2     (NkVec2/malloc ^MemoryStack stack)
+          context     (::context gui)
+          style       (.style ^NkContext context)]
+      ;; Scale widget dimensions
+      ;;
+      ;; see https://github.com/Immediate-Mode-UI/Nuklear/blob/master/src/nuklear_style.c
+      ;;
+      ;; default buttons
+      (let [button (.button style)]
+        (.x nk-vec2 (scale gui 2))
+        (.y nk-vec2 (scale gui 2))
+        (.padding button nk-vec2)
+        (.border button (scale gui 1))
+        (.rounding button (scale gui 4)))
+      ;; contextual button
+      (let [button (.contextual_button style)]
+        (.x nk-vec2 (scale gui 2))
+        (.y nk-vec2 (scale gui 2))
+        (.padding button nk-vec2))
+      ;; menu button
+      (let [button (.menu_button style)]
+        (.x nk-vec2 (scale gui 2))
+        (.y nk-vec2 (scale gui 2))
+        (.padding button nk-vec2)
+        (.rounding button(scale gui 1)))
+      ;; checkbox toggle
+      (let [toggle (.checkbox style)]
+        (.x nk-vec2 (scale gui 2))
+        (.y nk-vec2 (scale gui 2))
+        (.padding toggle nk-vec2)
+        (.spacing toggle (scale gui 4)))
+      ;; option toggle
+      (let [toggle (.option style)]
+        (.x nk-vec2 (scale gui 3))
+        (.y nk-vec2 (scale gui 3))
+        (.padding toggle nk-vec2)
+        (.spacing toggle (scale gui 4)))
+      ;; selectable
+      (let [select (.selectable style)]
+        (.x nk-vec2 (scale gui 2))
+        (.y nk-vec2 (scale gui 2))
+        (.padding select nk-vec2)
+        (.image_padding select nk-vec2))
+      ;; slider
+      (let [slider (.slider style)]
+        (.x nk-vec2 (scale gui 16))
+        (.y nk-vec2 (scale gui 16))
+        (.cursor_size slider nk-vec2)
+        (.x nk-vec2 (scale gui 2))
+        (.y nk-vec2 (scale gui 2))
+        (.padding slider nk-vec2)
+        (.spacing slider nk-vec2)
+        (.bar_height slider (scale gui 4)))
+      ;; slider buttons
+      (doseq [button [(.inc_button (.slider style))
+                      (.dec_button (.slider style))]]
+             (.border ^NkStyleButton button(scale gui 1)))
+      ;; knob
+      (let [knob (.knob style)]
+        (.knob_border knob(scale gui 1))
+        (.x nk-vec2 (scale gui 2))
+        (.y nk-vec2 (scale gui 2))
+        (.padding knob nk-vec2)
+        (.cursor_width knob (scale gui 2)))
+      ;; progress
+      (let [prog (.progress style)]
+        (.x nk-vec2 (scale gui 4))
+        (.y nk-vec2 (scale gui 4))
+        (.padding prog nk-vec2))
+      ;; scrollbars
+      (doseq [_scroll [(.scrollh style) (.scrollv style)]])
+      ;; scrollbars buttons
+      (doseq [scroll [(.scrollh style) (.scrollv style)]]
+             (doseq [button [(.inc_button ^NkStyleScrollbar scroll)
+                             (.dec_button ^NkStyleScrollbar scroll)]]
+                    (.border ^NkStyleButton button(scale gui 1))))
+      ;; edit
+      (let [edit (.edit style)]
+        (.x nk-vec2 (scale gui 10))
+        (.y nk-vec2 (scale gui 10))
+        (.scrollbar_size edit nk-vec2)
+        (let [_scroll (.scrollbar edit)])
+        (.x nk-vec2 (scale gui 4))
+        (.y nk-vec2 (scale gui 4))
+        (.padding edit nk-vec2)
+        (.row_padding edit (scale gui 2))
+        (.cursor_size edit (scale gui 4))
+        (.border edit(scale gui 1)))
+      ;; property
+      (let [property (.property style)]
+        (.x nk-vec2 (scale gui 4))
+        (.y nk-vec2 (scale gui 4))
+        (.padding property nk-vec2)
+        (.border property(scale gui 1))
+        (.rounding property (scale gui 10)))
+      ;; property buttons
+      (doseq [_button [(.inc_button (.property style))
+                       (.dec_button (.property style))]])
+      ;; property edit
+      (let [edit (.edit (.property style))]
+        (.cursor_size edit (scale gui 8)))
+      ;; chart
+      (let [chart (.chart style)]
+        (.x nk-vec2 (scale gui 4))
+        (.y nk-vec2 (scale gui 4))
+        (.padding chart nk-vec2))
+      ;; combo
+      (let [combo (.combo style)]
+        (.x nk-vec2 (scale gui 4))
+        (.y nk-vec2 (scale gui 4))
+        (.content_padding combo nk-vec2)
+        (.x nk-vec2 (scale gui 0))
+        (.y nk-vec2 (scale gui 4))
+        (.button_padding combo nk-vec2)
+        (.x nk-vec2 (scale gui 4))
+        (.y nk-vec2 (scale gui 0))
+        (.spacing combo nk-vec2)
+        (.border combo(scale gui 1)))
+      ;; combo button
+      (let [button (.button (.combo style))]
+        (.x nk-vec2 (scale gui 2))
+        (.y nk-vec2 (scale gui 2))
+        (.padding button nk-vec2))
+      ;; tab
+      (let [tab (.tab style)]
+        (.x nk-vec2 (scale gui 4))
+        (.y nk-vec2 (scale gui 4))
+        (.padding tab nk-vec2)
+        (.spacing tab nk-vec2)
+        (.indent tab (scale gui 10))
+        (.border tab(scale gui 1)))
+      ;; tab button
+      (doseq [button [(.tab_minimize_button (.tab style))
+                      (.tab_maximize_button (.tab style))]]
+             (.x nk-vec2 (scale gui 2))
+             (.y nk-vec2 (scale gui 2))
+             (.padding ^NkStyleButton button nk-vec2))
+      ;; node button
+      (doseq [button [(.node_minimize_button (.tab style))
+                      (.node_maximize_button (.tab style))]]
+             (.x nk-vec2 (scale gui 2))
+             (.y nk-vec2 (scale gui 2))
+             (.padding ^NkStyleButton button nk-vec2))
+      ;; window header
+      (let [header (.header (.window style))]
+        (.x nk-vec2 (scale gui 4))
+        (.y nk-vec2 (scale gui 4))
+        (.label_padding header nk-vec2)
+        (.padding header nk-vec2))
+      ;; window header close button
+      (let [_button (.close_button (.header (.window style)))])
+      ;; window header minimize button
+      (let [_button (.minimize_button (.header (.window style)))])
+      ;; window
+      (let [win (.window style)]
+        (.x nk-vec2 (scale gui 4))
+        (.y nk-vec2 (scale gui 4))
+        (.spacing win nk-vec2)
+        (.x nk-vec2 (scale gui 10))
+        (.y nk-vec2 (scale gui 10))
+        (.scrollbar_size win nk-vec2)
+        (.x nk-vec2 (scale gui 64))
+        (.y nk-vec2 (scale gui 64))
+        (.min_size win nk-vec2)
+        (.combo_border win (scale gui 1))
+        (.contextual_border win (scale gui 1))
+        (.menu_border win (scale gui 1))
+        (.group_border win (scale gui 1))
+        (.tooltip_border win (scale gui 1))
+        (.popup_border win (scale gui 1))
+        (.border win (scale gui 2))
+        (.min_row_height_padding win (scale gui 8))
+        (.x nk-vec2 (scale gui 4))
+        (.y nk-vec2 (scale gui 4))
+        (.padding win nk-vec2)
+        (.group_padding win nk-vec2)
+        (.popup_padding win nk-vec2)
+        (.combo_padding win nk-vec2)
+        (.contextual_padding win nk-vec2)
+        (.menu_padding win nk-vec2)
+        (.tooltip_padding win nk-vec2)))))
 
 
 (defn nuklear-dark-style
   [gui]
-  (let [stack       (MemoryStack/stackPush)
-        rgb         (NkColor/malloc ^MemoryStack stack)
-        style-table (NkColor/malloc Nuklear/NK_COLOR_COUNT ^MemoryStack stack)
-        context     (::context gui)]
-    ;; Set color scheme
-    ;;
-    ;; see https://github.com/Immediate-Mode-UI/Nuklear/blob/master/src/nuklear_style.c
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_TEXT (Nuklear/nk_rgb 210 210 210 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_WINDOW (Nuklear/nk_rgb 57 67 71 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_HEADER (Nuklear/nk_rgb 51 51 56 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_BORDER (Nuklear/nk_rgb 46 46 46 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_BUTTON (Nuklear/nk_rgb 48 83 111 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_BUTTON_HOVER (Nuklear/nk_rgb 58 93 121 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_BUTTON_ACTIVE (Nuklear/nk_rgb 63 98 126 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_TOGGLE (Nuklear/nk_rgb 50 58 61 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_TOGGLE_HOVER (Nuklear/nk_rgb 45 53 56 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_TOGGLE_CURSOR (Nuklear/nk_rgb 48 83 111 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SELECT (Nuklear/nk_rgb 57 67 61 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SELECT_ACTIVE (Nuklear/nk_rgb 48 83 111 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SLIDER (Nuklear/nk_rgb 50 58 61 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SLIDER_CURSOR (Nuklear/nk_rgb 48 83 111 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SLIDER_CURSOR_HOVER (Nuklear/nk_rgb 53 88 116 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SLIDER_CURSOR_ACTIVE (Nuklear/nk_rgb 58 93 121 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_PROPERTY (Nuklear/nk_rgb 50 58 61 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_EDIT (Nuklear/nk_rgb 50 58 61 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_EDIT_CURSOR (Nuklear/nk_rgb 210 210 210 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_COMBO (Nuklear/nk_rgb 50 58 61 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_CHART (Nuklear/nk_rgb 50 58 61 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_CHART_COLOR (Nuklear/nk_rgb 48 83 111 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_CHART_COLOR_HIGHLIGHT (Nuklear/nk_rgb 255 0 0 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SCROLLBAR (Nuklear/nk_rgb 50 58 61 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SCROLLBAR_CURSOR (Nuklear/nk_rgb 48 83 111 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SCROLLBAR_CURSOR_HOVER (Nuklear/nk_rgb 53 88 116 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SCROLLBAR_CURSOR_ACTIVE (Nuklear/nk_rgb 58 93 121 rgb))
-    (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_TAB_HEADER (Nuklear/nk_rgb 48 83 111 rgb))
-    (Nuklear/nk_style_from_table context style-table)
-    ;; pop stack
-    (MemoryStack/stackPop)
-    (nuklear-global-scale gui)))
+  (with-open [stack (MemoryStack/stackPush)]
+    (let [rgb         (NkColor/malloc ^MemoryStack stack)
+          style-table (NkColor/malloc Nuklear/NK_COLOR_COUNT ^MemoryStack stack)
+          context     (::context gui)]
+      ;; Set color scheme
+      ;;
+      ;; see https://github.com/Immediate-Mode-UI/Nuklear/blob/master/src/nuklear_style.c
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_TEXT (Nuklear/nk_rgb 210 210 210 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_WINDOW (Nuklear/nk_rgb 57 67 71 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_HEADER (Nuklear/nk_rgb 51 51 56 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_BORDER (Nuklear/nk_rgb 46 46 46 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_BUTTON (Nuklear/nk_rgb 48 83 111 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_BUTTON_HOVER (Nuklear/nk_rgb 58 93 121 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_BUTTON_ACTIVE (Nuklear/nk_rgb 63 98 126 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_TOGGLE (Nuklear/nk_rgb 50 58 61 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_TOGGLE_HOVER (Nuklear/nk_rgb 45 53 56 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_TOGGLE_CURSOR (Nuklear/nk_rgb 48 83 111 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SELECT (Nuklear/nk_rgb 57 67 61 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SELECT_ACTIVE (Nuklear/nk_rgb 48 83 111 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SLIDER (Nuklear/nk_rgb 50 58 61 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SLIDER_CURSOR (Nuklear/nk_rgb 48 83 111 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SLIDER_CURSOR_HOVER (Nuklear/nk_rgb 53 88 116 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SLIDER_CURSOR_ACTIVE (Nuklear/nk_rgb 58 93 121 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_PROPERTY (Nuklear/nk_rgb 50 58 61 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_EDIT (Nuklear/nk_rgb 50 58 61 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_EDIT_CURSOR (Nuklear/nk_rgb 210 210 210 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_COMBO (Nuklear/nk_rgb 50 58 61 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_CHART (Nuklear/nk_rgb 50 58 61 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_CHART_COLOR (Nuklear/nk_rgb 48 83 111 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_CHART_COLOR_HIGHLIGHT (Nuklear/nk_rgb 255 0 0 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SCROLLBAR (Nuklear/nk_rgb 50 58 61 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SCROLLBAR_CURSOR (Nuklear/nk_rgb 48 83 111 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SCROLLBAR_CURSOR_HOVER (Nuklear/nk_rgb 53 88 116 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_SCROLLBAR_CURSOR_ACTIVE (Nuklear/nk_rgb 58 93 121 rgb))
+      (.put ^NkColor$Buffer style-table Nuklear/NK_COLOR_TAB_HEADER (Nuklear/nk_rgb 48 83 111 rgb))
+      (Nuklear/nk_style_from_table context style-table)
+      (nuklear-global-scale gui))))
 
 
 (defn slider-int
@@ -900,39 +890,30 @@
 (defmacro widget
   "Macro to set up rendering of a custom widget"
   [gui canvas rect & body]
-  `(let [context# (::context ~gui)
-         ~canvas  (Nuklear/nk_window_get_canvas context#)
-         stack#   (MemoryStack/stackPush)
-         ~rect    (NkRect/malloc stack#)]
-     (Nuklear/nk_widget ~rect context#)
-     (try
-       ~@body
-       (finally
-         (MemoryStack/stackPop)))))
+  `(with-open [stack# (MemoryStack/stackPush)]
+     (let [context# (::context ~gui)
+           ~canvas  (Nuklear/nk_window_get_canvas context#)
+           ~rect    (NkRect/malloc stack#)]
+       (Nuklear/nk_widget ~rect context#)
+       ~@body)))
 
 
 (defmacro with-rect
   "Define a temporary rectangle"
   [rect x y w h & body]
-  `(let [stack# (MemoryStack/stackPush)
-         ~rect  (NkRect/malloc stack#)]
-     (Nuklear/nk_rect ~x ~y ~w ~h ~rect)
-     (try
-       ~@body
-       (finally
-         (MemoryStack/stackPop)))))
+  `(with-open [stack# (MemoryStack/stackPush)]
+     (let [ ~rect (NkRect/malloc stack#)]
+       (Nuklear/nk_rect ~x ~y ~w ~h ~rect)
+       ~@body)))
 
 
 (defmacro with-color
   "Define a colour"
   [color r g b & body]
-  `(let [stack# (MemoryStack/stackPush)
-         ~color (NkColor/malloc stack#)]
-     (Nuklear/nk_rgb ~r ~g ~b ~color)
-     (try
-       ~@body
-       (finally
-         (MemoryStack/stackPop)))))
+  `(with-open [stack# (MemoryStack/stackPush)]
+     (let [~color (NkColor/malloc stack#)]
+       (Nuklear/nk_rgb ~r ~g ~b ~color)
+       ~@body)))
 
 
 (defmacro with-colors
@@ -947,12 +928,28 @@
 (defmacro with-clip
   [canvas rect & body]
   `(with-open [stack# (MemoryStack/stackPush)]
-     (let [saved# (.set (NkRect/malloc stack#) (.clip ~canvas))]
-       (Nuklear/nk_push_scissor ~canvas ~rect)
-       (try
-         ~@body
-         (finally
-           (Nuklear/nk_push_scissor ~canvas saved#))))))
+     (let [canvas# ~canvas
+           ^NkRect requested# ~rect
+           saved#  (.set (NkRect/malloc stack#) (.clip canvas#))
+           left#   (max (.x saved#) (.x requested#))
+           top#    (max (.y saved#) (.y requested#))
+           right#  (min (+ (.x saved#) (.w saved#))
+                        (+ (.x requested#) (.w requested#)))
+           bottom# (min (+ (.y saved#) (.h saved#))
+                        (+ (.y requested#) (.h requested#)))
+           width#  (- right# left#)
+           height# (- bottom# top#)]
+       (when (and (pos? width#) (pos? height#))
+         (let [clipped# (.set (NkRect/malloc stack#)
+                              (float left#)
+                              (float top#)
+                              (float width#)
+                              (float height#))]
+           (Nuklear/nk_push_scissor canvas# clipped#)
+           (try
+             ~@body
+             (finally
+               (Nuklear/nk_push_scissor canvas# saved#))))))))
 
 
 (defn fill-rect
@@ -1036,9 +1033,9 @@
 
 (defn toggle-joystick-control
   [state control]
-  (if (= (-> state :gui ::joystick-config) control)
-    (dissoc-in state [:gui ::joystick-config])
-    (assoc-in state [:gui ::joystick-config] control)))
+  (if (= (-> state :gui-state ::joystick-config) control)
+    (dissoc-in state [:gui-state ::joystick-config])
+    (assoc-in state [:gui-state ::joystick-config] control)))
 
 
 (defn joystick-dialog-item
@@ -1058,14 +1055,14 @@
                       (-> state
                           (dissoc-in [:input last-event])
                           (toggle-joystick-control control)))
-                    (when-let [[device-new sensor-new] (and (= (-> state :gui ::joystick-config) control)
+                    (when-let [[device-new sensor-new] (and (= (-> state :gui-state ::joystick-config) control)
                                                             (-> state :input last-event))]
                               (-> state
                                   (dissoc-in [:input :sfsim.input/mappings :sfsim.input/joysticks :sfsim.input/devices
                                               device sensor-type sensor])
                                   (assoc-in [:input :sfsim.input/mappings :sfsim.input/joysticks :sfsim.input/devices
                                              device-new sensor-type sensor-new] control)
-                                  (dissoc-in [:gui ::joystick-config])))
+                                  (dissoc-in [:gui-state ::joystick-config])))
                     (layout-row-push gui 0.57)
                     (text-label gui (if (= (-> state :input ::joystick-config) control)
                                       prompt
@@ -1130,11 +1127,11 @@
                   (layout-row-dynamic gui (scale gui row-height) 2)
                   (when (button-label gui "Save")
                     (config/write-user-config "joysticks.edn" (get-in state [:input :sfsim.input/mappings :sfsim.input/joysticks]))
-                    (assoc-in state [:gui ::menu] main-dialog))
+                    (assoc-in state [:gui-state ::menu] main-dialog))
                   (when (button-label gui "Cancel")
                     (-> state
                         (update :input read-joystick-config)
-                        (assoc-in [:gui ::menu] main-dialog))))))
+                        (assoc-in [:gui-state ::menu] main-dialog))))))
 
 
 (defn keyboard-dialog
@@ -1185,7 +1182,7 @@
                                   (text-label gui (if (keyword? control-key) (get-key-name (control-key mappings)) control-key))))
                     (layout-row-dynamic gui (scale gui row-height) 1)
                     (when (button-label gui "Close")
-                      (assoc-in state [:gui ::menu] main-dialog))))))
+                      (assoc-in state [:gui-state ::menu] main-dialog))))))
 
 
 (defn settings-dialog
@@ -1200,11 +1197,11 @@
                   (layout-row-dynamic gui (scale gui row-height) 2)
                   (when (button-label gui "Save")
                     (config/write-user-config "settings.edn" (get-in state [:input :sfsim.input/settings]))
-                    (assoc-in state [:gui ::menu] main-dialog))
+                    (assoc-in state [:gui-state ::menu] main-dialog))
                   (when (button-label gui "Cancel")
                     (-> state
                         (update :input read-settings-config)
-                        (assoc-in [:gui ::menu] main-dialog))))))
+                        (assoc-in [:gui-state ::menu] main-dialog))))))
 
 
 (defn sound-dialog
@@ -1221,12 +1218,12 @@
                              (fn [off] (not (check-label gui "enable" (not off)))))
                   (when (button-label gui "Save")
                     (config/write-user-config "sound.edn" (get-in state [:audio :sfsim.audio/settings]))
-                    (assoc-in state [:gui ::menu] main-dialog))
+                    (assoc-in state [:gui-state ::menu] main-dialog))
                   (when (button-label gui "Cancel")
                     (-> state
                         (assoc-in [:audio :sfsim.audio/settings]
                                   (config/read-user-config "sound.edn" {:sfsim.audio/volume 1.0 :sfsim.audio/no-music false}))
-                        (assoc-in [:gui ::menu] main-dialog))))))
+                        (assoc-in [:gui-state ::menu] main-dialog))))))
 
 
 (defn license-dialog
@@ -1243,7 +1240,7 @@
                     (text-label gui line)))
       (layout-row-dynamic gui (scale gui row-height) 1)
       (when (button-label gui "Close")
-        (assoc-in state [:gui ::menu] main-dialog)))))
+        (assoc-in state [:gui-state ::menu] main-dialog)))))
 
 
 (defn privacy-dialog
@@ -1260,7 +1257,7 @@
                     (text-label gui line)))
       (layout-row-dynamic gui (scale gui row-height) 1)
       (when (button-label gui "Close")
-        (assoc-in state [:gui ::menu] main-dialog)))))
+        (assoc-in state [:gui-state ::menu] main-dialog)))))
 
 
 (def position-data
@@ -1307,7 +1304,7 @@
                                   (update :physics physics/set-geographic (:surface state) config/planet-config
                                           (:sfsim.model/elevation config/model-config) longitude latitude height))))
                   (when (button-label gui "Cancel")
-                    (assoc-in state [:gui ::menu] main-dialog)))))
+                    (assoc-in state [:gui-state ::menu] main-dialog)))))
 
 
 (def time-data
@@ -1388,7 +1385,7 @@
                     (when-let [datetime (datetime-dialog-get time-data)]
                               (update state :physics physics/set-julian-date-ut datetime)))
                   (when (button-label gui "Close")
-                    (assoc-in state [:gui ::menu] main-dialog)))))
+                    (assoc-in state [:gui-state ::menu] main-dialog)))))
 
 
 (defn main-dialog
@@ -1402,22 +1399,22 @@
                   (layout-row-dynamic gui (scale gui row-height) 1)
                   (when (button-label gui "Location")
                     (location-dialog-set position-data state)
-                    (assoc-in state [:gui ::menu] location-dialog))
+                    (assoc-in state [:gui-state ::menu] location-dialog))
                   (when (button-label gui "Date/Time")
                     (datetime-dialog-set time-data state)
-                    (assoc-in state [:gui ::menu] datetime-dialog))
+                    (assoc-in state [:gui-state ::menu] datetime-dialog))
                   (when (button-label gui "Joystick")
-                    (assoc-in state [:gui ::menu] joystick-dialog))
+                    (assoc-in state [:gui-state ::menu] joystick-dialog))
                   (when (button-label gui "Keyboard")
-                    (assoc-in state [:gui ::menu] keyboard-dialog))
+                    (assoc-in state [:gui-state ::menu] keyboard-dialog))
                   (when (button-label gui "Settings")
-                    (assoc-in state [:gui ::menu] settings-dialog))
+                    (assoc-in state [:gui-state ::menu] settings-dialog))
                   (when (button-label gui "Sound")
-                    (assoc-in state [:gui ::menu] sound-dialog))
+                    (assoc-in state [:gui-state ::menu] sound-dialog))
                   (when (button-label gui "License")
-                    (assoc-in state [:gui ::menu] license-dialog))
+                    (assoc-in state [:gui-state ::menu] license-dialog))
                   (when (button-label gui "Privacy Policy")
-                    (assoc-in state [:gui ::menu] privacy-dialog))
+                    (assoc-in state [:gui-state ::menu] privacy-dialog))
                   (when (button-label gui "Resume")
                     (assoc-in state [:input :sfsim.input/menu] nil))
                   (when (button-label gui "Quit")
@@ -2037,6 +2034,44 @@
     (recur (quot x 10) (dec i))))
 
 
+(defn draw-spaced
+  "Shared code for drawing numbers or signed numbers"
+  [canvas font x y num-digits digit-width digit-height text-at color]
+  (loop [i 0 x x]
+        (when (< i ^long num-digits)
+          (let [txt (text-at i)]
+            (draw-text canvas x y digit-width digit-height txt font color)
+            (recur (inc i) (+ ^long x (if (= txt ".") (quot ^long digit-width 2) ^long digit-width)))))))
+
+
+(defn draw-digits
+  "Draw number using evenly spaced digits"
+  [canvas font x y num-digits digit-width digit-height value color]
+  (draw-spaced canvas font x y num-digits digit-width digit-height
+               (fn [^long i] (str (digit value (- ^long num-digits 1 i))))
+               color))
+
+
+(defn draw-chars
+  "Draw text using evenly spaced characters"
+  [canvas font x y num-digits digit-width digit-height value color]
+  (draw-spaced canvas font x y num-digits digit-width digit-height
+               (fn [^long i] (subs value i (inc i)))
+               color))
+
+
+(defn draw-digits-signed
+  "Draw signed number using evenly spaced digits"
+  [canvas font x y num-digits digit-width digit-height value color]
+  (let [rounded-value (long (round value))]
+    (draw-spaced canvas font x y num-digits digit-width digit-height
+                 (fn [^long i]
+                     (if (zero? i)
+                       (cond (neg? ^double value) "-" (zero? ^double value) " " :else "+")
+                       (str (digit (abs rounded-value) (- ^long num-digits 1 i)))))
+                 color)))
+
+
 (defn draw-speed
   "Draw speed scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double speed]
@@ -2066,20 +2101,17 @@
        green    0 255   0
        grey    64  64  64
        bright 202 213 197]
-      (fill-rect canvas canvas-rect 0.0 grey)
-      (stroke-rect canvas canvas-rect 0.0 (scale gui 1.0) bright)
+      (fill-rect canvas canvas-rect 0.0 bright)
+      (stroke-rect canvas canvas-rect 0.0 (scale gui 1.0) grey)
       (with-clip canvas canvas-rect
         (doseq [^long tick (range (max 0 (- nearest-tick (* rounding delta))) (+ nearest-tick (* rounding (inc delta))) rounding)]
                (let [y (+ cy (/ (* tick-interval (- speed tick)) rounding))]
-                 (doseq [^long i (range num-digits)]
-                        (draw-text canvas (+ x0 margin-left (* i digit-width)) (- y digit-height2) digit-width digit-height
-                                   (str (digit tick (- num-digits 1 i))) font bright))
-                 (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness bright))))
+                 (draw-digits canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height tick grey)
+                 (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness grey))))
       (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
         (fill-rect canvas rect 0.0 bg)
-        (doseq [^long i (range (dec num-digits))]
-               (draw-text canvas (+ x0 margin-left (* i digit-width)) (- cy digit-height2) digit-width digit-height
-                          (str (digit speed-round (- num-digits 1 i))) font green)))
+        (draw-digits canvas font (+ x0 margin-left) (- cy digit-height2) (dec num-digits) digit-width digit-height
+                     (quot speed-round 10) green))
       (with-rect rect (+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height) digit-width (* 2 digit-height)
         (with-clip canvas rect
           (fill-rect canvas rect 0.0 bg)
@@ -2106,7 +2138,150 @@
                        [(+ x0 margin-left (* digit-width (dec num-digits))) (+ cy digit-height)]
                        [(+ x0 margin-left (* digit-width (dec num-digits))) (+ cy digit-height2)]
                        [(+ x0 margin-left) (+ cy digit-height2)]]
-                      thickness bright))))
+                      thickness grey))))
+
+
+(defn draw-vertical-speed
+  "Draw vertical speed scale"
+  [gui ^NkCommandBuffer canvas canvas-rect ^double vertical-speed]
+  (let [font            (:sfsim.gui/bitmap-font gui)
+        x0              (.x ^NkRect canvas-rect)
+        y0              (.y ^NkRect canvas-rect)
+        w               (.w ^NkRect canvas-rect)
+        h               (.h ^NkRect canvas-rect)
+        cy              (+ y0 (quot h 2))
+        digit-height    (long (scale gui 18))
+        digit-height2   (quot digit-height 2)
+        digit-width     (long (scale gui 9))
+        margin-left     (long (scale gui 6))
+        margin-right    (long (scale gui 12))
+        thickness       (scale gui 1.0)
+        num-digits      6
+        rounding        10
+        delta           5
+        triangle-size   (long (scale gui 4))
+        tick-interval   (long (scale gui 32))
+        nearest-tick    (* rounding (long (quot vertical-speed rounding)))
+        yzero           (+ cy (/ (* tick-interval vertical-speed) rounding))]
+    (with-colors
+      [bg       0   0   0
+       green    0 255   0
+       grey    64  64  64
+       bright 202 213 197]
+      (when (> yzero y0)
+        (with-rect rect x0 y0 w (min h (- yzero y0))
+          (fill-rect canvas rect 0.0 bright)))
+      (when (< yzero (+ y0 h))
+        (with-rect rect x0 (max y0 yzero) w (- (+ y0 h) (max y0 yzero))
+          (fill-rect canvas rect 0.0 grey)))
+      (with-clip canvas canvas-rect
+        (doseq [^long tick (range (- nearest-tick (* rounding delta)) (+ nearest-tick (* rounding (inc delta))) rounding)]
+               (let [y (+ cy (/ (* tick-interval (- vertical-speed tick)) rounding))]
+                 (if (zero? tick)
+                   (do
+                     (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                                         tick bright)
+                     (with-rect rect x0 (- y digit-height2) w digit-height2
+                       (with-clip canvas rect
+                         (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                                             tick grey))))
+                   (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                                       tick (if (>= tick 0) grey bright)))
+                 (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness (if (>= tick 0) grey bright))))
+        (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
+          (fill-rect canvas rect 0.0 bg)
+          (draw-digits-signed canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
+                              vertical-speed green))
+        (fill-polygon canvas
+                      [[(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
+                       [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
+                       [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]]
+                      bg)
+        (stroke-polygon canvas
+                        [[(+ x0 margin-left) (- cy digit-height2)]
+                         [(+ x0 margin-left (* digit-width num-digits)) (- cy digit-height2)]
+                         [(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
+                         [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
+                         [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]
+                         [(+ x0 margin-left (* digit-width num-digits)) (+ cy digit-height2)]
+                         [(+ x0 margin-left) (+ cy digit-height2)]]
+                        thickness (if (>= vertical-speed 0.0) grey bright))))))
+
+
+(defn decimals
+  "Get number of decimal digits of number"
+  ^long [^long x]
+  (if (zero? x)
+    0
+    (inc (decimals (quot x 10)))))
+
+
+(defn height-rounding
+  "Get tick interval of current segment of scale"
+  ^long [^long x]
+  (if (>= x 1000)
+    (* 10 (height-rounding (quot x 10)))
+    10))
+
+
+(defn draw-height
+  "Draw height scale"
+  [gui ^NkCommandBuffer canvas canvas-rect ^double height]
+  (let [font            (:sfsim.gui/bitmap-font gui)
+        x0              (.x ^NkRect canvas-rect)
+        y0              (.y ^NkRect canvas-rect)
+        w               (.w ^NkRect canvas-rect)
+        h               (.h ^NkRect canvas-rect)
+        cy              (+ y0 (quot h 2))
+        digit-height    (long (scale gui 18))
+        digit-height2   (quot digit-height 2)
+        digit-width     (long (scale gui 9))
+        margin-left     (long (scale gui 6))
+        margin-right    (long (scale gui 12))
+        thickness       (scale gui 1.0)
+        num-digits      6
+        rounding        (height-rounding height)
+        triangle-size   (long (scale gui 4))
+        tick-interval   (long (scale gui 32))
+        nearest-tick    (* rounding (long (quot height rounding)))]
+    (with-colors
+      [bg       0   0   0
+       green    0 255   0
+       grey    64  64  64
+       bright 202 213 197]
+      (fill-rect canvas canvas-rect 0.0 bright)
+      (stroke-rect canvas canvas-rect 0.0 (scale gui 1.0) grey)
+      (with-clip canvas canvas-rect
+        (loop [tick nearest-tick y (+ cy (/ (* tick-interval (- height nearest-tick)) rounding))]
+              (when (>= (+ y digit-height2) y0)
+                (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                            (subs (float-str tick) 1) grey)
+                (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness grey)
+                (recur (+ tick (height-rounding tick)) (- y tick-interval))))
+        (loop [tick nearest-tick y (+ cy (/ (* tick-interval (- height nearest-tick)) rounding))]
+              (when (< (- y digit-height2) (+ y0 h))
+                (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                            (subs (float-str tick) 1) grey)
+                (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness grey)
+                (recur (- tick (height-rounding (dec tick))) (+ y tick-interval))))
+        (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
+          (fill-rect canvas rect 0.0 bg)
+          (draw-chars canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
+                      (subs (float-str height) 1) green))
+        (fill-polygon canvas
+                      [[(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
+                       [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
+                       [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]]
+                      bg)
+        (stroke-polygon canvas
+                        [[(+ x0 margin-left) (- cy digit-height2)]
+                         [(+ x0 margin-left (* digit-width num-digits)) (- cy digit-height2)]
+                         [(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
+                         [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
+                         [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]
+                         [(+ x0 margin-left (* digit-width num-digits)) (+ cy digit-height2)]
+                         [(+ x0 margin-left) (+ cy digit-height2)]]
+                        thickness grey)))))
 
 
 (defn horizon-mfd
@@ -2118,30 +2293,39 @@
                 y0           (.y canvas-rect)
                 w            (.w canvas-rect)
                 h            (.h canvas-rect)
+                w3           (quot w 3)
                 digit-width  (long (scale gui 9))
                 margin       (long (scale gui 2))
                 margin-left  (long (scale gui 6))
                 margin-right (long (scale gui 12))
-                num-digits   5
-                speed-width  (+ margin-left margin-right (* num-digits digit-width))]
+                speed-width  (+ margin-left margin-right (* 5 digit-width))
+                vspeed-width (+ margin-left margin-right (* 6 digit-width))
+                height-width (+ margin-left margin-right (* 6 digit-width))]
             (with-colors
               [bg       0   0   0
                title  129 226 207
                border  82 185 142]
               (fill-rect canvas canvas-rect 0.0 bg)
               (stroke-rect canvas canvas-rect 0.0 (scale gui 2.0) border)
-              (draw-text-center canvas x0 (+ y0 margin) w (scale gui text-height) "speed m/s" font title)
-              (with-rect rect (+ x0 (quot (- w speed-width) 2)) (+ y0 margin (scale gui text-height))
+              (draw-text-center canvas x0 (+ y0 margin) w3 (scale gui text-height) "v m/s" font title)
+              (with-rect rect (+ x0 (quot (- w3 speed-width) 2)) (+ y0 margin (scale gui text-height))
                 speed-width (- h (* 2 margin) (scale gui text-height))
-                (draw-speed gui canvas rect (::speed settings)))))))
+                (draw-speed gui canvas rect (::speed settings)))
+              (draw-text-center canvas (+ x0 w3) (+ y0 margin) w3 (scale gui text-height) "vs m/s" font title)
+              (with-rect rect (+ x0 w3 (quot (- w3 vspeed-width) 2)) (+ y0 margin (scale gui text-height))
+                vspeed-width (- h (* 2 margin) (scale gui text-height))
+                (draw-vertical-speed gui canvas rect (::vertical-speed settings)))
+              (draw-text-center canvas (+ x0 (* 2 w3)) (+ y0 margin) w3 (scale gui text-height) "h m" font title)
+              (with-rect rect (+ x0 (* 2 w3) (quot (- w3 height-width) 2)) (+ y0 margin (scale gui text-height))
+                height-width (- h (* 2 margin) (scale gui text-height))
+                (draw-height gui canvas rect (::height settings)))))))
 
 
 (defn information-display
   [gui w h state frametime time-lapse]
   (let [controls (-> state :input :sfsim.input/controls)
         font     (::bitmap-font gui)
-        text     (format "vs = % .1f m/s, %s%s%s, fps = %5.1f, time x = %2d"
-                         (:sfsim.physics/display-vertical-speed (:physics state))
+        text     (format "%s%s%s, fps = %5.1f, time x = %2d"
                          (if (:sfsim.input/rcs controls) "RCS" "aerofoil")
                          (if (:sfsim.input/brake controls) ", brake"
                            (if (:sfsim.input/parking-brake controls) ", parking brake" ""))
@@ -2160,13 +2344,15 @@
       (nuklear-window gui "Horizon" (scale gui (+ 30 512)) (- ^long h (scale gui (+ 10 256)))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
-        (horizon-mfd gui {::speed (physics/get-speed (:physics state))}))
+        (horizon-mfd gui {::speed (physics/get-speed (:physics state))
+                          ::vertical-speed (physics/get-vertical-speed (:physics state))
+                          ::height (physics/get-height (:physics state) config/planet-config)}))
       (nuklear-window gui "Navball" (- ^long w (scale gui (+ 10 256))) (- ^long h (scale gui (+ 10 256)))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (navball-prepare gui (physics/orbit-orientation (:physics state)))
                       (navball-mfd gui (physics/rotation-rates (:physics state))))
-      (when-let [message (or (-> state :gui ::message-text) (when (-> state :input :sfsim.input/pause) "Pause"))]
+      (when-let [message (or (-> state :gui-state ::message-text) (when (-> state :input :sfsim.input/pause) "Pause"))]
                 (let [tw2 (text-width message font)]
                   (nuklear-window gui "Pause" (scale gui 10) (scale gui (+ 20 ^long text-height)) tw2 (scale gui text-row-height) :widget
                                   (layout-row-dynamic gui (scale gui text-row-height) 1)

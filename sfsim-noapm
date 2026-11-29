@@ -1,2 +1,2 @@
 #!/bin/sh
-NEW_RELIC_AGENT_ENABLED=false ./sfsim
+OTEL_SDK_DISABLED=true ./sfsim

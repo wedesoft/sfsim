@@ -2,7 +2,7 @@
 
 This is a work in progress.
 Aim is to simulate take off, space station docking, and moon landing with a futuristic space plane.
-Requires OpenGL 4.5 (glClipControl for reversed-z rendering)
+Requires OpenGL 4.6.
 See [sfsim homepage][1] for more details.
 
 **[Note: Official binary releases are strictly distributed through Steam. Do not download sfsim binaries from third-party sources!](https://store.steampowered.com/app/3687560/sfsim/)**
@@ -70,15 +70,6 @@ git checkout windows
 ### Jolt Wrapper
 
 You need to build the Jolt wrapper library (tested with Linux and Windows/MinGW): `make jolt`
-
-### New Relic Agent
-
-```
-curl -O https://download.newrelic.com/newrelic/java-agent/newrelic-agent/current/newrelic-java.zip
-unzip -q -n newrelic-java.zip -d opt
-```
-
-You also need to edit `opt/newrelic/newrelic.yml` and add your New Relic Ingest License Key.
 
 ### Assets
 

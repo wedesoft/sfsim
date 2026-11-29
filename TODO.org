@@ -3,26 +3,23 @@
 
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
-** DONE pick height values from same level of resolution to prevent mismatches at seams
+** TODO test different aspect ratios (use vertical field of view)
+** TODO make space for more MFDs (buttons to switch them?)
 ** TODO speed indicator
-*** TODO height
-*** TODO vertical speed
-*** TODO vertical acceleration
-*** TODO Mach number
-*** DONE Knots Indicated Airspeed
-*** TODO feet per second in orbit
-*** TODO Angle of Attack
-*** TODO manual surface mode / orbit mode / docking mode switch
-*** TODO manual indicated air speed, true air speed, orbital speed (m/s)
-         automatically zero out air speed below 10e-4 Pa,
-         Switchover to Mach at Mach 3? Switch over to ground speed at 400000 feet height
-*** TODO Display Mach number and dynamic pressure continuously
+*** TODO vertical acceleration scale
+*** TODO Angle of Attack (color negative part of scale)
+*** TODO horizon
+*** TODO acceleration (dial?)
+*** TODO dynamic pressure
+*** TODO heading
+*** TODO displayed vertical speed is negative
+** TODO manual surface mode / orbit mode / docking mode switch
 ** TODO article about rendering planet
 *** TODO use octaves of worley (?) noise
 *** TODO function to determine path of neighbour (rotations not needed)
 *** TODO background LOD and tessellation level (<= 64) computation
 *** TODO foreground rendering
-** TODO auto-centering keyboard controls and pitch trim
+** TODO directional RCS thrust
 ** TODO tutorial (keyboard widget, show next key to press, joystick, commands)
 ** TODO key names not correct on some languages
 ** TODO integration tests for different screen formats

@@ -34,8 +34,7 @@
     (org.apache.commons.compress.archivers.tar
       TarFile
       TarArchiveOutputStream
-      TarArchiveEntry
-      TarFile$BoundedTarEntryInputStream)
+      TarArchiveEntry)
     (org.lwjgl
       BufferUtils)))
 
@@ -99,7 +98,7 @@
 (defn get-tar-entry
   "Open stream to read file from tar archive"
   {:malli/schema [:=> [:cat tarfile non-empty-string] :some]}
-  ^TarFile$BoundedTarEntryInputStream [tar ^String file-name]
+  ^BufferedInputStream [tar ^String file-name]
   (let [entry (get-in tar [::entries file-name])]
     (when-not entry
               (throw (Exception. (str "Entry " file-name " not found in tar file"))))
@@ -470,17 +469,17 @@
   [cache-size fun destructor]
   (let [state (atom (cache/lru-cache-factory {} :threshold cache-size))]
     (fn lru-wrapper
-        [arg]
-        (if-let [result (cache/lookup @state arg)]
-          (do
-            (swap! state (memfn ^LRUCache hit arg) arg)
-            result)
-          (let [result  (fun arg)
-                old     @state
-                updated (swap! state cache/miss arg result)
-                evicted (remove (set (keys updated)) (keys old))]
-            (doseq [x evicted] (destructor (cache/lookup old x)))
-            result)))))
+      [& args]
+      (if-let [result (cache/lookup @state args)]
+        (do
+          (swap! state (memfn ^LRUCache hit args) args)
+          result)
+        (let [result  (apply fun args)
+              old     @state
+              updated (swap! state cache/miss args result)
+              evicted (remove (set (keys updated)) (keys old))]
+          (doseq [x evicted] (destructor (cache/lookup old x)))
+          result)))))
 
 
 (defn byte-buffer->byte-array

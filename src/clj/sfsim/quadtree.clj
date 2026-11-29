@@ -26,25 +26,25 @@
 (defn fragment-size
   "Determine screen size of triangle output of tesselated quad of the world map"
   {:malli/schema [:=> [:cat N0 N :double N :double :double] :double]}
-  [level tilesize radius width distance angle]
-  (/ (* ^double radius ^long width)
-     (* ^double distance (bit-shift-left 1 ^long level) (dec ^long tilesize) (tan (* 0.5 ^double angle)))))
+  [level tilesize radius height distance vfov]
+  (/ (* ^double radius ^long height)
+     (* ^double distance (bit-shift-left 1 ^long level) (dec ^long tilesize) (tan (* 0.5 ^double vfov)))))
 
 
 (defn- fragment-size-for-camera-position
   "Determine screen size of a quad given the camera position"
   {:malli/schema [:=> [:cat N :double N :double fvec3 :keyword N0 fvec3] :double]}
-  [tilesize radius width angle position level center]
+  [tilesize radius height vfov position level center]
   (let [distance (mag (sub position center))]
-    (fragment-size level tilesize radius width distance angle)))
+    (fragment-size level tilesize radius height distance vfov)))
 
 
 (defn increase-level?
   "Decide whether next quad tree level is required"
   {:malli/schema [:=> [:cat N :double N :double N N fvec3 N0 fvec3] :boolean]}
-  [tilesize radius width angle max-size max-level position level center]
+  [tilesize radius height vfov max-size max-level position level center]
   (and (< ^long level ^long max-level)
-       (> ^double (fragment-size-for-camera-position tilesize radius width angle position level center) ^long max-size)))
+       (> ^double (fragment-size-for-camera-position tilesize radius height vfov position level center) ^long max-size)))
 
 
 (def tile
@@ -60,14 +60,15 @@
              [:sfsim.planet/water :any]]))
 
 
-(def access-cube-tar (make-lru-cache 80 untar tar-close))
+;; First argument enforces separate caches for each client because Tar file access is not thread safe.
+(def access-cube-tar (make-lru-cache 80 (fn [_client-id file-name] (untar file-name)) tar-close))
 
 
 (defn load-tile-data
   "Load data associated with a cube map tile"
   {:malli/schema [:=> [:cat :keyword N0 N0 N0 :double] tile]}
   [face level y x radius]
-  (let [tar (access-cube-tar (cube-tar "data/globe" face level x))]
+  (let [tar (access-cube-tar :load-tile-data (cube-tar "data/globe" face level x))]
     {::face                 face
      ::level                level
      ::y                    y
@@ -374,7 +375,7 @@
   "Load tile with specified face and tile position"
   (z/lru
     (fn [level tilesize face row column]
-      (let [tar       (access-cube-tar (cube-tar "data/globe" face level column))
+      (let [tar       (access-cube-tar :load-surface-tile (cube-tar "data/globe" face level column))
             file-name (cube-file-name row ".surf.gz")]
         #:sfsim.image{:width tilesize :height tilesize :data (slurp-floats-gz-tar tar file-name)}))
     :lru/threshold 4))
@@ -478,65 +479,83 @@
     (neighbour-tile face level tilesize row' column' tile-y' tile-x' dy' dx' rotation')))
 
 
+(def face-transitions
+  #:sfsim.cubemap
+  {:face0 [[:sfsim.cubemap/face3 180]
+           [:sfsim.cubemap/face1   0]
+           [:sfsim.cubemap/face4  90]
+           [:sfsim.cubemap/face2 270]]
+   :face1 [[:sfsim.cubemap/face0   0]
+           [:sfsim.cubemap/face5   0]
+           [:sfsim.cubemap/face4   0]
+           [:sfsim.cubemap/face2   0]]
+   :face2 [[:sfsim.cubemap/face0  90]
+           [:sfsim.cubemap/face5 270]
+           [:sfsim.cubemap/face1   0]
+           [:sfsim.cubemap/face3   0]]
+   :face3 [[:sfsim.cubemap/face0 180]
+           [:sfsim.cubemap/face5 180]
+           [:sfsim.cubemap/face2   0]
+           [:sfsim.cubemap/face4   0]]
+   :face4 [[:sfsim.cubemap/face0 270]
+           [:sfsim.cubemap/face5  90]
+           [:sfsim.cubemap/face3   0]
+           [:sfsim.cubemap/face1   0]]
+   :face5 [[:sfsim.cubemap/face1   0]
+           [:sfsim.cubemap/face3 180]
+           [:sfsim.cubemap/face4 270]
+           [:sfsim.cubemap/face2  90]]})
+
+
 (defn neighbour-tile
   "Get neighbouring tile face and coordinates"
-  {:malli/schema [:=> [:cat :keyword :int :int :int :int :double :double :int :int :int] neighbour]}
+  {:malli/schema
+   [:=> [:cat :keyword :int :int :int :int :double :double :int :int :int]
+    neighbour]}
   [face level tilesize row column tile-y tile-x dy dx rotation]
-  (let [gridsize (bit-shift-left 1 ^long level)]
-    (cond
-      (< ^long row 0)
-      (let [row (+ ^long row gridsize)]
-        (case face
-          :sfsim.cubemap/face0 (build-neighbour :sfsim.cubemap/face3 180 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face1 (build-neighbour :sfsim.cubemap/face0   0 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face2 (build-neighbour :sfsim.cubemap/face0  90 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face3 (build-neighbour :sfsim.cubemap/face0 180 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face4 (build-neighbour :sfsim.cubemap/face0 270 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face5 (build-neighbour :sfsim.cubemap/face1   0 level tilesize row column tile-y tile-x dy dx rotation)))
-      (>= ^long row gridsize)
-      (let [row (- ^long row gridsize)]
-        (case face
-          :sfsim.cubemap/face0 (build-neighbour :sfsim.cubemap/face1   0 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face1 (build-neighbour :sfsim.cubemap/face5   0 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face2 (build-neighbour :sfsim.cubemap/face5 270 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face3 (build-neighbour :sfsim.cubemap/face5 180 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face4 (build-neighbour :sfsim.cubemap/face5  90 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face5 (build-neighbour :sfsim.cubemap/face3 180 level tilesize row column tile-y tile-x dy dx rotation)))
-      (< ^long column 0)
-      (let [column (+ ^long column gridsize)]
-        (case face
-          :sfsim.cubemap/face0 (build-neighbour :sfsim.cubemap/face4  90 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face1 (build-neighbour :sfsim.cubemap/face4   0 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face2 (build-neighbour :sfsim.cubemap/face1   0 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face3 (build-neighbour :sfsim.cubemap/face2   0 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face4 (build-neighbour :sfsim.cubemap/face3   0 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face5 (build-neighbour :sfsim.cubemap/face4 270 level tilesize row column tile-y tile-x dy dx rotation)))
-      (>= ^long column gridsize)
-      (let [column (- ^long column gridsize)]
-        (case face
-          :sfsim.cubemap/face0 (build-neighbour :sfsim.cubemap/face2 270 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face1 (build-neighbour :sfsim.cubemap/face2   0 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face2 (build-neighbour :sfsim.cubemap/face3   0 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face3 (build-neighbour :sfsim.cubemap/face4   0 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face4 (build-neighbour :sfsim.cubemap/face1   0 level tilesize row column tile-y tile-x dy dx rotation)
-          :sfsim.cubemap/face5 (build-neighbour :sfsim.cubemap/face2  90 level tilesize row column tile-y tile-x dy dx rotation)))
-      :else
+  (let [gridsize (bit-shift-left 1 ^long level)
+        tile-max (dec ^long tilesize)
+        crossing (cond
+                   (< ^long row 0)
+                   [0 (+ ^long row gridsize) column]
+                   (>= ^long row gridsize)
+                   [1 (- ^long row gridsize) column]
+                   (< ^long column 0)
+                   [2 row (+ ^long column gridsize)]
+                   (>= ^long column gridsize)
+                   [3 row (- ^long column gridsize)])]
+    (if-let [[edge row column] crossing]
+      (let [[next-face turn] (get-in face-transitions [face edge])]
+        (build-neighbour next-face turn
+                         level tilesize row column
+                         tile-y tile-x dy dx rotation))
       (let [tile-y (+ ^double tile-y ^long dy)]
         (cond
-          (> ^double tile-y (dec ^long tilesize))
-          (recur face level tilesize (inc ^long row) column (- ^double tile-y ^long (dec ^long tilesize)) tile-x 0 dx rotation)
-          (< ^double tile-y 0)
-          (recur face level tilesize (dec ^long row) column (+ ^double tile-y ^long (dec ^long tilesize)) tile-x 0 dx rotation)
+          (> tile-y tile-max)
+          (recur face level tilesize (inc ^long row) column
+                 (- tile-y tile-max) tile-x 0 dx rotation)
+
+          (< tile-y 0)
+          (recur face level tilesize (dec ^long row) column
+                 (+ tile-y tile-max) tile-x 0 dx rotation)
+
           :else
           (let [tile-x (+ ^double tile-x ^long dx)]
-            (cond (> ^double tile-x ^long (dec ^long tilesize))
-                  (recur face level tilesize row (inc ^long column) ^double tile-y (- ^double tile-x ^long (dec ^long tilesize))
-                         0 0 rotation)
-                  (< ^double tile-x 0)
-                  (recur face level tilesize row (dec ^long column) tile-y (+ ^double tile-x ^long (dec ^long tilesize))
-                         0 0 rotation)
-                  :else
-                  {::face face ::row row ::column column ::tile-y tile-y ::tile-x tile-x ::rotation rotation})))))))
+            (cond
+              (> tile-x tile-max)
+              (recur face level tilesize row (inc ^long column)
+                     tile-y (- tile-x tile-max) 0 0 rotation)
+
+              (< tile-x 0)
+              (recur face level tilesize row (dec ^long column)
+                     tile-y (+ tile-x tile-max) 0 0 rotation)
+              :else
+              {::face face
+               ::row row
+               ::column column
+               ::tile-y tile-y
+               ::tile-x tile-x
+               ::rotation rotation})))))))
 
 
 (defn translate-indices
@@ -653,16 +672,16 @@
 
 (defn update-inner-tessellation
   "Select inner tessellation for a tile"
-  [{::keys [level center] :as tile} tilesize max-size radius width angle position]
+  [{::keys [level center] :as tile} tilesize max-size radius height vfov position]
   (let [distance (mag (sub position center))
-        fragment-size (fragment-size level tilesize radius width distance angle)]
+        fragment-size (fragment-size level tilesize radius height distance vfov)]
     (assoc tile ::inner-tessellation (sufficient-tessellation tilesize max-size fragment-size))))
 
 
 (defn update-inner-tessellation-levels
   "Select inner tessellation level for each tile of the tree"
-  [tree tilesize max-size radius width angle position]
-  (quadtree-map tree update-inner-tessellation tilesize max-size radius width angle position))
+  [tree tilesize max-size radius height vfov position]
+  (quadtree-map tree update-inner-tessellation tilesize max-size radius height vfov position))
 
 
 (defn get-in-deepest-existing

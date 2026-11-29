@@ -5,7 +5,10 @@
         comb/comb {:mvn/version "1.0.0"}
         org.clojure/tools.logging {:mvn/version "1.3.2"}
         ch.qos.logback/logback-classic {:mvn/version "1.6.8"}
-        com.newrelic.agent.java/newrelic-api {:mvn/version "9.5.0" :exclusions [xml-apis/xml-apis-ext]}
+        io.opentelemetry/opentelemetry-exporter-otlp {:mvn/version "1.68.0"}
+        com.github.steffan-westcott/clj-otel-api {:mvn/version "0.2.11"}
+        com.github.steffan-westcott/clj-otel-sdk-extension-autoconfigure {:mvn/version "0.2.11"}
+        com.github.steffan-westcott/clj-otel-adapter-logback {:mvn/version "0.2.11"}
         progrock/progrock {:mvn/version "1.0.0"}
         org.clj-commons/claypoole {:mvn/version "1.2.2"}
         generateme/fastmath {:mvn/version "2.4.0" :exclusions [com.github.haifengl/smile-mkl org.bytedeco/openblas]}
@@ -35,7 +38,14 @@
  :aliases {:run {:jvm-opts ["-Xms2g" "-Xmx4g" "--enable-native-access=ALL-UNNAMED" "-XX:+UseZGC"
                             "-XX:+UseDynamicNumberOfGCThreads"]
                  :main-opts ["-m" "sfsim.core"]}
-           :newrelic {:jvm-opts ["-javaagent:opt/newrelic/newrelic.jar"]}
+           :newrelic {:jvm-opts ["-Dotel.service.name=sfsim",
+                                 "-Dotel.exporter.otlp.endpoint=https://otlp.nr-data.net",
+                                 "-Dotel.exporter.otlp.protocol=http/protobuf",
+                                 "-Dotel.exporter.otlp.headers=api-key=",
+                                 "-Dotel.logs.exporter=otlp",
+                                 "-Dotel.traces.exporter=none",
+                                 "-Dotel.metrics.exporter=none",
+                                 "-Dotel.resource.disabled.keys=host.name,host.id,host.arch,host.ip,host.type"]}
            :build {:deps {io.github.clojure/tools.build {:mvn/version "0.10.14"}
                           com.github.seancorfield/depstar {:mvn/version "2.1.303"}
                           com.scarletcomply/license-finder {:mvn/version "0.4.0"}
