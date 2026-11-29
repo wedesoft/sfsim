@@ -110,11 +110,7 @@ jobs:
         shell: bash
         run: |
           rm -f out-linux/jre/lib/security/cacerts
-          keytool -importcert -noprompt -trustcacerts \
-            -alias system-ca \
-            -file /etc/ssl/certs/ca-certificates.crt \
-            -keystore out-linux/jre/lib/security/cacerts \
-            -storepass changeit
+          cp cacerts out-linux/jre/lib/security/cacerts
       - name: upload
         uses: actions/upload-artifact@v7.0.2
         with:
