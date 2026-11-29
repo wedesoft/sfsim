@@ -1,3 +1,9 @@
+sfsim (0.45-1)
+
+	* Use OpenTelemetry with better anonymisation of tracking data.
+
+-- Jan Wedekind <jan@wedesoft.de>  Sun, 29 Nov 2026 19:44:00 +0000
+
 sfsim (0.44-1)
 
 	* Add a nicer height display
