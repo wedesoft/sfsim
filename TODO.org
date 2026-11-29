@@ -3,6 +3,7 @@
 
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
+** TODO safe tile loading by opening file twice blocks under Windows/Steam
 ** TODO test different aspect ratios (use vertical field of view)
 ** TODO make space for more MFDs (buttons to switch them?)
 ** TODO speed indicator
