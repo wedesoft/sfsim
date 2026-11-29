@@ -71,15 +71,6 @@ git checkout windows
 
 You need to build the Jolt wrapper library (tested with Linux and Windows/MinGW): `make jolt`
 
-### New Relic Agent
-
-```
-curl -O https://download.newrelic.com/newrelic/java-agent/newrelic-agent/current/newrelic-java.zip
-unzip -q -n newrelic-java.zip -d opt
-```
-
-You also need to edit `opt/newrelic/newrelic.yml` and add your New Relic Ingest License Key.
-
 ### Assets
 
 Furthermore you need to create content of data folder as shown in the bullet points below.
