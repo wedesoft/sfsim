@@ -216,6 +216,7 @@
         object-radius      (:sfsim.model/object-radius config/model-config)
         user-stats         (steam/initialize)
         window             (render/make-window "sfsim" window-width window-height false)
+        gui                (atom (make-gui 1.0))
         event-buffer       (atom (make-event-buffer))
         overlay            (make-runway-overlay longitude latitude)
         tile-tree          (planet/make-tile-tree)
@@ -229,6 +230,7 @@
                                                     [overlay])]
     {:user-stats user-stats
      :window window
+     :gui gui
      :event-buffer event-buffer
      :overlay overlay
      :graphics graphics
@@ -238,8 +240,9 @@
 
 
 (defn destroy-runtime
-  [{:keys [window graphics overlay tile-tree user-stats]}]
+  [{:keys [window gui graphics overlay tile-tree user-stats]}]
   (planet/destroy-tile-tree tile-tree)
+  (destroy-gui @gui)
   (graphics/destroy-graphics2 graphics)
   (destroy-runway-overlay overlay)
   (render/destroy-window window)
@@ -311,9 +314,8 @@
                                  :sfsim.gui/fullscreen false
                                  :sfsim.gui/message-time 0.0
                                  :sfsim.gui/message-text nil}
-            gui                 (atom (make-gui 1.0))
             audio-state         (audio/make-audio-state)
-            ; TODO: remove window, surface, and user stats (put into runtime hashmap)
+            ; TODO: remove surface (put into runtime hashmap)
             state               (atom {:gui-state gui-state
                                        :input input-state
                                        :physics physics-state
@@ -327,7 +329,7 @@
         (jolt/set-restitution body 0.25)
         (jolt/optimize-broad-phase)
         (while (not (GLFW/glfwWindowShouldClose (:window runtime)))
-               (update-fullscreen! state gui (:window runtime) window-width window-height)
+               (update-fullscreen! state (:gui runtime) (:window runtime) window-width window-height)
                (swap! state update-window-size (:window runtime))
                (let [dt              (elapsed-time)
                      time-lapse-info (-> @state
@@ -395,16 +397,16 @@
                                              (let [menu (-> @state :gui-state :sfsim.gui/menu)]
                                                (GLFW/glfwSetInputMode (:window runtime) GLFW/GLFW_CURSOR
                                                                       (if menu GLFW/GLFW_CURSOR_NORMAL GLFW/GLFW_CURSOR_HIDDEN))
-                                               (when menu (swap! state menu @gui window-width window-height)))
-                                             (gui/information-display @gui window-width window-height @state @frametime
+                                               (when menu (swap! state menu @(:gui runtime) window-width window-height)))
+                                             (gui/information-display @(:gui runtime) window-width window-height @state @frametime
                                                                       (:sfsim.physics/time-lapse time-lapse-info))
-                                             (gui/render-nuklear-gui @gui window-width window-height)))
+                                             (gui/render-nuklear-gui @(:gui runtime) window-width window-height)))
                    (graphics/destroy-frame frame))
-                 (Nuklear/nk_input_begin (:sfsim.gui/context @gui))
+                 (Nuklear/nk_input_begin (:sfsim.gui/context @(:gui runtime)))
                  (GLFW/glfwPollEvents)
                  (swap! (:event-buffer runtime) joysticks-poll)
-                 (Nuklear/nk_input_end (:sfsim.gui/context @gui))
-                 (swap! state update :input process-events @(:event-buffer runtime) (->InputHandler @gui))
+                 (Nuklear/nk_input_end (:sfsim.gui/context @(:gui runtime)))
+                 (swap! state update :input process-events @(:event-buffer runtime) (->InputHandler @(:gui runtime)))
                  (reset! (:event-buffer runtime) (make-event-buffer))
                  (when (:user-stats runtime)
                    (steam/detect-achievements (:user-stats runtime) (:physics @state))
@@ -416,7 +418,6 @@
                  (swap! frame-counter inc)))
         (render/destroy-opengl-queries)
         (audio/destroy-audio-state audio-state)
-        (destroy-gui @gui)
         (destroy-runtime runtime)
         (jolt/jolt-destroy)
         (GLFW/glfwTerminate)))
