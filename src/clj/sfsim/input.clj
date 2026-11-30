@@ -326,6 +326,7 @@
    ::focus      0
    ::fullscreen true
    ::pause      true
+   ::quit       false
    ::time-lapse 1
    ::controls
    {::brake         false

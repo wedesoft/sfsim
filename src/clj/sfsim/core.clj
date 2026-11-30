@@ -210,19 +210,145 @@
 
 
 (defn init-runtime
-  []
-  (let [window-width        (:sfsim.render/window-width config/render-config)
-        window-height       (:sfsim.render/window-height config/render-config)
-        window              (render/make-window "sfsim" window-width window-height false)
-        user-stats          (steam/initialize)]
-    {:window window
-     :user-stats user-stats}))
+  [longitude latitude]
+  (let [window-width       (:sfsim.render/window-width config/render-config)
+        window-height      (:sfsim.render/window-height config/render-config)
+        object-radius      (:sfsim.model/object-radius config/model-config)
+        user-stats         (steam/initialize)
+        window             (render/make-window "sfsim" window-width window-height false)
+        gui                (atom (make-gui 1.0))
+        event-buffer       (atom (make-event-buffer))
+        overlay            (make-runway-overlay longitude latitude)
+        tile-tree          (planet/make-tile-tree)
+        split-orientations (render/quad-splits-orientations (:sfsim.planet/tilesize config/planet-config) 8)
+        surface            (quadtree/distance-to-surface config/planet-config split-orientations)
+        spk                (astro/make-spk-document "data/astro/de430_1850-2150.bsp")  ; Spacecraft and Planet Kernel (SPK)
+        barycenter-sun     (astro/make-spk-segment-interpolator spk 0 10)
+        barycenter-earth   (astro/make-spk-segment-interpolator spk 0 3)
+        earth-sun          (fn [jd-ut] (sub (barycenter-sun jd-ut) (barycenter-earth jd-ut)))
+        graphics           (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
+                                                      :sfsim.graphics/object-radius object-radius}]
+                                                    [overlay])
+        audio-resources    (audio/make-audio-runtime)]
+    {:user-stats user-stats
+     :window window
+     :gui gui
+     :event-buffer event-buffer
+     :overlay overlay
+     :graphics graphics
+     :tile-tree tile-tree
+     :split-orientations split-orientations
+     :surface surface
+     :earth-sun earth-sun
+     :audio audio-resources}))
 
 
 (defn destroy-runtime
-  [{:keys [window user-stats]}]
-  (when user-stats (steam/destroy))
-  (render/destroy-window window))
+  [{:keys [window gui graphics overlay tile-tree user-stats audio]}]
+  (planet/destroy-tile-tree tile-tree)
+  (destroy-gui @gui)
+  (graphics/destroy-graphics2 graphics)
+  (render/destroy-opengl-queries)
+  (audio/destroy-audio-runtime audio)
+  (destroy-runway-overlay overlay)
+  (render/destroy-window window)
+  (when user-stats (steam/destroy)))
+
+
+(defn- frame-step!
+  "Run one simulation, render, and input frame"
+  [runtime state model thrust frametime recording initial-window-width initial-window-height]
+  (update-fullscreen! state (:gui runtime) (:window runtime) initial-window-width initial-window-height)
+  (swap! state update-window-size (:window runtime))
+  (let [dt              (elapsed-time)
+        time-lapse-info (-> @state
+                            :input
+                            :sfsim.input/time-lapse
+                            (physics/time-lapse-limit (:physics @state)
+                                                      config/planet-config
+                                                      (-> @state :input :sfsim.input/controls)))
+        window-width    (-> @state :gui-state :sfsim.gui/window-width)
+        window-height   (-> @state :gui-state :sfsim.gui/window-height)]
+    (swap! state assoc-in [:input :sfsim.input/time-lapse] (:sfsim.physics/time-lapse time-lapse-info))
+    (swap! state update :gui-state gui/flash-message-update dt)
+    (when-let [message (:sfsim.physics/message time-lapse-info)]
+              (swap! state update :gui-state gui/set-flash-message message))
+    (planet/update-tile-tree (assoc (:sfsim.graphics/planet-geometry-renderer (:graphics runtime))
+                                    :sfsim.planet/config config/planet-config)
+                             (:tile-tree runtime) (:sfsim.render/vfov config/render-config) window-height
+                             (:sfsim.camera/position (camera/get-camera-pose (:camera @state) (:physics @state))))
+    (swap! state update-menu)
+    (when (not (-> @state :input :sfsim.input/pause))
+      (swap! state update :physics physics/simulation-step
+             (-> @state :input :sfsim.input/controls)
+             (* ^double dt ^long (:sfsim.physics/time-lapse time-lapse-info))
+             config/planet-config (:split-orientations runtime) thrust))
+    (swap! state update :camera camera/camera-step (:physics @state) (-> @state :input :sfsim.input/camera) dt)
+    (swap! state update :audio audio/update-state (:audio runtime)
+           (:physics @state) (:input @state) (:camera @state))
+    (when (and @recording (not (-> @state :input :sfsim.input/pause)))
+      (let [frame {:physics (physics/save-state (:physics @state)) :camera (:camera @state)}]
+        (swap! recording conj frame)))
+    (let [object-position    (physics/get-position :sfsim.physics/surface (:physics @state))
+          height             (physics/get-height (:physics @state) config/planet-config)
+          pressure           (/ (atmosphere/pressure-at-height height) (atmosphere/pressure-at-height 0.0))
+          object-orientation (physics/get-orientation :sfsim.physics/surface (:physics @state))
+          [origin camera-orientation] ((juxt :sfsim.camera/position :sfsim.camera/orientation)
+                                       (camera/get-camera-pose (:camera @state) (:physics @state)))
+          velocity           (physics/get-linear-speed :sfsim.physics/surface (:physics @state))
+          speed-of-sound     (atmosphere/speed-of-sound (atmosphere/temperature-at-height height))
+          wind-from          (normalize velocity)
+          mach               (/ (mag velocity) speed-of-sound)
+          shockwave-strength (:sfsim.physics/shockwave-strength (:physics @state))
+          jd-ut              (physics/get-julian-date-ut (:physics @state))
+          light-direction    (sunlight-direction (:earth-sun runtime) jd-ut)
+          model-vars         (model/make-model-vars (:sfsim.physics/offset-seconds (:physics @state)) pressure
+                                                    (:sfsim.physics/throttle (:physics @state)))
+          wheels-scene       (animate-spacecraft model (:physics @state))
+          tree               (planet/get-current-tree (:tile-tree runtime))
+          frame-graphics     (assoc-in (:graphics runtime) [:sfsim.graphics/scenes 0] wheels-scene)
+          frame              (-> (graphics/make-frame frame-graphics
+                                                      window-width window-height origin camera-orientation
+                                                      light-direction
+                                                      [{:sfsim.graphics/object-position object-position
+                                                        :sfsim.graphics/object-orientation (q/* object-orientation
+                                                                                                (matrix->quaternion aerodynamics/gltf-to-aerodynamic))}]
+                                                      model-vars)
+                                 (graphics/render-shadows frame-graphics tree)
+                                 (graphics/render-scene-shadows frame-graphics)
+                                 (graphics/render-shockwave-geometry frame-graphics wind-from mach)
+                                 (graphics/render-cloud-geometry frame-graphics tree)
+                                 (graphics/render-clouds-and-shockwave-and-plume
+                                   frame-graphics (physics/active-rcs (:physics @state)) mach shockwave-strength)
+                                 (graphics/render-geometry frame-graphics tree))]
+      (render/onscreen-render (:window runtime)
+                              (graphics/render-lighting frame frame-graphics)
+                              (render/with-culling :sfsim.render/noculling
+                                (let [menu (-> @state :gui-state :sfsim.gui/menu)]
+                                  (GLFW/glfwSetInputMode (:window runtime) GLFW/GLFW_CURSOR
+                                                         (if menu GLFW/GLFW_CURSOR_NORMAL GLFW/GLFW_CURSOR_HIDDEN))
+                                  (when menu (swap! state menu @(:gui runtime)
+                                                    {:window-width window-width
+                                                     :window-height window-height
+                                                     :surface (:surface runtime)})))
+                                (gui/information-display @(:gui runtime) window-width window-height @state @frametime
+                                                         (:sfsim.physics/time-lapse time-lapse-info))
+                                (gui/render-nuklear-gui @(:gui runtime) window-width window-height)))
+      (graphics/destroy-frame frame))
+    (Nuklear/nk_input_begin (:sfsim.gui/context @(:gui runtime)))
+    (GLFW/glfwPollEvents)
+    (swap! (:event-buffer runtime) joysticks-poll)
+    (Nuklear/nk_input_end (:sfsim.gui/context @(:gui runtime)))
+    (swap! state update :input process-events @(:event-buffer runtime) (->InputHandler @(:gui runtime)))
+    (reset! (:event-buffer runtime) (make-event-buffer))
+    (when (:user-stats runtime)
+      (steam/detect-achievements (:user-stats runtime) (:physics @state))
+      (steam/run-callbacks))
+    (when (-> @state :input :sfsim.input/quit)
+      (GLFW/glfwSetWindowShouldClose (:window runtime) true))
+    (swap! frametime (fn [^double x] (+ (* 0.95 x) (* 0.05 ^double dt))))
+    (swap! uptime + ^double dt)
+    (swap! frame-counter inc)))
 
 
 (defn -main
@@ -256,31 +382,18 @@
     (jolt/jolt-init)
     (jolt/set-gravity (vec3 0 0 0))
 
-    (let [runtime             (init-runtime)
-          longitude           (to-radians -1.3747)
+    (let [longitude           (to-radians -1.3747)
           latitude            (to-radians 50.9672)
-          overlay             (make-runway-overlay longitude latitude)
           height              0.0
-          object-radius       (:sfsim.model/object-radius config/model-config)
-          graphics            (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
-                                                         :sfsim.graphics/object-radius object-radius}]
-                                                       [overlay])
+          runtime             (init-runtime longitude latitude)
           gltf-to-aerodynamic (rotation-matrix aerodynamics/gltf-to-aerodynamic)
-          model               (first (:sfsim.graphics/scenes graphics))
-          convex-hulls        (update (model/empty-meshes-to-points model) :sfsim.model/transform #(mulm gltf-to-aerodynamic %))
-          tile-tree           (planet/make-tile-tree)
-          split-orientations  (render/quad-splits-orientations (:sfsim.planet/tilesize config/planet-config) 8)
-          surface             (quadtree/distance-to-surface config/planet-config split-orientations)
-          event-buffer        (atom (make-event-buffer))]
+          model               (first (:sfsim.graphics/scenes (:graphics runtime)))
+          convex-hulls        (update (model/empty-meshes-to-points model) :sfsim.model/transform #(mulm gltf-to-aerodynamic %))]
 
       ;; Register GLFW callbacks
-      (register-input-callbacks! (:window runtime) event-buffer)
+      (register-input-callbacks! (:window runtime) (:event-buffer runtime))
 
       (let [frametime           (atom 0.25)
-            spk                 (astro/make-spk-document "data/astro/de430_1850-2150.bsp")  ; Spacecraft and Planet Kernel (SPK)
-            barycenter-sun      (astro/make-spk-segment-interpolator spk 0 10)
-            barycenter-earth    (astro/make-spk-segment-interpolator spk 0 3)
-            earth-sun           (fn [jd-ut] (sub (barycenter-sun jd-ut) (barycenter-earth jd-ut)))
             jd-ut               {:sfsim.astro/year 2026 :sfsim.astro/month 6 :sfsim.astro/day 22}
             input-state         (-> (make-initial-state) read-joystick-config read-settings-config)
             convex-hulls-join   (jolt/compound-of-convex-hulls-settings convex-hulls 0.1 (* 26.87036336765512 1.25))
@@ -291,7 +404,7 @@
             physics-state       (-> (physics/make-physics-state body)
                                     (physics/initialize-wheels model)
                                     (physics/initialize-thrusters model)
-                                    (physics/set-geographic surface config/planet-config elevation longitude latitude height)
+                                    (physics/set-geographic (:surface runtime) config/planet-config elevation longitude latitude height)
                                     (physics/set-julian-date-ut (astro/julian-date jd-ut)))
             camera-state        (camera/make-camera-state)
             window-width        (:sfsim.render/window-width config/render-config)
@@ -302,15 +415,12 @@
                                  :sfsim.gui/fullscreen false
                                  :sfsim.gui/message-time 0.0
                                  :sfsim.gui/message-text nil}
-            gui                 (atom (make-gui 1.0))
             audio-state         (audio/make-audio-state)
-            ; TODO: remove window, surface, and user stats (put into runtime hashmap)
             state               (atom {:gui-state gui-state
                                        :input input-state
                                        :physics physics-state
                                        :camera camera-state
-                                       :audio audio-state
-                                       :surface surface})
+                                       :audio audio-state})
             recording           (atom (and (.exists (java.io.File. "recording.edn"))  ; Initialize recording with "echo [] > recording.edn"
                                            (clojure.edn/read-string (slurp "recording.edn"))))]
         (start-clock)
@@ -318,103 +428,13 @@
         (jolt/set-restitution body 0.25)
         (jolt/optimize-broad-phase)
         (while (not (GLFW/glfwWindowShouldClose (:window runtime)))
-               (update-fullscreen! state gui (:window runtime) window-width window-height)
-               (swap! state update-window-size (:window runtime))
-               (let [dt              (elapsed-time)
-                     time-lapse-info (-> @state
-                                         :input
-                                         :sfsim.input/time-lapse
-                                         (physics/time-lapse-limit (:physics @state)
-                                                                   config/planet-config
-                                                                   (-> @state :input :sfsim.input/controls)))
-                     window-width    (-> @state :gui-state :sfsim.gui/window-width)
-                     window-height   (-> @state :gui-state :sfsim.gui/window-height)]
-                 (swap! state assoc-in [:input :sfsim.input/time-lapse] (:sfsim.physics/time-lapse time-lapse-info))
-                 (swap! state update :gui-state gui/flash-message-update dt)
-                 (when-let [message (:sfsim.physics/message time-lapse-info)]
-                   (swap! state update :gui-state gui/set-flash-message message))
-                 (planet/update-tile-tree (assoc (:sfsim.graphics/planet-geometry-renderer graphics)
-                                                 :sfsim.planet/config config/planet-config)
-                                          tile-tree (:sfsim.render/vfov config/render-config) window-height
-                                          (:sfsim.camera/position (camera/get-camera-pose (:camera @state) (:physics @state))))
-                 (swap! state update-menu)
-                 (when (not (-> @state :input :sfsim.input/pause))
-                   (swap! state update :physics physics/simulation-step
-                          (-> @state :input :sfsim.input/controls)
-                          (* ^double dt ^long (:sfsim.physics/time-lapse time-lapse-info))
-                          config/planet-config split-orientations thrust))
-                 (swap! state update :camera camera/camera-step (:physics @state) (-> @state :input :sfsim.input/camera) dt)
-                 (swap! state update :audio audio/update-state (:physics @state) (:input @state) (:camera @state))
-                 (when (and @recording (not (-> @state :input :sfsim.input/pause)))
-                   (let [frame {:physics (physics/save-state (:physics @state)) :camera (:camera @state)}]
-                     (swap! recording conj frame)))
-                 (let [object-position    (physics/get-position :sfsim.physics/surface (:physics @state))
-                       height             (physics/get-height (:physics @state) config/planet-config)
-                       pressure           (/ (atmosphere/pressure-at-height height) (atmosphere/pressure-at-height 0.0))
-                       object-orientation (physics/get-orientation :sfsim.physics/surface (:physics @state))
-                       [origin camera-orientation] ((juxt :sfsim.camera/position :sfsim.camera/orientation)
-                                                    (camera/get-camera-pose (:camera @state) (:physics @state)))
-                       velocity           (physics/get-linear-speed :sfsim.physics/surface (:physics @state))
-                       speed-of-sound     (atmosphere/speed-of-sound (atmosphere/temperature-at-height height))
-                       wind-from          (normalize velocity)
-                       mach               (/ (mag velocity) speed-of-sound)
-                       shockwave-strength (:sfsim.physics/shockwave-strength (:physics @state))
-                       jd-ut              (physics/get-julian-date-ut (:physics @state))
-                       light-direction    (sunlight-direction earth-sun jd-ut)
-                       model-vars         (model/make-model-vars (:sfsim.physics/offset-seconds (:physics @state)) pressure
-                                                                 (:sfsim.physics/throttle (:physics @state)))
-                       wheels-scene       (animate-spacecraft model (:physics @state))
-                       tree               (planet/get-current-tree tile-tree)
-                       graphics           (assoc-in graphics [:sfsim.graphics/scenes 0] wheels-scene)
-                       frame              (-> (graphics/make-frame graphics
-                                                                   window-width window-height origin camera-orientation
-                                                                   light-direction
-                                                                   [{:sfsim.graphics/object-position object-position
-                                                                     :sfsim.graphics/object-orientation (q/* object-orientation
-                                                                                                             (matrix->quaternion aerodynamics/gltf-to-aerodynamic))}]
-                                                                   model-vars)
-                                              (graphics/render-shadows graphics tree)
-                                              (graphics/render-scene-shadows graphics)
-                                              (graphics/render-shockwave-geometry graphics wind-from mach)
-                                              (graphics/render-cloud-geometry graphics tree)
-                                              (graphics/render-clouds-and-shockwave-and-plume
-                                                graphics (physics/active-rcs (:physics @state)) mach shockwave-strength)
-                                              (graphics/render-geometry graphics tree))]
-                   (render/onscreen-render (:window runtime)
-                                           (graphics/render-lighting frame graphics)
-                                           (render/with-culling :sfsim.render/noculling
-                                             (let [menu (-> @state :gui-state :sfsim.gui/menu)]
-                                               (GLFW/glfwSetInputMode (:window runtime) GLFW/GLFW_CURSOR
-                                                                      (if menu GLFW/GLFW_CURSOR_NORMAL GLFW/GLFW_CURSOR_HIDDEN))
-                                               (when menu (swap! state menu @gui window-width window-height)))
-                                             (gui/information-display @gui window-width window-height @state @frametime
-                                                                      (:sfsim.physics/time-lapse time-lapse-info))
-                                             (gui/render-nuklear-gui @gui window-width window-height)))
-                   (graphics/destroy-frame frame))
-                 (Nuklear/nk_input_begin (:sfsim.gui/context @gui))
-                 (GLFW/glfwPollEvents)
-                 (swap! event-buffer joysticks-poll)
-                 (Nuklear/nk_input_end (:sfsim.gui/context @gui))
-                 (swap! state update :input process-events @event-buffer (->InputHandler @gui))
-                 (reset! event-buffer (make-event-buffer))
-                 (when (:user-stats runtime)
-                   (steam/detect-achievements (:user-stats runtime) (:physics @state))
-                   (steam/run-callbacks))
-                 (swap! frametime (fn [^double x] (+ (* 0.95 x) (* 0.05 ^double dt))))
-                 (swap! uptime + ^double dt)
-                 (swap! frame-counter inc)))
-        (destroy-runway-overlay overlay)
-        (planet/destroy-tile-tree tile-tree)
-        (graphics/destroy-graphics2 graphics)
-        (render/destroy-opengl-queries)
-        (audio/destroy-audio-state audio-state)
-        (destroy-gui @gui)
+               (frame-step! runtime state model thrust frametime recording window-width window-height))
         (destroy-runtime runtime)
         (jolt/jolt-destroy)
         (GLFW/glfwTerminate)))
-  (catch Throwable e
-         (log/error e "Throwable in main function")
-         (System/exit 1)))
+    (catch Throwable e
+           (log/error e "Throwable in main function")
+           (System/exit 1)))
   (log/info (format "average fps was %.2f" (if (zero? ^double @uptime) 0.0 (/ ^double @frame-counter ^double @uptime))))
   (log/info "terminating sfsim" version)
   (System/exit 0))

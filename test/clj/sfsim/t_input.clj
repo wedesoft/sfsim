@@ -728,4 +728,9 @@
        (get-key-name GLFW/GLFW_KEY_ENTER) => "Enter")
 
 
+(facts "Quit state"
+       (let [state    (atom (make-initial-state))]
+         (:sfsim.input/quit @state) => false))
+
+
 (GLFW/glfwTerminate)

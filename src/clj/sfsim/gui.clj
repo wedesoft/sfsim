@@ -37,8 +37,6 @@
       Mat4x4)
     (org.lwjgl
       BufferUtils)
-    (org.lwjgl.glfw
-      GLFW)
     (org.lwjgl.nuklear
       NkAllocator
       NkBuffer
@@ -1082,7 +1080,7 @@
 
 
 (defn joystick-dialog
-  [state gui ^long window-width ^long window-height]
+  [state gui {:keys [^long window-width ^long window-height]}]
   (nuklear-window
     gui "Joystick" (quot (- window-width (scale gui 640)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 11) ^long padding))) 2)
     (scale gui 640) (scale gui (+ ^long title-height (* ^long widget-height 11) ^long padding)) :dialog
@@ -1135,7 +1133,7 @@
 
 
 (defn keyboard-dialog
-  [state gui ^long window-width ^long window-height]
+  [state gui {:keys [^long window-width ^long window-height]}]
   (let [mappings (invert-map (get-in state [:input :sfsim.input/mappings :sfsim.input/keyboard]))]
     (nuklear-window
       gui "Keyboard"
@@ -1186,7 +1184,7 @@
 
 
 (defn settings-dialog
-  [state gui ^long window-width ^long window-height]
+  [state gui {:keys [^long window-width ^long window-height]}]
   (nuklear-window
     gui "Settings" (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 3)))) 2)
     (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 2))) :dialog
@@ -1205,7 +1203,7 @@
 
 
 (defn sound-dialog
-  [state gui ^long window-width ^long window-height]
+  [state gui {:keys [^long window-width ^long window-height]}]
   (nuklear-window
     gui "Sound" (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 3)))) 2)
     (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 3))) :dialog
@@ -1227,7 +1225,7 @@
 
 
 (defn license-dialog
-  [state gui ^long window-width ^long window-height]
+  [state gui {:keys [^long window-width ^long window-height]}]
   (nuklear-window
     gui "License"
     (quot (- window-width (scale gui 768)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long text-height 15) ^long padding ^long widget-height))) 2)
@@ -1244,7 +1242,7 @@
 
 
 (defn privacy-dialog
-  [state gui ^long window-width ^long window-height]
+  [state gui {:keys [^long window-width ^long window-height]}]
   (nuklear-window
     gui "Privacy"
     (quot (- window-width (scale gui 768)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long text-height 15) ^long padding ^long widget-height))) 2)
@@ -1285,7 +1283,7 @@
 
 
 (defn location-dialog
-  [state gui ^long window-width ^long window-height]
+  [state gui {:keys [^long window-width ^long window-height surface]}]
   (nuklear-window
     gui "Location" (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 4)))) 2)
     (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 4))) :dialog
@@ -1301,7 +1299,7 @@
                     (when-let [{:keys [longitude latitude height]} (location-dialog-get position-data)]
                               (-> state
                                   (update :physics physics/destroy-vehicle-constraint)
-                                  (update :physics physics/set-geographic (:surface state) config/planet-config
+                                  (update :physics physics/set-geographic surface config/planet-config
                                           (:sfsim.model/elevation config/model-config) longitude latitude height))))
                   (when (button-label gui "Cancel")
                     (assoc-in state [:gui-state ::menu] main-dialog)))))
@@ -1346,7 +1344,7 @@
 
 
 (defn datetime-dialog
-  [state gui ^long window-width ^long window-height]
+  [state gui {:keys [^long window-width ^long window-height]}]
   (nuklear-window
     gui "Date and Time"
     (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 3)))) 2)
@@ -1389,7 +1387,7 @@
 
 
 (defn main-dialog
-  [state gui ^long window-width ^long window-height]
+  [state gui {:keys [^long window-width ^long window-height]}]
   (nuklear-window
     gui (format "sfsim %s" version)
     (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 10)))) 2)
@@ -1418,7 +1416,7 @@
                   (when (button-label gui "Resume")
                     (assoc-in state [:input :sfsim.input/menu] nil))
                   (when (button-label gui "Quit")
-                    (GLFW/glfwSetWindowShouldClose (:window state) true)))))
+                    (assoc-in state [:input :sfsim.input/quit] true)))))
 
 
 (defn float-str
