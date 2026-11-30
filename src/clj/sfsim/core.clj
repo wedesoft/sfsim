@@ -228,7 +228,8 @@
         earth-sun          (fn [jd-ut] (sub (barycenter-sun jd-ut) (barycenter-earth jd-ut)))
         graphics           (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
                                                       :sfsim.graphics/object-radius object-radius}]
-                                                    [overlay])]
+                                                    [overlay])
+        audio-resources    (audio/make-audio-runtime)]
     {:user-stats user-stats
      :window window
      :gui gui
@@ -238,15 +239,17 @@
      :tile-tree tile-tree
      :split-orientations split-orientations
      :surface surface
-     :earth-sun earth-sun}))
+     :earth-sun earth-sun
+     :audio audio-resources}))
 
 
 (defn destroy-runtime
-  [{:keys [window gui graphics overlay tile-tree user-stats]}]
+  [{:keys [window gui graphics overlay tile-tree user-stats audio]}]
   (planet/destroy-tile-tree tile-tree)
   (destroy-gui @gui)
   (graphics/destroy-graphics2 graphics)
   (render/destroy-opengl-queries)
+  (audio/destroy-audio-runtime audio)
   (destroy-runway-overlay overlay)
   (render/destroy-window window)
   (when user-stats (steam/destroy)))
@@ -355,7 +358,8 @@
                           (* ^double dt ^long (:sfsim.physics/time-lapse time-lapse-info))
                           config/planet-config (:split-orientations runtime) thrust))
                  (swap! state update :camera camera/camera-step (:physics @state) (-> @state :input :sfsim.input/camera) dt)
-                 (swap! state update :audio audio/update-state (:physics @state) (:input @state) (:camera @state))
+                  (swap! state update :audio audio/update-state (:audio runtime)
+                         (:physics @state) (:input @state) (:camera @state))
                  (when (and @recording (not (-> @state :input :sfsim.input/pause)))
                    (let [frame {:physics (physics/save-state (:physics @state)) :camera (:camera @state)}]
                      (swap! recording conj frame)))
@@ -419,7 +423,6 @@
                  (swap! frametime (fn [^double x] (+ (* 0.95 x) (* 0.05 ^double dt))))
                  (swap! uptime + ^double dt)
                  (swap! frame-counter inc)))
-        (audio/destroy-audio-state audio-state)
         (destroy-runtime runtime)
         (jolt/jolt-destroy)
         (GLFW/glfwTerminate)))

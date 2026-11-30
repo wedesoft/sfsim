@@ -215,7 +215,7 @@
   (AL10/alDeleteSources source))
 
 
-(defn make-audio-state
+(defn make-audio-runtime
   []
   (let [audio (initialize-audio)
         surrealism-mix-buffer (-> "data/audio/andrew-kn-surrealism-ambient-mix.ogg" load-vorbis make-audio-buffer)
@@ -240,9 +240,7 @@
         air-flow-source (make-source air-flow-buffer true true)
         drag-source (make-source drag-buffer true true)
         sonic-boom-source (make-source sonic-boom-buffer false true)]
-    {::settings (config/read-user-config "sound.edn" {::volume 0.5 ::no-music false})
-     ::music nil
-     ::audio audio
+    {::audio audio
      ::buffers [surrealism-mix-buffer
                 edge-of-space-buffer
                 gear-deploy-buffer
@@ -265,15 +263,20 @@
                 ::air-flow air-flow-source
                 ::drag drag-source
                 ::sonic-boom sonic-boom-source}
-     ::tyre-skid-sources [tyre-skid-source-0 tyre-skid-source-1 tyre-skid-source-2]
-     ::gear-down true
-     ::wheel-contact [false false false]
-     ::wheel-radius [(* 0.5 1.1303) (* 0.5 1.1303) (* 0.5 0.8128)]
-     ::wheel-speed [0.0 0.0 0.0]
-     ::throttle 0.0
-     ::rcs-count 0
-     ::supersonic false
-     ::paused []}))
+     ::tyre-skid-sources [tyre-skid-source-0 tyre-skid-source-1 tyre-skid-source-2]}))
+
+
+(defn make-audio-state
+  []
+  {::settings (config/read-user-config "sound.edn" {::volume 0.5 ::no-music false})
+   ::music nil
+   ::gear-down true
+   ::wheel-contact [false false false]
+   ::wheel-radius [(* 0.5 1.1303) (* 0.5 1.1303) (* 0.5 0.8128)]
+   ::wheel-speed [0.0 0.0 0.0]
+   ::throttle 0.0
+   ::rcs-count 0
+   ::supersonic false})
 
 
 (defn relative-pressure
@@ -296,33 +299,34 @@
 
 (defn trigger-music
   "Method for playing music tracks"
-  [state physics _inputs]
-  (let [height (get-height physics config/planet-config)
-        radius (:sfsim.planet/radius config/planet-config)
-        leo    (:sfsim.planet/low-orbit config/planet-config)
-        music  (when (not (-> state ::settings ::no-music))
-                 (when (>= ^double height ^double (:sfsim.planet/karman-line config/planet-config))
-                   (if (and (>= (periapsis config/planet-config physics) (+ ^double radius ^double leo))
-                            (or (>= (eccentricity config/planet-config physics) 1.0)
-                                (>= (apoapsis config/planet-config physics) (+ ^double radius ^double leo))))
-                     (-> state ::sources ::surrealism-mix)
-                     (-> state ::sources ::edge-of-space))))]
+  [state audio-runtime physics _inputs]
+  (let [height       (get-height physics config/planet-config)
+        radius       (:sfsim.planet/radius config/planet-config)
+        leo          (:sfsim.planet/low-orbit config/planet-config)
+        music         (when (not (-> state ::settings ::no-music))
+                        (when (>= ^double height ^double (:sfsim.planet/karman-line config/planet-config))
+                          (if (and (>= (periapsis config/planet-config physics) (+ ^double radius ^double leo))
+                                   (or (>= (eccentricity config/planet-config physics) 1.0)
+                                       (>= (apoapsis config/planet-config physics) (+ ^double radius ^double leo))))
+                            ::surrealism-mix
+                            ::edge-of-space)))
+        source         (get-in audio-runtime [::sources music])
+        current-source (get-in audio-runtime [::sources (::music state)])]
     (when-not (= (::music state) music)
-              (when-not (nil? (::music state))
-                        (source-stop (::music state)))
-              (when-not (nil? music)
-                        (set-source-gain music 0.5)
-                        (source-play music)))
+      (when current-source (source-stop current-source))
+      (when source
+        (set-source-gain source 0.5)
+        (source-play source)))
     (assoc state ::music music)))
 
 
 (defn trigger-gear
   "Sound of retracting or deploying gear"
-  [state physics inputs]
+  [state audio-runtime physics inputs]
   (let [gear              (:sfsim.physics/gear physics)
         gear-down         (-> inputs :sfsim.input/controls :sfsim.input/gear-down)
-        gear-deploy       (-> state ::sources ::gear-deploy)
-        gear-retract      (-> state ::sources ::gear-retract)
+        gear-deploy       (-> audio-runtime ::sources ::gear-deploy)
+        gear-retract      (-> audio-runtime ::sources ::gear-retract)
         relative-pressure (relative-pressure physics)]
     (set-source-gain gear-deploy relative-pressure)
     (set-source-gain gear-retract relative-pressure)
@@ -341,7 +345,7 @@
 
 (defn trigger-tyre-skids
   "Sound of tyre skiding when hitting the ground"
-  [state physics _inputs]
+  [state audio-runtime physics _inputs]
   (let [vehicle       (:sfsim.physics/vehicle physics)
         speed         (mag (get-linear-speed :sfsim.physics/surface physics))
         wheel-contact (if vehicle
@@ -353,10 +357,10 @@
                               (::wheel-radius state))
                         [0.0 0.0 0.0])]
     (doseq [wheel-index (range 3)]
-           (let [source (nth (::tyre-skid-sources state) wheel-index)
-                 contact (nth wheel-contact wheel-index)
+           (let [source       (nth (::tyre-skid-sources audio-runtime) wheel-index)
+                 contact      (nth wheel-contact wheel-index)
                  prev-contact (nth (::wheel-contact state) wheel-index)
-                 wheel-speed (nth (::wheel-speed state) wheel-index)]
+                 wheel-speed  (nth (::wheel-speed state) wheel-index)]
              (if contact
                (when (not prev-contact)
                  (set-source-gain source (min 1.0 (/ (abs (- speed ^double wheel-speed)) 100.0)))
@@ -370,9 +374,9 @@
 
 (defn trigger-throttle
   "Sound of throttle pedal being pressed"
-  [state physics inputs]
+  [state audio-runtime physics inputs]
   (let [throttle          (-> inputs :sfsim.input/controls :sfsim.input/throttle)
-        source            (-> state ::sources ::throttle)
+        source            (-> audio-runtime ::sources ::throttle)
         relative-pressure (relative-pressure physics)]
     (set-source-gain source (* relative-pressure ^double throttle))
     (when-not (= (zero? ^double (::throttle state)) (zero? ^double throttle))
@@ -384,11 +388,11 @@
 
 (defn trigger-rcs-thrusters
   "Sound of RCS thrusters being triggered"
-  [state physics inputs]
+  [state audio-runtime physics inputs]
   (let [controls          (:sfsim.input/controls inputs)
         rcs-count         (reduce + (map (comp abs controls)
                                          [:sfsim.input/rcs-yaw :sfsim.input/rcs-pitch :sfsim.input/rcs-roll]))
-        rcs-thruster      (-> state ::sources ::rcs-thruster)
+        rcs-thruster      (-> audio-runtime ::sources ::rcs-thruster)
         relative-pressure (relative-pressure physics)]
     (set-source-gain rcs-thruster (* relative-pressure (/ ^long rcs-count 3.0)))
     (when-not (= (zero? ^double (::rcs-count state)) (zero? ^double rcs-count))
@@ -400,8 +404,8 @@
 
 (defn trigger-air-flow
   "Sound of air flow"
-  [state physics _inputs]
-  (let [source                    (-> state ::sources ::air-flow)
+  [state audio-runtime physics _inputs]
+  (let [source                    (-> audio-runtime ::sources ::air-flow)
         relative-dynamic-pressure (relative-dynamic-pressure physics)]
     (set-source-gain source relative-dynamic-pressure)
     (when-not (source-playing? source) (source-play source))
@@ -410,8 +414,8 @@
 
 (defn trigger-drag
   "Sound of drag caused by gear and air brake"
-  [state physics _inputs]
-  (let [source                    (-> state ::sources ::drag)
+  [state audio-runtime physics _inputs]
+  (let [source                    (-> audio-runtime ::sources ::drag)
         gear                      (:sfsim.physics/gear physics)
         air-brake                 (:sfsim.physics/air-brake physics)
         drag                      (/ (- (drag-multiplier gear air-brake) 1.0) 0.6)
@@ -426,8 +430,8 @@
 
 (defn trigger-supersonic
   "Sound of supersonic engine"
-  [state physics _inputs]
-  (let [source                    (-> state ::sources ::sonic-boom)
+  [state audio-runtime physics _inputs]
+  (let [source                    (-> audio-runtime ::sources ::sonic-boom)
         height                    (get-height physics config/planet-config)
         speed                     (mag (get-linear-speed :sfsim.physics/surface physics))
         speed-of-sound            (speed-of-sound (temperature-at-height height))
@@ -440,8 +444,8 @@
 
 
 (defn update-state
-  [state physics inputs camera]
-  (let [sources                     (::sources state)
+  [state audio-runtime physics inputs camera]
+  (let [sources                     (::sources audio-runtime)
         [origin camera-orientation] ((juxt :sfsim.camera/position :sfsim.camera/orientation)
                                      (camera/get-camera-pose camera physics))
         object-position             (get-position :sfsim.physics/surface physics)
@@ -455,28 +459,27 @@
       (let [playing-sources (filter source-playing? (vals sources))]
         ;; Pause all sources
         (doseq [source playing-sources] (source-pause source))
-        (update state ::paused into playing-sources))
+        state)
       (let [paused-sources (filter source-paused? (vals sources))]
         ;; Resume all sources
         (doseq [source paused-sources] (source-play source))
         (set-listener-gain (-> state ::settings ::volume))
         (-> state
-            (trigger-music physics inputs)
-            (trigger-gear physics inputs)
-            (trigger-tyre-skids physics inputs)
-            (trigger-throttle physics inputs)
-            (trigger-rcs-thrusters physics inputs)
-            (trigger-air-flow physics inputs)
-            (trigger-drag physics inputs)
-            (trigger-supersonic physics inputs)
-            (assoc ::paused []))))))
+            (trigger-music audio-runtime physics inputs)
+            (trigger-gear audio-runtime physics inputs)
+            (trigger-tyre-skids audio-runtime physics inputs)
+            (trigger-throttle audio-runtime physics inputs)
+            (trigger-rcs-thrusters audio-runtime physics inputs)
+            (trigger-air-flow audio-runtime physics inputs)
+            (trigger-drag audio-runtime physics inputs)
+            (trigger-supersonic audio-runtime physics inputs))))))
 
 
-(defn destroy-audio-state
-  [state]
-  (doseq [source (vals (::sources state))] (destroy-source source))
-  (doseq [buffer (::buffers state)] (destroy-audio-buffer buffer))
-  (finalize-audio (::audio state)))
+(defn destroy-audio-runtime
+  [audio-runtime]
+  (doseq [source (vals (::sources audio-runtime))] (destroy-source source))
+  (doseq [buffer (::buffers audio-runtime)] (destroy-audio-buffer buffer))
+  (finalize-audio (::audio audio-runtime)))
 
 
 (set! *warn-on-reflection* false)
