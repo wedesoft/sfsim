@@ -37,8 +37,6 @@
       Mat4x4)
     (org.lwjgl
       BufferUtils)
-    (org.lwjgl.glfw
-      GLFW)
     (org.lwjgl.nuklear
       NkAllocator
       NkBuffer

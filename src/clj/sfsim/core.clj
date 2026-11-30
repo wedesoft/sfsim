@@ -217,17 +217,20 @@
         user-stats    (steam/initialize)
         window        (render/make-window "sfsim" window-width window-height false)
         overlay       (make-runway-overlay longitude latitude)
+        tile-tree     (planet/make-tile-tree)
         graphics      (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
                                                  :sfsim.graphics/object-radius object-radius}]
                                                [overlay])]
     {:user-stats user-stats
      :window window
      :overlay overlay
-     :graphics graphics}))
+     :graphics graphics
+     :tile-tree tile-tree}))
 
 
 (defn destroy-runtime
-  [{:keys [window graphics overlay user-stats]}]
+  [{:keys [window graphics overlay tile-tree user-stats]}]
+  (planet/destroy-tile-tree tile-tree)
   (graphics/destroy-graphics2 graphics)
   (destroy-runway-overlay overlay)
   (render/destroy-window window)
@@ -272,7 +275,6 @@
           gltf-to-aerodynamic (rotation-matrix aerodynamics/gltf-to-aerodynamic)
           model               (first (:sfsim.graphics/scenes (:graphics runtime)))
           convex-hulls        (update (model/empty-meshes-to-points model) :sfsim.model/transform #(mulm gltf-to-aerodynamic %))
-          tile-tree           (planet/make-tile-tree)
           split-orientations  (render/quad-splits-orientations (:sfsim.planet/tilesize config/planet-config) 8)
           surface             (quadtree/distance-to-surface config/planet-config split-orientations)
           event-buffer        (atom (make-event-buffer))]
@@ -339,7 +341,7 @@
                    (swap! state update :gui-state gui/set-flash-message message))
                  (planet/update-tile-tree (assoc (:sfsim.graphics/planet-geometry-renderer (:graphics runtime))
                                                  :sfsim.planet/config config/planet-config)
-                                          tile-tree (:sfsim.render/vfov config/render-config) window-height
+                                          (:tile-tree runtime) (:sfsim.render/vfov config/render-config) window-height
                                           (:sfsim.camera/position (camera/get-camera-pose (:camera @state) (:physics @state))))
                  (swap! state update-menu)
                  (when (not (-> @state :input :sfsim.input/pause))
@@ -368,24 +370,24 @@
                        model-vars         (model/make-model-vars (:sfsim.physics/offset-seconds (:physics @state)) pressure
                                                                  (:sfsim.physics/throttle (:physics @state)))
                        wheels-scene       (animate-spacecraft model (:physics @state))
-                       tree               (planet/get-current-tree tile-tree)
-                        frame-graphics     (assoc-in (:graphics runtime) [:sfsim.graphics/scenes 0] wheels-scene)
-                        frame              (-> (graphics/make-frame frame-graphics
-                                                                    window-width window-height origin camera-orientation
-                                                                    light-direction
+                       tree               (planet/get-current-tree (:tile-tree runtime))
+                       frame-graphics     (assoc-in (:graphics runtime) [:sfsim.graphics/scenes 0] wheels-scene)
+                       frame              (-> (graphics/make-frame frame-graphics
+                                                                   window-width window-height origin camera-orientation
+                                                                   light-direction
                                                                    [{:sfsim.graphics/object-position object-position
                                                                      :sfsim.graphics/object-orientation (q/* object-orientation
                                                                                                              (matrix->quaternion aerodynamics/gltf-to-aerodynamic))}]
                                                                    model-vars)
-                                               (graphics/render-shadows frame-graphics tree)
-                                               (graphics/render-scene-shadows frame-graphics)
-                                               (graphics/render-shockwave-geometry frame-graphics wind-from mach)
-                                               (graphics/render-cloud-geometry frame-graphics tree)
-                                               (graphics/render-clouds-and-shockwave-and-plume
-                                                 frame-graphics (physics/active-rcs (:physics @state)) mach shockwave-strength)
-                                               (graphics/render-geometry frame-graphics tree))]
-                    (render/onscreen-render (:window runtime)
-                                            (graphics/render-lighting frame frame-graphics)
+                                              (graphics/render-shadows frame-graphics tree)
+                                              (graphics/render-scene-shadows frame-graphics)
+                                              (graphics/render-shockwave-geometry frame-graphics wind-from mach)
+                                              (graphics/render-cloud-geometry frame-graphics tree)
+                                              (graphics/render-clouds-and-shockwave-and-plume
+                                                frame-graphics (physics/active-rcs (:physics @state)) mach shockwave-strength)
+                                              (graphics/render-geometry frame-graphics tree))]
+                   (render/onscreen-render (:window runtime)
+                                           (graphics/render-lighting frame frame-graphics)
                                            (render/with-culling :sfsim.render/noculling
                                              (let [menu (-> @state :gui-state :sfsim.gui/menu)]
                                                (GLFW/glfwSetInputMode (:window runtime) GLFW/GLFW_CURSOR
@@ -409,7 +411,6 @@
                  (swap! frametime (fn [^double x] (+ (* 0.95 x) (* 0.05 ^double dt))))
                  (swap! uptime + ^double dt)
                  (swap! frame-counter inc)))
-        (planet/destroy-tile-tree tile-tree)
         (render/destroy-opengl-queries)
         (audio/destroy-audio-state audio-state)
         (destroy-gui @gui)
