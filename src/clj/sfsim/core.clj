@@ -400,6 +400,8 @@
                  (when (:user-stats runtime)
                    (steam/detect-achievements (:user-stats runtime) (:physics @state))
                    (steam/run-callbacks))
+                 (when (-> @state :input :sfsim.input/quit)
+                   (GLFW/glfwSetWindowShouldClose (:window runtime) true))
                  (swap! frametime (fn [^double x] (+ (* 0.95 x) (* 0.05 ^double dt))))
                  (swap! uptime + ^double dt)
                  (swap! frame-counter inc)))

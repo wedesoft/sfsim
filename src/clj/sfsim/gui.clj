@@ -1418,7 +1418,7 @@
                   (when (button-label gui "Resume")
                     (assoc-in state [:input :sfsim.input/menu] nil))
                   (when (button-label gui "Quit")
-                    (GLFW/glfwSetWindowShouldClose (:window state) true)))))
+                    (assoc-in state [:input :sfsim.input/quit] true)))))
 
 
 (defn float-str
