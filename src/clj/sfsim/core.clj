@@ -210,19 +210,28 @@
 
 
 (defn init-runtime
-  []
-  (let [window-width        (:sfsim.render/window-width config/render-config)
-        window-height       (:sfsim.render/window-height config/render-config)
-        window              (render/make-window "sfsim" window-width window-height false)
-        user-stats          (steam/initialize)]
-    {:window window
-     :user-stats user-stats}))
+  [longitude latitude]
+  (let [window-width  (:sfsim.render/window-width config/render-config)
+        window-height (:sfsim.render/window-height config/render-config)
+        object-radius (:sfsim.model/object-radius config/model-config)
+        user-stats    (steam/initialize)
+        window        (render/make-window "sfsim" window-width window-height false)
+        overlay       (make-runway-overlay longitude latitude)
+        graphics      (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
+                                                 :sfsim.graphics/object-radius object-radius}]
+                                               [overlay])]
+    {:user-stats user-stats
+     :window window
+     :overlay overlay
+     :graphics graphics}))
 
 
 (defn destroy-runtime
-  [{:keys [window user-stats]}]
-  (when user-stats (steam/destroy))
-  (render/destroy-window window))
+  [{:keys [window graphics overlay user-stats]}]
+  (graphics/destroy-graphics2 graphics)
+  (destroy-runway-overlay overlay)
+  (render/destroy-window window)
+  (when user-stats (steam/destroy)))
 
 
 (defn -main
@@ -256,17 +265,12 @@
     (jolt/jolt-init)
     (jolt/set-gravity (vec3 0 0 0))
 
-    (let [runtime             (init-runtime)
-          longitude           (to-radians -1.3747)
+    (let [longitude           (to-radians -1.3747)
           latitude            (to-radians 50.9672)
-          overlay             (make-runway-overlay longitude latitude)
           height              0.0
-          object-radius       (:sfsim.model/object-radius config/model-config)
-          graphics            (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
-                                                         :sfsim.graphics/object-radius object-radius}]
-                                                       [overlay])
+          runtime             (init-runtime longitude latitude)
           gltf-to-aerodynamic (rotation-matrix aerodynamics/gltf-to-aerodynamic)
-          model               (first (:sfsim.graphics/scenes graphics))
+          model               (first (:sfsim.graphics/scenes (:graphics runtime)))
           convex-hulls        (update (model/empty-meshes-to-points model) :sfsim.model/transform #(mulm gltf-to-aerodynamic %))
           tile-tree           (planet/make-tile-tree)
           split-orientations  (render/quad-splits-orientations (:sfsim.planet/tilesize config/planet-config) 8)
@@ -333,7 +337,7 @@
                  (swap! state update :gui-state gui/flash-message-update dt)
                  (when-let [message (:sfsim.physics/message time-lapse-info)]
                    (swap! state update :gui-state gui/set-flash-message message))
-                 (planet/update-tile-tree (assoc (:sfsim.graphics/planet-geometry-renderer graphics)
+                 (planet/update-tile-tree (assoc (:sfsim.graphics/planet-geometry-renderer (:graphics runtime))
                                                  :sfsim.planet/config config/planet-config)
                                           tile-tree (:sfsim.render/vfov config/render-config) window-height
                                           (:sfsim.camera/position (camera/get-camera-pose (:camera @state) (:physics @state))))
@@ -365,23 +369,23 @@
                                                                  (:sfsim.physics/throttle (:physics @state)))
                        wheels-scene       (animate-spacecraft model (:physics @state))
                        tree               (planet/get-current-tree tile-tree)
-                       graphics           (assoc-in graphics [:sfsim.graphics/scenes 0] wheels-scene)
-                       frame              (-> (graphics/make-frame graphics
-                                                                   window-width window-height origin camera-orientation
-                                                                   light-direction
+                        frame-graphics     (assoc-in (:graphics runtime) [:sfsim.graphics/scenes 0] wheels-scene)
+                        frame              (-> (graphics/make-frame frame-graphics
+                                                                    window-width window-height origin camera-orientation
+                                                                    light-direction
                                                                    [{:sfsim.graphics/object-position object-position
                                                                      :sfsim.graphics/object-orientation (q/* object-orientation
                                                                                                              (matrix->quaternion aerodynamics/gltf-to-aerodynamic))}]
                                                                    model-vars)
-                                              (graphics/render-shadows graphics tree)
-                                              (graphics/render-scene-shadows graphics)
-                                              (graphics/render-shockwave-geometry graphics wind-from mach)
-                                              (graphics/render-cloud-geometry graphics tree)
-                                              (graphics/render-clouds-and-shockwave-and-plume
-                                                graphics (physics/active-rcs (:physics @state)) mach shockwave-strength)
-                                              (graphics/render-geometry graphics tree))]
-                   (render/onscreen-render (:window runtime)
-                                           (graphics/render-lighting frame graphics)
+                                               (graphics/render-shadows frame-graphics tree)
+                                               (graphics/render-scene-shadows frame-graphics)
+                                               (graphics/render-shockwave-geometry frame-graphics wind-from mach)
+                                               (graphics/render-cloud-geometry frame-graphics tree)
+                                               (graphics/render-clouds-and-shockwave-and-plume
+                                                 frame-graphics (physics/active-rcs (:physics @state)) mach shockwave-strength)
+                                               (graphics/render-geometry frame-graphics tree))]
+                    (render/onscreen-render (:window runtime)
+                                            (graphics/render-lighting frame frame-graphics)
                                            (render/with-culling :sfsim.render/noculling
                                              (let [menu (-> @state :gui-state :sfsim.gui/menu)]
                                                (GLFW/glfwSetInputMode (:window runtime) GLFW/GLFW_CURSOR
@@ -405,9 +409,7 @@
                  (swap! frametime (fn [^double x] (+ (* 0.95 x) (* 0.05 ^double dt))))
                  (swap! uptime + ^double dt)
                  (swap! frame-counter inc)))
-        (destroy-runway-overlay overlay)
         (planet/destroy-tile-tree tile-tree)
-        (graphics/destroy-graphics2 graphics)
         (render/destroy-opengl-queries)
         (audio/destroy-audio-state audio-state)
         (destroy-gui @gui)
