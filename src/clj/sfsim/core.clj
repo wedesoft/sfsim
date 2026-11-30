@@ -211,27 +211,29 @@
 
 (defn init-runtime
   [longitude latitude]
-  (let [window-width     (:sfsim.render/window-width config/render-config)
-        window-height    (:sfsim.render/window-height config/render-config)
-        object-radius    (:sfsim.model/object-radius config/model-config)
-        user-stats       (steam/initialize)
-        window           (render/make-window "sfsim" window-width window-height false)
-        event-buffer     (atom (make-event-buffer))
-        overlay          (make-runway-overlay longitude latitude)
-        tile-tree        (planet/make-tile-tree)
-        spk              (astro/make-spk-document "data/astro/de430_1850-2150.bsp")  ; Spacecraft and Planet Kernel (SPK)
-        barycenter-sun   (astro/make-spk-segment-interpolator spk 0 10)
-        barycenter-earth (astro/make-spk-segment-interpolator spk 0 3)
-        earth-sun        (fn [jd-ut] (sub (barycenter-sun jd-ut) (barycenter-earth jd-ut)))
-        graphics         (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
-                                                    :sfsim.graphics/object-radius object-radius}]
-                                                  [overlay])]
+  (let [window-width       (:sfsim.render/window-width config/render-config)
+        window-height      (:sfsim.render/window-height config/render-config)
+        object-radius      (:sfsim.model/object-radius config/model-config)
+        user-stats         (steam/initialize)
+        window             (render/make-window "sfsim" window-width window-height false)
+        event-buffer       (atom (make-event-buffer))
+        overlay            (make-runway-overlay longitude latitude)
+        tile-tree          (planet/make-tile-tree)
+        split-orientations (render/quad-splits-orientations (:sfsim.planet/tilesize config/planet-config) 8)
+        spk                (astro/make-spk-document "data/astro/de430_1850-2150.bsp")  ; Spacecraft and Planet Kernel (SPK)
+        barycenter-sun     (astro/make-spk-segment-interpolator spk 0 10)
+        barycenter-earth   (astro/make-spk-segment-interpolator spk 0 3)
+        earth-sun          (fn [jd-ut] (sub (barycenter-sun jd-ut) (barycenter-earth jd-ut)))
+        graphics           (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
+                                                      :sfsim.graphics/object-radius object-radius}]
+                                                    [overlay])]
     {:user-stats user-stats
      :window window
      :event-buffer event-buffer
      :overlay overlay
      :graphics graphics
      :tile-tree tile-tree
+     :split-orientations split-orientations
      :earth-sun earth-sun}))
 
 
@@ -282,8 +284,7 @@
           gltf-to-aerodynamic (rotation-matrix aerodynamics/gltf-to-aerodynamic)
           model               (first (:sfsim.graphics/scenes (:graphics runtime)))
           convex-hulls        (update (model/empty-meshes-to-points model) :sfsim.model/transform #(mulm gltf-to-aerodynamic %))
-          split-orientations  (render/quad-splits-orientations (:sfsim.planet/tilesize config/planet-config) 8)
-          surface             (quadtree/distance-to-surface config/planet-config split-orientations)]
+          surface             (quadtree/distance-to-surface config/planet-config (:split-orientations runtime))]
 
       ;; Register GLFW callbacks
       (register-input-callbacks! (:window runtime) (:event-buffer runtime))
@@ -350,7 +351,7 @@
                    (swap! state update :physics physics/simulation-step
                           (-> @state :input :sfsim.input/controls)
                           (* ^double dt ^long (:sfsim.physics/time-lapse time-lapse-info))
-                          config/planet-config split-orientations thrust))
+                          config/planet-config (:split-orientations runtime) thrust))
                  (swap! state update :camera camera/camera-step (:physics @state) (-> @state :input :sfsim.input/camera) dt)
                  (swap! state update :audio audio/update-state (:physics @state) (:input @state) (:camera @state))
                  (when (and @recording (not (-> @state :input :sfsim.input/pause)))
