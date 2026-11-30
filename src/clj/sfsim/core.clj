@@ -216,6 +216,7 @@
         object-radius (:sfsim.model/object-radius config/model-config)
         user-stats    (steam/initialize)
         window        (render/make-window "sfsim" window-width window-height false)
+        event-buffer  (atom (make-event-buffer))
         overlay       (make-runway-overlay longitude latitude)
         tile-tree     (planet/make-tile-tree)
         graphics      (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
@@ -223,6 +224,7 @@
                                                [overlay])]
     {:user-stats user-stats
      :window window
+     :event-buffer event-buffer
      :overlay overlay
      :graphics graphics
      :tile-tree tile-tree}))
@@ -276,11 +278,10 @@
           model               (first (:sfsim.graphics/scenes (:graphics runtime)))
           convex-hulls        (update (model/empty-meshes-to-points model) :sfsim.model/transform #(mulm gltf-to-aerodynamic %))
           split-orientations  (render/quad-splits-orientations (:sfsim.planet/tilesize config/planet-config) 8)
-          surface             (quadtree/distance-to-surface config/planet-config split-orientations)
-          event-buffer        (atom (make-event-buffer))]
+          surface             (quadtree/distance-to-surface config/planet-config split-orientations)]
 
       ;; Register GLFW callbacks
-      (register-input-callbacks! (:window runtime) event-buffer)
+      (register-input-callbacks! (:window runtime) (:event-buffer runtime))
 
       (let [frametime           (atom 0.25)
             spk                 (astro/make-spk-document "data/astro/de430_1850-2150.bsp")  ; Spacecraft and Planet Kernel (SPK)
@@ -399,10 +400,10 @@
                    (graphics/destroy-frame frame))
                  (Nuklear/nk_input_begin (:sfsim.gui/context @gui))
                  (GLFW/glfwPollEvents)
-                 (swap! event-buffer joysticks-poll)
+                 (swap! (:event-buffer runtime) joysticks-poll)
                  (Nuklear/nk_input_end (:sfsim.gui/context @gui))
-                 (swap! state update :input process-events @event-buffer (->InputHandler @gui))
-                 (reset! event-buffer (make-event-buffer))
+                 (swap! state update :input process-events @(:event-buffer runtime) (->InputHandler @gui))
+                 (reset! (:event-buffer runtime) (make-event-buffer))
                  (when (:user-stats runtime)
                    (steam/detect-achievements (:user-stats runtime) (:physics @state))
                    (steam/run-callbacks))
