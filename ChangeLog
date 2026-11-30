@@ -1,3 +1,10 @@
+sfsim (0.46-1)
+
+	* Bugfix for application not doing clean exit
+	* Refactor of main program
+
+-- Jan Wedekind <jan@wedesoft.de>  Mon, 30 Nov 2026 23:30:00 +0000
+
 sfsim (0.45-1)
 
 	* Use OpenTelemetry with better anonymisation of tracking data.
