@@ -211,23 +211,28 @@
 
 (defn init-runtime
   [longitude latitude]
-  (let [window-width  (:sfsim.render/window-width config/render-config)
-        window-height (:sfsim.render/window-height config/render-config)
-        object-radius (:sfsim.model/object-radius config/model-config)
-        user-stats    (steam/initialize)
-        window        (render/make-window "sfsim" window-width window-height false)
-        event-buffer  (atom (make-event-buffer))
-        overlay       (make-runway-overlay longitude latitude)
-        tile-tree     (planet/make-tile-tree)
-        graphics      (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
-                                                 :sfsim.graphics/object-radius object-radius}]
-                                               [overlay])]
+  (let [window-width     (:sfsim.render/window-width config/render-config)
+        window-height    (:sfsim.render/window-height config/render-config)
+        object-radius    (:sfsim.model/object-radius config/model-config)
+        user-stats       (steam/initialize)
+        window           (render/make-window "sfsim" window-width window-height false)
+        event-buffer     (atom (make-event-buffer))
+        overlay          (make-runway-overlay longitude latitude)
+        tile-tree        (planet/make-tile-tree)
+        spk              (astro/make-spk-document "data/astro/de430_1850-2150.bsp")  ; Spacecraft and Planet Kernel (SPK)
+        barycenter-sun   (astro/make-spk-segment-interpolator spk 0 10)
+        barycenter-earth (astro/make-spk-segment-interpolator spk 0 3)
+        earth-sun        (fn [jd-ut] (sub (barycenter-sun jd-ut) (barycenter-earth jd-ut)))
+        graphics         (graphics/make-graphics2 [{:sfsim.graphics/model-file "data/models/venturestar.glb"
+                                                    :sfsim.graphics/object-radius object-radius}]
+                                                  [overlay])]
     {:user-stats user-stats
      :window window
      :event-buffer event-buffer
      :overlay overlay
      :graphics graphics
-     :tile-tree tile-tree}))
+     :tile-tree tile-tree
+     :earth-sun earth-sun}))
 
 
 (defn destroy-runtime
@@ -284,10 +289,6 @@
       (register-input-callbacks! (:window runtime) (:event-buffer runtime))
 
       (let [frametime           (atom 0.25)
-            spk                 (astro/make-spk-document "data/astro/de430_1850-2150.bsp")  ; Spacecraft and Planet Kernel (SPK)
-            barycenter-sun      (astro/make-spk-segment-interpolator spk 0 10)
-            barycenter-earth    (astro/make-spk-segment-interpolator spk 0 3)
-            earth-sun           (fn [jd-ut] (sub (barycenter-sun jd-ut) (barycenter-earth jd-ut)))
             jd-ut               {:sfsim.astro/year 2026 :sfsim.astro/month 6 :sfsim.astro/day 22}
             input-state         (-> (make-initial-state) read-joystick-config read-settings-config)
             convex-hulls-join   (jolt/compound-of-convex-hulls-settings convex-hulls 0.1 (* 26.87036336765512 1.25))
@@ -367,7 +368,7 @@
                        mach               (/ (mag velocity) speed-of-sound)
                        shockwave-strength (:sfsim.physics/shockwave-strength (:physics @state))
                        jd-ut              (physics/get-julian-date-ut (:physics @state))
-                       light-direction    (sunlight-direction earth-sun jd-ut)
+                       light-direction    (sunlight-direction (:earth-sun runtime) jd-ut)
                        model-vars         (model/make-model-vars (:sfsim.physics/offset-seconds (:physics @state)) pressure
                                                                  (:sfsim.physics/throttle (:physics @state)))
                        wheels-scene       (animate-spacecraft model (:physics @state))
