@@ -221,6 +221,7 @@
         overlay            (make-runway-overlay longitude latitude)
         tile-tree          (planet/make-tile-tree)
         split-orientations (render/quad-splits-orientations (:sfsim.planet/tilesize config/planet-config) 8)
+        surface            (quadtree/distance-to-surface config/planet-config split-orientations)
         spk                (astro/make-spk-document "data/astro/de430_1850-2150.bsp")  ; Spacecraft and Planet Kernel (SPK)
         barycenter-sun     (astro/make-spk-segment-interpolator spk 0 10)
         barycenter-earth   (astro/make-spk-segment-interpolator spk 0 3)
@@ -236,6 +237,7 @@
      :graphics graphics
      :tile-tree tile-tree
      :split-orientations split-orientations
+     :surface surface
      :earth-sun earth-sun}))
 
 
@@ -286,8 +288,7 @@
           runtime             (init-runtime longitude latitude)
           gltf-to-aerodynamic (rotation-matrix aerodynamics/gltf-to-aerodynamic)
           model               (first (:sfsim.graphics/scenes (:graphics runtime)))
-          convex-hulls        (update (model/empty-meshes-to-points model) :sfsim.model/transform #(mulm gltf-to-aerodynamic %))
-          surface             (quadtree/distance-to-surface config/planet-config (:split-orientations runtime))]
+          convex-hulls        (update (model/empty-meshes-to-points model) :sfsim.model/transform #(mulm gltf-to-aerodynamic %))]
 
       ;; Register GLFW callbacks
       (register-input-callbacks! (:window runtime) (:event-buffer runtime))
@@ -303,7 +304,7 @@
             physics-state       (-> (physics/make-physics-state body)
                                     (physics/initialize-wheels model)
                                     (physics/initialize-thrusters model)
-                                    (physics/set-geographic surface config/planet-config elevation longitude latitude height)
+                                    (physics/set-geographic (:surface runtime) config/planet-config elevation longitude latitude height)
                                     (physics/set-julian-date-ut (astro/julian-date jd-ut)))
             camera-state        (camera/make-camera-state)
             window-width        (:sfsim.render/window-width config/render-config)
@@ -315,13 +316,11 @@
                                  :sfsim.gui/message-time 0.0
                                  :sfsim.gui/message-text nil}
             audio-state         (audio/make-audio-state)
-            ; TODO: remove surface (put into runtime hashmap)
             state               (atom {:gui-state gui-state
                                        :input input-state
                                        :physics physics-state
                                        :camera camera-state
-                                       :audio audio-state
-                                       :surface surface})
+                                       :audio audio-state})
             recording           (atom (and (.exists (java.io.File. "recording.edn"))  ; Initialize recording with "echo [] > recording.edn"
                                            (clojure.edn/read-string (slurp "recording.edn"))))]
         (start-clock)
@@ -397,7 +396,10 @@
                                              (let [menu (-> @state :gui-state :sfsim.gui/menu)]
                                                (GLFW/glfwSetInputMode (:window runtime) GLFW/GLFW_CURSOR
                                                                       (if menu GLFW/GLFW_CURSOR_NORMAL GLFW/GLFW_CURSOR_HIDDEN))
-                                               (when menu (swap! state menu @(:gui runtime) window-width window-height)))
+                                               (when menu (swap! state menu @(:gui runtime)
+                                                                 {:window-width window-width
+                                                                  :window-height window-height
+                                                                  :surface (:surface runtime)})))
                                              (gui/information-display @(:gui runtime) window-width window-height @state @frametime
                                                                       (:sfsim.physics/time-lapse time-lapse-info))
                                              (gui/render-nuklear-gui @(:gui runtime) window-width window-height)))
