@@ -2083,33 +2083,27 @@
 
 
 (defn- stroke-readout-outline
-  [canvas left0 right0 cy0 half-height0 triangle-size0 thickness0 color step]
-  (let [left (double left0)
-        right (double right0)
-        cy (double cy0)
-        half-height (double half-height0)
-        triangle-size (double triangle-size0)
-        thickness (double thickness0)
-        top (- cy half-height)
-        bottom (+ cy half-height)
+  [canvas left right cy half-height triangle-size thickness color step]
+  (let [top (- ^double cy ^double half-height)
+        bottom (+ ^double cy ^double half-height)
         triangle-points (readout-triangle-points right cy triangle-size)
         points (if step
                  (let [step-x (double (first step))
                        step-height (double (second step))]
-                   (into [[left top]
+                   (into [[^double left top]
                           [step-x top]
-                          [step-x (- cy step-height)]
-                          [right (- cy step-height)]]
+                          [step-x (- ^double cy step-height)]
+                          [^double right (- ^double cy step-height)]]
                          (concat triangle-points
-                                 [[right (+ cy step-height)]
-                                  [step-x (+ cy step-height)]
+                                 [[^double right (+ ^double cy step-height)]
+                                  [step-x (+ ^double cy step-height)]
                                   [step-x bottom]
-                                  [left bottom]])))
-                 (into [[left top]
-                        [right top]]
+                                  [^double left bottom]])))
+                 (into [[^double left top]
+                        [^double right top]]
                        (concat triangle-points
-                               [[right bottom]
-                                [left bottom]])))]
+                               [[^double right bottom]
+                                [^double left bottom]])))]
     (stroke-polygon canvas points thickness color)))
 
 
