@@ -3,7 +3,6 @@
 
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
-** TODO make space for more MFDs (buttons to switch them?)
 ** TODO speed indicator
 *** TODO vertical acceleration scale
 *** TODO Angle of Attack (color negative part of scale)
