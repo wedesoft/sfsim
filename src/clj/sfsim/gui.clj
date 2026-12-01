@@ -2067,7 +2067,43 @@
                      (if (zero? i)
                        (cond (neg? ^double value) "-" (zero? ^double value) " " :else "+")
                        (str (digit (abs rounded-value) (- ^long num-digits 1 i)))))
-                 color)))
+                  color)))
+
+
+(defn- fill-readout-triangle
+  [canvas x cy size color]
+  (fill-polygon canvas
+                [[x (- cy size)]
+                 [(+ x size) cy]
+                 [x (+ cy size)]]
+                color))
+
+
+(defn- stroke-readout-outline
+  [canvas left right cy half-height triangle-size thickness color step]
+  (let [top    (- cy half-height)
+        bottom (+ cy half-height)
+        points (if step
+                 (let [[step-x step-height] step]
+                   [[left top]
+                    [step-x top]
+                    [step-x (- cy step-height)]
+                    [right (- cy step-height)]
+                    [right (- cy triangle-size)]
+                    [(+ right triangle-size) cy]
+                    [right (+ cy triangle-size)]
+                    [right (+ cy step-height)]
+                    [step-x (+ cy step-height)]
+                    [step-x bottom]
+                    [left bottom]])
+                 [[left top]
+                  [right top]
+                  [right (- cy triangle-size)]
+                  [(+ right triangle-size) cy]
+                  [right (+ cy triangle-size)]
+                  [right bottom]
+                  [left bottom]])]
+    (stroke-polygon canvas points thickness color)))
 
 
 (defn draw-speed
@@ -2110,33 +2146,20 @@
         (fill-rect canvas rect 0.0 bg)
         (draw-digits canvas font (+ x0 margin-left) (- cy digit-height2) (dec num-digits) digit-width digit-height
                      (quot speed-round 10) green))
-      (with-rect rect (+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height) digit-width (* 2 digit-height)
-        (with-clip canvas rect
-          (fill-rect canvas rect 0.0 bg)
-          (doseq [^long delta (range -1 2)]
-                 (draw-text canvas (+ x0 margin-left (* digit-width (dec num-digits)))
-                            (+ cy (- (* digit-height (+ speed-frac delta)) digit-height2))
-                            digit-width digit-height
-                            (str (digit (- speed-floor delta) 0) delta)
-                            font green))))
-      (fill-polygon canvas
-                    [[(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
-                     [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
-                     [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]]
-                    bg)
-      (stroke-polygon canvas
-                      [[(+ x0 margin-left) (- cy digit-height2)]
-                       [(+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height2)]
-                       [(+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height)]
-                       [(+ x0 margin-left (* digit-width num-digits)) (- cy digit-height)]
-                       [(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
-                       [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
-                       [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]
-                       [(+ x0 margin-left (* digit-width num-digits)) (+ cy digit-height)]
-                       [(+ x0 margin-left (* digit-width (dec num-digits))) (+ cy digit-height)]
-                       [(+ x0 margin-left (* digit-width (dec num-digits))) (+ cy digit-height2)]
-                       [(+ x0 margin-left) (+ cy digit-height2)]]
-                      thickness grey))))
+       (with-rect rect (+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height) digit-width (* 2 digit-height)
+         (with-clip canvas rect
+           (fill-rect canvas rect 0.0 bg)
+           (doseq [^long delta (range -1 2)]
+                  (draw-text canvas (+ x0 margin-left (* digit-width (dec num-digits)))
+                             (+ cy (- (* digit-height (+ speed-frac delta)) digit-height2))
+                             digit-width digit-height
+                             (str (digit (- speed-floor delta) 0) delta)
+                             font green))))
+       (fill-readout-triangle canvas (+ x0 margin-left (* digit-width num-digits)) cy triangle-size bg)
+       (stroke-readout-outline canvas (+ x0 margin-left)
+                               (+ x0 margin-left (* digit-width num-digits))
+                               cy digit-height2 triangle-size thickness grey
+                               [(+ x0 margin-left (* digit-width (dec num-digits))) digit-height]))))
 
 
 (defn draw-vertical-speed
@@ -2190,20 +2213,11 @@
           (fill-rect canvas rect 0.0 bg)
           (draw-digits-signed canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
                               vertical-speed green))
-        (fill-polygon canvas
-                      [[(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
-                       [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
-                       [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]]
-                      bg)
-        (stroke-polygon canvas
-                        [[(+ x0 margin-left) (- cy digit-height2)]
-                         [(+ x0 margin-left (* digit-width num-digits)) (- cy digit-height2)]
-                         [(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
-                         [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
-                         [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]
-                         [(+ x0 margin-left (* digit-width num-digits)) (+ cy digit-height2)]
-                         [(+ x0 margin-left) (+ cy digit-height2)]]
-                        thickness (if (>= vertical-speed 0.0) grey bright))))))
+          (fill-readout-triangle canvas (+ x0 margin-left (* digit-width num-digits)) cy triangle-size bg)
+         (stroke-readout-outline canvas (+ x0 margin-left)
+                                 (+ x0 margin-left (* digit-width num-digits))
+                                 cy digit-height2 triangle-size thickness
+                                 (if (>= vertical-speed 0.0) grey bright) nil)))))
 
 
 (defn decimals
@@ -2266,20 +2280,10 @@
           (fill-rect canvas rect 0.0 bg)
           (draw-chars canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
                       (subs (float-str height) 1) green))
-        (fill-polygon canvas
-                      [[(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
-                       [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
-                       [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]]
-                      bg)
-        (stroke-polygon canvas
-                        [[(+ x0 margin-left) (- cy digit-height2)]
-                         [(+ x0 margin-left (* digit-width num-digits)) (- cy digit-height2)]
-                         [(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
-                         [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
-                         [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]
-                         [(+ x0 margin-left (* digit-width num-digits)) (+ cy digit-height2)]
-                         [(+ x0 margin-left) (+ cy digit-height2)]]
-                        thickness grey)))))
+          (fill-readout-triangle canvas (+ x0 margin-left (* digit-width num-digits)) cy triangle-size bg)
+         (stroke-readout-outline canvas (+ x0 margin-left)
+                                 (+ x0 margin-left (* digit-width num-digits))
+                                 cy digit-height2 triangle-size thickness grey nil)))))
 
 
 (defn horizon-mfd
