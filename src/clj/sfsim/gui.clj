@@ -2070,39 +2070,46 @@
                   color)))
 
 
+(defn- readout-triangle-points
+  [^double x ^double cy ^double size]
+  [[x (- cy size)]
+   [(+ x size) cy]
+   [x (+ cy size)]])
+
+
 (defn- fill-readout-triangle
   [canvas x cy size color]
-  (fill-polygon canvas
-                [[x (- cy size)]
-                 [(+ x size) cy]
-                 [x (+ cy size)]]
-                color))
+  (fill-polygon canvas (readout-triangle-points x cy size) color))
 
 
 (defn- stroke-readout-outline
-  [canvas left right cy half-height triangle-size thickness color step]
-  (let [top    (- cy half-height)
+  [canvas left0 right0 cy0 half-height0 triangle-size0 thickness0 color step]
+  (let [left (double left0)
+        right (double right0)
+        cy (double cy0)
+        half-height (double half-height0)
+        triangle-size (double triangle-size0)
+        thickness (double thickness0)
+        top (- cy half-height)
         bottom (+ cy half-height)
+        triangle-points (readout-triangle-points right cy triangle-size)
         points (if step
-                 (let [[step-x step-height] step]
-                   [[left top]
-                    [step-x top]
-                    [step-x (- cy step-height)]
-                    [right (- cy step-height)]
-                    [right (- cy triangle-size)]
-                    [(+ right triangle-size) cy]
-                    [right (+ cy triangle-size)]
-                    [right (+ cy step-height)]
-                    [step-x (+ cy step-height)]
-                    [step-x bottom]
-                    [left bottom]])
-                 [[left top]
-                  [right top]
-                  [right (- cy triangle-size)]
-                  [(+ right triangle-size) cy]
-                  [right (+ cy triangle-size)]
-                  [right bottom]
-                  [left bottom]])]
+                 (let [step-x (double (first step))
+                       step-height (double (second step))]
+                   (into [[left top]
+                          [step-x top]
+                          [step-x (- cy step-height)]
+                          [right (- cy step-height)]]
+                         (concat triangle-points
+                                 [[right (+ cy step-height)]
+                                  [step-x (+ cy step-height)]
+                                  [step-x bottom]
+                                  [left bottom]])))
+                 (into [[left top]
+                        [right top]]
+                       (concat triangle-points
+                               [[right bottom]
+                                [left bottom]])))]
     (stroke-polygon canvas points thickness color)))
 
 
