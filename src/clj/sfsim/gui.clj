@@ -2106,26 +2106,43 @@
     (stroke-polygon canvas points thickness color)))
 
 
+(defn- scale-layout
+  "Calculate the shared geometry and styling for a numeric scale"
+  [gui ^NkRect canvas-rect num-digits]
+  (let [x0            (.x canvas-rect)
+        y0            (.y canvas-rect)
+        w             (.w canvas-rect)
+        h             (.h canvas-rect)
+        digit-height  (long (scale gui 18))
+        margin-left   (long (scale gui 6))
+        margin-right  (long (scale gui 12))]
+    {:font          (::bitmap-font gui)
+     :x0            x0
+     :y0            y0
+     :w             w
+     :h             h
+     :cy            (+ y0 (quot h 2))
+     :digit-height  digit-height
+     :digit-height2 (quot digit-height 2)
+     :digit-width   (long (scale gui 9))
+     :margin-left   margin-left
+     :margin-right  margin-right
+     :thickness     (scale gui 1.0)
+     :num-digits    num-digits
+     :triangle-size (long (scale gui 4))
+     :tick-interval (long (scale gui 32))}))
+
+
 (defn draw-speed
   "Draw speed scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double speed]
-  (let [font            (::bitmap-font gui)
-        x0              (.x ^NkRect canvas-rect)
-        y0              (.y ^NkRect canvas-rect)
-        w               (.w ^NkRect canvas-rect)
-        h               (.h ^NkRect canvas-rect)
-        cy              (+ y0 (quot h 2))
-        digit-height    (long (scale gui 18))
-        digit-height2   (quot digit-height 2)
-        digit-width     (long (scale gui 9))
-        margin-left     (long (scale gui 6))
-        margin-right    (long (scale gui 12))
-        thickness       (scale gui 1.0)
-        num-digits      5
+  (let [{:keys [font ^double x0 ^double y0 ^double w ^double h ^double cy
+                ^long digit-height ^long digit-height2 ^long digit-width
+                ^long margin-left ^long margin-right ^double thickness ^long num-digits
+                ^long triangle-size ^long tick-interval]}
+        (scale-layout gui canvas-rect 5)
         rounding        10
         delta           5
-        triangle-size   (long (scale gui 4))
-        tick-interval   (long (scale gui 32))
         nearest-tick    (* rounding (long (quot speed rounding)))
         speed-round     (long (round speed))
         speed-floor     (long (floor speed))
@@ -2165,23 +2182,13 @@
 (defn draw-vertical-speed
   "Draw vertical speed scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double vertical-speed]
-  (let [font            (:sfsim.gui/bitmap-font gui)
-        x0              (.x ^NkRect canvas-rect)
-        y0              (.y ^NkRect canvas-rect)
-        w               (.w ^NkRect canvas-rect)
-        h               (.h ^NkRect canvas-rect)
-        cy              (+ y0 (quot h 2))
-        digit-height    (long (scale gui 18))
-        digit-height2   (quot digit-height 2)
-        digit-width     (long (scale gui 9))
-        margin-left     (long (scale gui 6))
-        margin-right    (long (scale gui 12))
-        thickness       (scale gui 1.0)
-        num-digits      6
+  (let [{:keys [font ^double x0 ^double y0 ^double w ^double h ^double cy
+                ^long digit-height ^long digit-height2 ^long digit-width
+                ^long margin-left ^long margin-right ^double thickness ^long num-digits
+                ^long triangle-size ^long tick-interval]}
+        (scale-layout gui canvas-rect 6)
         rounding        10
         delta           5
-        triangle-size   (long (scale gui 4))
-        tick-interval   (long (scale gui 32))
         nearest-tick    (* rounding (long (quot vertical-speed rounding)))
         yzero           (+ cy (/ (* tick-interval vertical-speed) rounding))]
     (with-colors
@@ -2239,22 +2246,12 @@
 (defn draw-height
   "Draw height scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double height]
-  (let [font            (:sfsim.gui/bitmap-font gui)
-        x0              (.x ^NkRect canvas-rect)
-        y0              (.y ^NkRect canvas-rect)
-        w               (.w ^NkRect canvas-rect)
-        h               (.h ^NkRect canvas-rect)
-        cy              (+ y0 (quot h 2))
-        digit-height    (long (scale gui 18))
-        digit-height2   (quot digit-height 2)
-        digit-width     (long (scale gui 9))
-        margin-left     (long (scale gui 6))
-        margin-right    (long (scale gui 12))
-        thickness       (scale gui 1.0)
-        num-digits      6
+  (let [{:keys [font ^double x0 ^double y0 ^double w ^double h ^double cy
+                ^long digit-height ^long digit-height2 ^long digit-width
+                ^long margin-left ^long margin-right ^double thickness ^long num-digits
+                ^long triangle-size ^long tick-interval]}
+        (scale-layout gui canvas-rect 6)
         rounding        (height-rounding height)
-        triangle-size   (long (scale gui 4))
-        tick-interval   (long (scale gui 32))
         nearest-tick    (* rounding (long (quot height rounding)))]
     (with-colors
       [bg       0   0   0
