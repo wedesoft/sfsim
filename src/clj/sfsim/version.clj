@@ -7,4 +7,4 @@
 (ns sfsim.version)
 
 
-(def version "0.46-1")
+(def version "0.47-1")

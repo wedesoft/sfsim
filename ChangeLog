@@ -1,3 +1,9 @@
+sfsim (0.47-1)
+
+	* Add angle of attack display
+
+-- Jan Wedekind <jan@wedesoft.de>  Wed,  2 Dec 2026 23:42:01 +0000
+
 sfsim (0.46-1)
 
 	* Bugfix for application not doing clean exit
