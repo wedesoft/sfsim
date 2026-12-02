@@ -15,6 +15,7 @@
     [sfsim.config :as config]
     [sfsim.version :refer (version)]
     [sfsim.physics :as physics]
+    [sfsim.aerodynamics :as aerodynamics]
     [sfsim.matrix :refer (quaternion->matrix)]
     [sfsim.astro :as astro]
     [sfsim.util :refer (slurp-byte-buffer dissoc-in ignore-nil-> invert-map sqr)]
@@ -2260,7 +2261,7 @@
 (defn draw-angle-of-attack
   "Draw angle-of-attack speed scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double angle-of-attack]
-  (let [layout (scale-layout gui canvas-rect 6)
+  (let [layout (scale-layout gui canvas-rect 5)
         {:keys [font ^double x0 ^double y0 ^double w ^double h
                 ^long digit-height ^long digit-height2 ^long digit-width
                 ^long margin-left ^long num-digits]}
@@ -2357,8 +2358,8 @@
         (draw-readout-pointer canvas layout bg grey nil)))))
 
 
-(defn horizon-mfd
-  "Display horizon and other information"
+(defn speed-height-mfd
+  "Display speed, vertical speed, and height"
   [gui settings]
   (widget gui canvas canvas-rect
           (let [font         (::bitmap-font gui)
@@ -2394,6 +2395,43 @@
                 (draw-height gui canvas rect (::height settings)))))))
 
 
+(defn aerodynamic-mfd
+  "Display angle-of-attack"
+  [gui settings]
+  (widget gui canvas canvas-rect
+          (let [font         (::bitmap-font gui)
+                x0           (.x canvas-rect)
+                y0           (.y canvas-rect)
+                w            (.w canvas-rect)
+                h            (.h canvas-rect)
+                w3           (quot w 3)
+                digit-width  (long (scale gui 9))
+                margin       (long (scale gui 2))
+                margin-left  (long (scale gui 6))
+                margin-right (long (scale gui 12))
+                aoa-width    (+ margin-left margin-right (* 5 digit-width))]
+            (with-colors
+              [bg       0   0   0
+               title  129 226 207
+               border  82 185 142]
+              (fill-rect canvas canvas-rect 0.0 bg)
+              (stroke-rect canvas canvas-rect 0.0 (scale gui 2.0) border)
+              (draw-text-center canvas (+ x0 w3) (+ y0 margin) w3 (scale gui text-height) "AoA deg" font title)
+              (with-rect rect (+ x0 w3 (quot (- w3 aoa-width) 2)) (+ y0 margin (scale gui text-height))
+                aoa-width (- h (* 2 margin) (scale gui text-height))
+                (draw-angle-of-attack gui canvas rect (::angle-of-attack settings)))))))
+
+
+(defn angle-of-attack
+  [physics-state]
+  (let [body-speed (aerodynamics/linear-speed-in-body-system
+                     (physics/get-orientation (:sfsim.physics/domain physics-state)
+                                              physics-state)
+                     (:sfsim.physics/display-speed physics-state))]
+    (println (:sfsim.aerodynamics/speed body-speed))
+    (* (min 1.0 (max 0.0 (- (:sfsim.aerodynamics/speed body-speed) 1.0))) (to-degrees (:sfsim.aerodynamics/alpha body-speed)))))
+
+
 (defn information-display
   [gui _w h state frametime time-lapse]
   (let [controls (-> state :input :sfsim.input/controls)
@@ -2414,12 +2452,16 @@
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (controls-mfd gui controls))
-      (nuklear-window gui "Horizon" (scale gui 512) (- ^long h (scale gui 256))
+      (nuklear-window gui "Speed" (scale gui 512) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
-        (horizon-mfd gui {::speed (physics/get-display-speed (:physics state))
+        (speed-height-mfd gui {::speed (physics/get-display-speed (:physics state))
                           ::vertical-speed (physics/get-display-vertical-speed (:physics state))
                           ::height (physics/get-height (:physics state) config/planet-config)}))
+      (nuklear-window gui "AoA" (scale gui 768) (- ^long h (scale gui 256))
+                      (scale gui 256) (scale gui 256) :widget
+                      (layout-row-dynamic gui (scale gui 256) 1)
+        (aerodynamic-mfd gui {::angle-of-attack (angle-of-attack (:physics state))}))
       (nuklear-window gui "Navball" (scale gui 1024) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)

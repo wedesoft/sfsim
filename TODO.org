@@ -4,7 +4,8 @@
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
 ** TODO speed indicator
-*** TODO Angle of Attack (color negative part of scale)
+*** DONE Angle of Attack (color negative part of scale)
+*** TODO Method to get display speed in orbit or surface system for better AoA values
 *** TODO acceleration (dial?)
 *** TODO dynamic pressure
 *** TODO horizon
