@@ -2067,29 +2067,107 @@
                      (if (zero? i)
                        (cond (neg? ^double value) "-" (zero? ^double value) " " :else "+")
                        (str (digit (abs rounded-value) (- ^long num-digits 1 i)))))
-                 color)))
+                  color)))
+
+
+(defn- readout-triangle-points
+  [^double x ^double cy ^double size]
+  [[x (- cy size)]
+   [(+ x size) cy]
+   [x (+ cy size)]])
+
+
+(defn- fill-readout-triangle
+  [canvas x cy size color]
+  (fill-polygon canvas (readout-triangle-points x cy size) color))
+
+
+(defn- stroke-readout-outline
+  [canvas left right cy half-height triangle-size thickness color step]
+  (let [top (- ^double cy ^double half-height)
+        bottom (+ ^double cy ^double half-height)
+        triangle-points (readout-triangle-points right cy triangle-size)
+        points (if step
+                 (let [step-x (double (first step))
+                       step-height (double (second step))]
+                   (into [[^double left top]
+                          [step-x top]
+                          [step-x (- ^double cy step-height)]
+                          [^double right (- ^double cy step-height)]]
+                         (concat triangle-points
+                                 [[^double right (+ ^double cy step-height)]
+                                  [step-x (+ ^double cy step-height)]
+                                  [step-x bottom]
+                                  [^double left bottom]])))
+                 (into [[^double left top]
+                        [^double right top]]
+                       (concat triangle-points
+                               [[^double right bottom]
+                                [^double left bottom]])))]
+     (stroke-polygon canvas points thickness color)))
+
+
+(defn- draw-readout-pointer
+  [canvas layout fill-color outline-color step]
+  (let [{:keys [^double x0 ^double cy ^long digit-width ^long num-digits
+                ^long margin-left ^long digit-height2 ^long triangle-size ^double thickness]}
+        layout
+        left (+ x0 margin-left)
+        right (+ left (* digit-width num-digits))]
+    (fill-readout-triangle canvas right cy triangle-size fill-color)
+    (stroke-readout-outline canvas left right cy digit-height2 triangle-size thickness outline-color step)))
+
+
+(defn- draw-tick-mark
+  [canvas layout y0 color]
+  (let [y (double y0)
+        {:keys [^double x0 ^double w ^long margin-right ^double thickness]} layout]
+    (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness color)))
+
+
+(defn- draw-scale-background
+  [gui canvas canvas-rect fill-color outline-color]
+  (fill-rect canvas canvas-rect 0.0 fill-color)
+  (stroke-rect canvas canvas-rect 0.0 (scale gui 1.0) outline-color))
+
+
+(defn- scale-layout
+  "Calculate the shared geometry and styling for a numeric scale"
+  [gui ^NkRect canvas-rect num-digits]
+  (let [x0            (.x canvas-rect)
+        y0            (.y canvas-rect)
+        w             (.w canvas-rect)
+        h             (.h canvas-rect)
+        digit-height  (long (scale gui 18))
+        margin-left   (long (scale gui 6))
+        margin-right  (long (scale gui 12))]
+    {:font          (::bitmap-font gui)
+     :x0            x0
+     :y0            y0
+     :w             w
+     :h             h
+     :cy            (+ y0 (quot h 2))
+     :digit-height  digit-height
+     :digit-height2 (quot digit-height 2)
+     :digit-width   (long (scale gui 9))
+     :margin-left   margin-left
+     :margin-right  margin-right
+     :thickness     (scale gui 1.0)
+     :num-digits    num-digits
+     :triangle-size (long (scale gui 4))
+     :tick-interval (long (scale gui 32))}))
 
 
 (defn draw-speed
   "Draw speed scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double speed]
-  (let [font            (::bitmap-font gui)
-        x0              (.x ^NkRect canvas-rect)
-        y0              (.y ^NkRect canvas-rect)
-        w               (.w ^NkRect canvas-rect)
-        h               (.h ^NkRect canvas-rect)
-        cy              (+ y0 (quot h 2))
-        digit-height    (long (scale gui 18))
-        digit-height2   (quot digit-height 2)
-        digit-width     (long (scale gui 9))
-        margin-left     (long (scale gui 6))
-        margin-right    (long (scale gui 12))
-        thickness       (scale gui 1.0)
-        num-digits      5
+  (let [layout (scale-layout gui canvas-rect 5)
+        {:keys [font ^double x0 ^double cy
+                ^long digit-height ^long digit-height2 ^long digit-width
+                ^long margin-left ^long num-digits ^long tick-interval]}
+        layout
         rounding        10
         delta           5
-        triangle-size   (long (scale gui 4))
-        tick-interval   (long (scale gui 32))
         nearest-tick    (* rounding (long (quot speed rounding)))
         speed-round     (long (round speed))
         speed-floor     (long (floor speed))
@@ -2099,13 +2177,12 @@
        green    0 255   0
        grey    64  64  64
        bright 202 213 197]
-      (fill-rect canvas canvas-rect 0.0 bright)
-      (stroke-rect canvas canvas-rect 0.0 (scale gui 1.0) grey)
+      (draw-scale-background gui canvas canvas-rect bright grey)
       (with-clip canvas canvas-rect
         (doseq [^long tick (range (max 0 (- nearest-tick (* rounding delta))) (+ nearest-tick (* rounding (inc delta))) rounding)]
                (let [y (+ cy (/ (* tick-interval (- speed tick)) rounding))]
                  (draw-digits canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height tick grey)
-                 (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness grey))))
+                 (draw-tick-mark canvas layout y grey))))
       (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
         (fill-rect canvas rect 0.0 bg)
         (draw-digits canvas font (+ x0 margin-left) (- cy digit-height2) (dec num-digits) digit-width digit-height
@@ -2119,46 +2196,20 @@
                             digit-width digit-height
                             (str (digit (- speed-floor delta) 0) delta)
                             font green))))
-      (fill-polygon canvas
-                    [[(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
-                     [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
-                     [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]]
-                    bg)
-      (stroke-polygon canvas
-                      [[(+ x0 margin-left) (- cy digit-height2)]
-                       [(+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height2)]
-                       [(+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height)]
-                       [(+ x0 margin-left (* digit-width num-digits)) (- cy digit-height)]
-                       [(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
-                       [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
-                       [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]
-                       [(+ x0 margin-left (* digit-width num-digits)) (+ cy digit-height)]
-                       [(+ x0 margin-left (* digit-width (dec num-digits))) (+ cy digit-height)]
-                       [(+ x0 margin-left (* digit-width (dec num-digits))) (+ cy digit-height2)]
-                       [(+ x0 margin-left) (+ cy digit-height2)]]
-                      thickness grey))))
+      (draw-readout-pointer canvas layout bg grey
+                            [(+ x0 margin-left (* digit-width (dec num-digits))) digit-height]))))
 
 
 (defn draw-vertical-speed
   "Draw vertical speed scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double vertical-speed]
-  (let [font            (:sfsim.gui/bitmap-font gui)
-        x0              (.x ^NkRect canvas-rect)
-        y0              (.y ^NkRect canvas-rect)
-        w               (.w ^NkRect canvas-rect)
-        h               (.h ^NkRect canvas-rect)
-        cy              (+ y0 (quot h 2))
-        digit-height    (long (scale gui 18))
-        digit-height2   (quot digit-height 2)
-        digit-width     (long (scale gui 9))
-        margin-left     (long (scale gui 6))
-        margin-right    (long (scale gui 12))
-        thickness       (scale gui 1.0)
-        num-digits      6
+  (let [layout (scale-layout gui canvas-rect 6)
+        {:keys [font ^double x0 ^double y0 ^double w ^double h ^double cy
+                ^long digit-height ^long digit-height2 ^long digit-width
+                ^long margin-left ^long num-digits ^long tick-interval]}
+        layout
         rounding        10
         delta           5
-        triangle-size   (long (scale gui 4))
-        tick-interval   (long (scale gui 32))
         nearest-tick    (* rounding (long (quot vertical-speed rounding)))
         yzero           (+ cy (/ (* tick-interval vertical-speed) rounding))]
     (with-colors
@@ -2185,25 +2236,12 @@
                                              tick grey))))
                    (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
                                        tick (if (>= tick 0) grey bright)))
-                 (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness (if (>= tick 0) grey bright))))
+                 (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
         (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
           (fill-rect canvas rect 0.0 bg)
           (draw-digits-signed canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
                               vertical-speed green))
-        (fill-polygon canvas
-                      [[(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
-                       [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
-                       [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]]
-                      bg)
-        (stroke-polygon canvas
-                        [[(+ x0 margin-left) (- cy digit-height2)]
-                         [(+ x0 margin-left (* digit-width num-digits)) (- cy digit-height2)]
-                         [(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
-                         [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
-                         [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]
-                         [(+ x0 margin-left (* digit-width num-digits)) (+ cy digit-height2)]
-                         [(+ x0 margin-left) (+ cy digit-height2)]]
-                        thickness (if (>= vertical-speed 0.0) grey bright))))))
+        (draw-readout-pointer canvas layout bg (if (>= vertical-speed 0.0) grey bright) nil)))))
 
 
 (defn decimals
@@ -2222,64 +2260,49 @@
     10))
 
 
+(defn- draw-height-tick
+  [canvas font layout y0 tick0 color]
+  (let [y (double y0)
+        tick (long tick0)
+        {:keys [^double x0 ^long margin-left
+                ^long digit-height ^long digit-height2 ^long digit-width
+                ^long num-digits]}
+        layout]
+    (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                (subs (float-str tick) 1) color)
+    (draw-tick-mark canvas layout y color)))
+
+
 (defn draw-height
   "Draw height scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double height]
-  (let [font            (:sfsim.gui/bitmap-font gui)
-        x0              (.x ^NkRect canvas-rect)
-        y0              (.y ^NkRect canvas-rect)
-        w               (.w ^NkRect canvas-rect)
-        h               (.h ^NkRect canvas-rect)
-        cy              (+ y0 (quot h 2))
-        digit-height    (long (scale gui 18))
-        digit-height2   (quot digit-height 2)
-        digit-width     (long (scale gui 9))
-        margin-left     (long (scale gui 6))
-        margin-right    (long (scale gui 12))
-        thickness       (scale gui 1.0)
-        num-digits      6
+  (let [layout (scale-layout gui canvas-rect 6)
+        {:keys [font ^double x0 ^double y0 ^double h ^double cy
+                ^long digit-height ^long digit-height2 ^long digit-width
+                ^long margin-left ^long num-digits ^long tick-interval]}
+        layout
         rounding        (height-rounding height)
-        triangle-size   (long (scale gui 4))
-        tick-interval   (long (scale gui 32))
         nearest-tick    (* rounding (long (quot height rounding)))]
     (with-colors
       [bg       0   0   0
        green    0 255   0
        grey    64  64  64
        bright 202 213 197]
-      (fill-rect canvas canvas-rect 0.0 bright)
-      (stroke-rect canvas canvas-rect 0.0 (scale gui 1.0) grey)
+      (draw-scale-background gui canvas canvas-rect bright grey)
       (with-clip canvas canvas-rect
         (loop [tick nearest-tick y (+ cy (/ (* tick-interval (- height nearest-tick)) rounding))]
               (when (>= (+ y digit-height2) y0)
-                (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
-                            (subs (float-str tick) 1) grey)
-                (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness grey)
+                (draw-height-tick canvas font layout y tick grey)
                 (recur (+ tick (height-rounding tick)) (- y tick-interval))))
         (loop [tick nearest-tick y (+ cy (/ (* tick-interval (- height nearest-tick)) rounding))]
               (when (< (- y digit-height2) (+ y0 h))
-                (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
-                            (subs (float-str tick) 1) grey)
-                (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness grey)
+                (draw-height-tick canvas font layout y tick grey)
                 (recur (- tick (height-rounding (dec tick))) (+ y tick-interval))))
         (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
           (fill-rect canvas rect 0.0 bg)
           (draw-chars canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
                       (subs (float-str height) 1) green))
-        (fill-polygon canvas
-                      [[(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
-                       [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
-                       [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]]
-                      bg)
-        (stroke-polygon canvas
-                        [[(+ x0 margin-left) (- cy digit-height2)]
-                         [(+ x0 margin-left (* digit-width num-digits)) (- cy digit-height2)]
-                         [(+ x0 margin-left (* digit-width num-digits)) (- cy triangle-size)]
-                         [(+ x0 margin-left (* digit-width num-digits) triangle-size) cy]
-                         [(+ x0 margin-left (* digit-width num-digits)) (+ cy triangle-size)]
-                         [(+ x0 margin-left (* digit-width num-digits)) (+ cy digit-height2)]
-                         [(+ x0 margin-left) (+ cy digit-height2)]]
-                        thickness grey)))))
+        (draw-readout-pointer canvas layout bg grey nil)))))
 
 
 (defn horizon-mfd
@@ -2331,21 +2354,21 @@
                          (/ 1.0 ^double frametime)
                          time-lapse)]
     (without-window-padding gui
-      (nuklear-window gui "Orbit" (scale gui 10) (- ^long h (scale gui (+ 10 256)))
+      (nuklear-window gui "Orbit" (scale gui 0) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (orbit-mfd gui (physics/orbital-parameters config/planet-config (:physics state))))
-      (nuklear-window gui "Controls" (scale gui (+ 20 256)) (- ^long h (scale gui (+ 10 256)))
+      (nuklear-window gui "Controls" (scale gui 256) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (controls-mfd gui controls))
-      (nuklear-window gui "Horizon" (scale gui (+ 30 512)) (- ^long h (scale gui (+ 10 256)))
+      (nuklear-window gui "Horizon" (scale gui 512) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
         (horizon-mfd gui {::speed (physics/get-speed (:physics state))
                           ::vertical-speed (physics/get-vertical-speed (:physics state))
                           ::height (physics/get-height (:physics state) config/planet-config)}))
-      (nuklear-window gui "Navball" (- ^long w (scale gui (+ 10 256))) (- ^long h (scale gui (+ 10 256)))
+      (nuklear-window gui "Navball" (scale gui 1024) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (navball-prepare gui (physics/orbit-orientation (:physics state)))

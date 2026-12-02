@@ -35,17 +35,13 @@
         org.lwjgl/lwjgl-assimp$natives-windows {:mvn/version "3.4.3"}
         clj-python/libpython-clj {:mvn/version "2.026"}}
  :paths ["src/clj" "resources"]
- :aliases {:run {:jvm-opts ["-Xms2g" "-Xmx4g" "--enable-native-access=ALL-UNNAMED" "-XX:+UseZGC"
-                            "-XX:+UseDynamicNumberOfGCThreads"]
+ :aliases {:run {:jvm-opts ["-Xms2g"
+                            "-Xmx4g"
+                            "--enable-native-access=ALL-UNNAMED"
+                            "-XX:+UseZGC"
+                            "-XX:+UseDynamicNumberOfGCThreads"
+                            "-Dotel.sdk.disabled=true"]
                  :main-opts ["-m" "sfsim.core"]}
-           :newrelic {:jvm-opts ["-Dotel.service.name=sfsim",
-                                 "-Dotel.exporter.otlp.endpoint=https://otlp.nr-data.net",
-                                 "-Dotel.exporter.otlp.protocol=http/protobuf",
-                                 "-Dotel.exporter.otlp.headers=api-key=",
-                                 "-Dotel.logs.exporter=otlp",
-                                 "-Dotel.traces.exporter=none",
-                                 "-Dotel.metrics.exporter=none",
-                                 "-Dotel.resource.disabled.keys=host.name,host.id,host.arch,host.ip,host.type"]}
            :build {:deps {io.github.clojure/tools.build {:mvn/version "0.10.14"}
                           com.github.seancorfield/depstar {:mvn/version "2.1.303"}
                           com.scarletcomply/license-finder {:mvn/version "0.4.0"}
