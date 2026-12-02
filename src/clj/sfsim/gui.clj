@@ -1326,7 +1326,6 @@
           sec    (Integer/parseInt (trim (edit-get (:second time-data))))
           jd     (astro/julian-date #:sfsim.astro{:year year :month month :day day})
           clock  (/ (+ (/ (+ (/ sec 60.0) minute) 60.0) hour) 24.0)]
-      (println day month year hour minute sec jd clock)
       (+ (- jd 0.5) clock))
     (catch NumberFormatException _e)))
 
@@ -2428,7 +2427,6 @@
                      (physics/get-orientation (:sfsim.physics/domain physics-state)
                                               physics-state)
                      (:sfsim.physics/display-speed physics-state))]
-    (println (:sfsim.aerodynamics/speed body-speed))
     (* (min 1.0 (max 0.0 (- (:sfsim.aerodynamics/speed body-speed) 1.0))) (to-degrees (:sfsim.aerodynamics/alpha body-speed)))))
 
 
