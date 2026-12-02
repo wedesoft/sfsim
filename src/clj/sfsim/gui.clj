@@ -2104,7 +2104,18 @@
                        (concat triangle-points
                                [[^double right bottom]
                                 [^double left bottom]])))]
-    (stroke-polygon canvas points thickness color)))
+     (stroke-polygon canvas points thickness color)))
+
+
+(defn- draw-readout-pointer
+  [canvas layout fill-color outline-color step]
+  (let [{:keys [^double x0 ^double cy ^long digit-width ^long num-digits
+                ^long margin-left ^long digit-height2 ^long triangle-size ^double thickness]}
+        layout
+        left (+ x0 margin-left)
+        right (+ left (* digit-width num-digits))]
+    (fill-readout-triangle canvas right cy triangle-size fill-color)
+    (stroke-readout-outline canvas left right cy digit-height2 triangle-size thickness outline-color step)))
 
 
 (defn- scale-layout
@@ -2137,11 +2148,12 @@
 (defn draw-speed
   "Draw speed scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double speed]
-  (let [{:keys [font ^double x0 ^double y0 ^double w ^double h ^double cy
+  (let [layout (scale-layout gui canvas-rect 5)
+        {:keys [font ^double x0 ^double y0 ^double w ^double h ^double cy
                 ^long digit-height ^long digit-height2 ^long digit-width
                 ^long margin-left ^long margin-right ^double thickness ^long num-digits
                 ^long triangle-size ^long tick-interval]}
-        (scale-layout gui canvas-rect 5)
+        layout
         rounding        10
         delta           5
         nearest-tick    (* rounding (long (quot speed rounding)))
@@ -2173,21 +2185,19 @@
                              digit-width digit-height
                              (str (digit (- speed-floor delta) 0) delta)
                              font green))))
-       (fill-readout-triangle canvas (+ x0 margin-left (* digit-width num-digits)) cy triangle-size bg)
-       (stroke-readout-outline canvas (+ x0 margin-left)
-                               (+ x0 margin-left (* digit-width num-digits))
-                               cy digit-height2 triangle-size thickness grey
-                               [(+ x0 margin-left (* digit-width (dec num-digits))) digit-height]))))
+        (draw-readout-pointer canvas layout bg grey
+                              [(+ x0 margin-left (* digit-width (dec num-digits))) digit-height]))))
 
 
 (defn draw-vertical-speed
   "Draw vertical speed scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double vertical-speed]
-  (let [{:keys [font ^double x0 ^double y0 ^double w ^double h ^double cy
+  (let [layout (scale-layout gui canvas-rect 6)
+        {:keys [font ^double x0 ^double y0 ^double w ^double h ^double cy
                 ^long digit-height ^long digit-height2 ^long digit-width
                 ^long margin-left ^long margin-right ^double thickness ^long num-digits
                 ^long triangle-size ^long tick-interval]}
-        (scale-layout gui canvas-rect 6)
+        layout
         rounding        10
         delta           5
         nearest-tick    (* rounding (long (quot vertical-speed rounding)))
@@ -2221,11 +2231,7 @@
           (fill-rect canvas rect 0.0 bg)
           (draw-digits-signed canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
                               vertical-speed green))
-          (fill-readout-triangle canvas (+ x0 margin-left (* digit-width num-digits)) cy triangle-size bg)
-         (stroke-readout-outline canvas (+ x0 margin-left)
-                                 (+ x0 margin-left (* digit-width num-digits))
-                                 cy digit-height2 triangle-size thickness
-                                 (if (>= vertical-speed 0.0) grey bright) nil)))))
+          (draw-readout-pointer canvas layout bg (if (>= vertical-speed 0.0) grey bright) nil)))))
 
 
 (defn decimals
@@ -2288,10 +2294,7 @@
           (fill-rect canvas rect 0.0 bg)
           (draw-chars canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
                       (subs (float-str height) 1) green))
-          (fill-readout-triangle canvas (+ x0 margin-left (* digit-width num-digits)) cy triangle-size bg)
-         (stroke-readout-outline canvas (+ x0 margin-left)
-                                 (+ x0 margin-left (* digit-width num-digits))
-                                 cy digit-height2 triangle-size thickness grey nil)))))
+          (draw-readout-pointer canvas layout bg grey nil)))))
 
 
 (defn horizon-mfd
