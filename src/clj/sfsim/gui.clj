@@ -15,6 +15,7 @@
     [sfsim.config :as config]
     [sfsim.version :refer (version)]
     [sfsim.physics :as physics]
+    [sfsim.aerodynamics :as aerodynamics]
     [sfsim.matrix :refer (quaternion->matrix)]
     [sfsim.astro :as astro]
     [sfsim.util :refer (slurp-byte-buffer dissoc-in ignore-nil-> invert-map sqr)]
@@ -1325,7 +1326,6 @@
           sec    (Integer/parseInt (trim (edit-get (:second time-data))))
           jd     (astro/julian-date #:sfsim.astro{:year year :month month :day day})
           clock  (/ (+ (/ (+ (/ sec 60.0) minute) 60.0) hour) 24.0)]
-      (println day month year hour minute sec jd clock)
       (+ (- jd 0.5) clock))
     (catch NumberFormatException _e)))
 
@@ -2024,15 +2024,7 @@
                   (draw-navball gui canvas rect)))))))
 
 
-(defn digit
-  "Get a decimal digit from a number"
-  ^long [^long x ^long i]
-  (if (zero? i)
-    (mod x 10)
-    (recur (quot x 10) (dec i))))
-
-
-(defn draw-spaced
+(defn- draw-spaced
   "Shared code for drawing numbers or signed numbers"
   [canvas font x y num-digits digit-width digit-height text-at color]
   (loop [i 0 x x]
@@ -2042,32 +2034,40 @@
             (recur (inc i) (+ ^long x (if (= txt ".") (quot ^long digit-width 2) ^long digit-width)))))))
 
 
-(defn draw-digits
-  "Draw number using evenly spaced digits"
-  [canvas font x y num-digits digit-width digit-height value color]
-  (draw-spaced canvas font x y num-digits digit-width digit-height
-               (fn [^long i] (str (digit value (- ^long num-digits 1 i))))
-               color))
-
-
 (defn draw-chars
   "Draw text using evenly spaced characters"
-  [canvas font x y num-digits digit-width digit-height value color]
-  (draw-spaced canvas font x y num-digits digit-width digit-height
-               (fn [^long i] (subs value i (inc i)))
+  [canvas font x y digit-width digit-height text color]
+  (draw-spaced canvas font x y (count text) digit-width digit-height
+               (fn [^long i] (subs text i (inc i)))
                color))
 
 
-(defn draw-digits-signed
-  "Draw signed number using evenly spaced digits"
-  [canvas font x y num-digits digit-width digit-height value color]
-  (let [rounded-value (long (round value))]
-    (draw-spaced canvas font x y num-digits digit-width digit-height
-                 (fn [^long i]
-                     (if (zero? i)
-                       (cond (neg? ^double value) "-" (zero? ^double value) " " :else "+")
-                       (str (digit (abs rounded-value) (- ^long num-digits 1 i)))))
-                  color)))
+
+(defn draw-formatted
+  "Draw formatted number"
+  [canvas font x y digit-width digit-height value formatting color]
+  (draw-chars canvas font x y digit-width digit-height (format formatting value) color))
+
+
+(defn format-digits
+  "Zero-padded formatting of positive numbers"
+  [num-digits]
+  (format "%%0%dd" num-digits))
+
+
+(defn format-digits-signed
+  "Zero-padded formatting of signed numbers"
+  [num-digits]
+  (format "%%+%d.0f" num-digits))
+
+
+(defn format-double-signed
+  [num-digits precision]
+  (format "%%+%d.%df" num-digits precision))
+
+
+(def format-string
+  "%s")
 
 
 (defn- readout-triangle-points
@@ -2158,13 +2158,32 @@
      :tick-interval (long (scale gui 32))}))
 
 
+(defn- scale-tick-y
+  ^double [layout ^double value ^long tick ^long rounding]
+  (let [{:keys [^double cy ^long tick-interval]} layout]
+    (+ cy (/ (* tick-interval (- value tick)) rounding))))
+
+
+(defn- draw-scale-readout
+  [canvas layout format-string value fill-color text-color]
+  (let [{:keys [font ^double x0 ^double cy
+                ^long digit-height ^long digit-height2 ^long digit-width
+                ^long margin-left ^long num-digits]}
+        layout
+        x (+ x0 margin-left)
+        y (- cy digit-height2)]
+    (with-rect rect x y (* digit-width num-digits) digit-height
+      (fill-rect canvas rect 0.0 fill-color)
+      (draw-formatted canvas font x y digit-width digit-height value format-string text-color))))
+
+
 (defn draw-speed
   "Draw speed scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double speed]
   (let [layout (scale-layout gui canvas-rect 5)
         {:keys [font ^double x0 ^double cy
                 ^long digit-height ^long digit-height2 ^long digit-width
-                ^long margin-left ^long num-digits ^long tick-interval]}
+                ^long margin-left ^long num-digits]}
         layout
         rounding        10
         delta           5
@@ -2180,13 +2199,10 @@
       (draw-scale-background gui canvas canvas-rect bright grey)
       (with-clip canvas canvas-rect
         (doseq [^long tick (range (max 0 (- nearest-tick (* rounding delta))) (+ nearest-tick (* rounding (inc delta))) rounding)]
-               (let [y (+ cy (/ (* tick-interval (- speed tick)) rounding))]
-                 (draw-digits canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height tick grey)
+               (let [y (scale-tick-y layout speed tick rounding)]
+                 (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height tick (format-digits num-digits) grey)
                  (draw-tick-mark canvas layout y grey))))
-      (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
-        (fill-rect canvas rect 0.0 bg)
-        (draw-digits canvas font (+ x0 margin-left) (- cy digit-height2) (dec num-digits) digit-width digit-height
-                     (quot speed-round 10) green))
+      (draw-scale-readout canvas layout (format-digits (dec num-digits)) (quot speed-round 10) bg green)
       (with-rect rect (+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height) digit-width (* 2 digit-height)
         (with-clip canvas rect
           (fill-rect canvas rect 0.0 bg)
@@ -2194,7 +2210,7 @@
                  (draw-text canvas (+ x0 margin-left (* digit-width (dec num-digits)))
                             (+ cy (- (* digit-height (+ speed-frac delta)) digit-height2))
                             digit-width digit-height
-                            (str (digit (- speed-floor delta) 0) delta)
+                            (str (mod (- speed-floor delta) 10) delta)
                             font green))))
       (draw-readout-pointer canvas layout bg grey
                             [(+ x0 margin-left (* digit-width (dec num-digits))) digit-height]))))
@@ -2204,14 +2220,14 @@
   "Draw vertical speed scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double vertical-speed]
   (let [layout (scale-layout gui canvas-rect 6)
-        {:keys [font ^double x0 ^double y0 ^double w ^double h ^double cy
+        {:keys [font ^double x0 ^double y0 ^double w ^double h
                 ^long digit-height ^long digit-height2 ^long digit-width
-                ^long margin-left ^long num-digits ^long tick-interval]}
+                ^long margin-left ^long num-digits]}
         layout
         rounding        10
         delta           5
-        nearest-tick    (* rounding (long (quot vertical-speed rounding)))
-        yzero           (+ cy (/ (* tick-interval vertical-speed) rounding))]
+        nearest-tick    (* rounding (quot vertical-speed rounding))
+        yzero           (scale-tick-y layout vertical-speed 0 rounding)]
     (with-colors
       [bg       0   0   0
        green    0 255   0
@@ -2224,24 +2240,64 @@
         (with-rect rect x0 (max y0 yzero) w (- (+ y0 h) (max y0 yzero))
           (fill-rect canvas rect 0.0 grey)))
       (with-clip canvas canvas-rect
-        (doseq [^long tick (range (- nearest-tick (* rounding delta)) (+ nearest-tick (* rounding (inc delta))) rounding)]
-               (let [y (+ cy (/ (* tick-interval (- vertical-speed tick)) rounding))]
+        (doseq [^double tick (range (- nearest-tick (* rounding delta)) (+ nearest-tick (* rounding (inc delta))) rounding)]
+               (let [y (scale-tick-y layout vertical-speed tick rounding)]
                  (if (zero? tick)
                    (do
-                     (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
-                                         tick bright)
+                     (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height
+                                     tick (format-digits-signed num-digits) bright)
                      (with-rect rect x0 (- y digit-height2) w digit-height2
                        (with-clip canvas rect
-                         (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
-                                             tick grey))))
-                   (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
-                                       tick (if (>= tick 0) grey bright)))
+                         (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height
+                                         tick (format-digits-signed num-digits) grey))))
+                   (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height
+                                   tick (format-digits-signed num-digits) (if (>= tick 0) grey bright)))
                  (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
-        (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
-          (fill-rect canvas rect 0.0 bg)
-          (draw-digits-signed canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
-                              vertical-speed green))
+        (draw-scale-readout canvas layout (format-digits-signed num-digits) vertical-speed bg green)
         (draw-readout-pointer canvas layout bg (if (>= vertical-speed 0.0) grey bright) nil)))))
+
+
+(defn draw-angle-of-attack
+  "Draw angle-of-attack speed scale"
+  [gui ^NkCommandBuffer canvas canvas-rect ^double angle-of-attack]
+  (let [layout (scale-layout gui canvas-rect 5)
+        {:keys [font ^double x0 ^double y0 ^double w ^double h
+                ^long digit-height ^long digit-height2 ^long digit-width
+                ^long margin-left ^long num-digits]}
+        layout
+        rounding        1
+        delta           5
+        precision       1
+        nearest-tick    (* rounding (quot angle-of-attack rounding))
+        yzero           (scale-tick-y layout angle-of-attack 0 rounding)]
+    (with-colors
+      [bg       0   0   0
+       green    0 255   0
+       grey    64  64  64
+       bright 202 213 197]
+      (when (> yzero y0)
+        (with-rect rect x0 y0 w (min h (- yzero y0))
+          (fill-rect canvas rect 0.0 bright)))
+      (when (< yzero (+ y0 h))
+        (with-rect rect x0 (max y0 yzero) w (- (+ y0 h) (max y0 yzero))
+          (fill-rect canvas rect 0.0 grey)))
+      (with-clip canvas canvas-rect
+        (doseq [^double tick (range (- nearest-tick (* rounding delta)) (+ nearest-tick (* rounding (inc delta))) rounding)]
+               (let [y (scale-tick-y layout angle-of-attack tick rounding)]
+                 (if (zero? tick)
+                   (do
+                     (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2)
+                                     digit-width digit-height tick (format-double-signed num-digits precision) bright)
+                     (with-rect rect x0 (- y digit-height2) w digit-height2
+                       (with-clip canvas rect
+                         (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2)
+                                         digit-width digit-height tick (format-double-signed num-digits precision) grey))))
+                   (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2)
+                                   digit-width digit-height tick (format-double-signed num-digits precision)
+                                   (if (>= tick 0) grey bright)))
+                 (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
+        (draw-scale-readout canvas layout (format-double-signed num-digits precision) angle-of-attack bg green)
+        (draw-readout-pointer canvas layout bg (if (>= angle-of-attack 0.0) grey bright) nil)))))
 
 
 (defn decimals
@@ -2268,7 +2324,7 @@
                 ^long digit-height ^long digit-height2 ^long digit-width
                 ^long num-digits]}
         layout]
-    (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+    (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height
                 (subs (float-str tick) 1) color)
     (draw-tick-mark canvas layout y color)))
 
@@ -2277,9 +2333,8 @@
   "Draw height scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double height]
   (let [layout (scale-layout gui canvas-rect 6)
-        {:keys [font ^double x0 ^double y0 ^double h ^double cy
-                ^long digit-height ^long digit-height2 ^long digit-width
-                ^long margin-left ^long num-digits ^long tick-interval]}
+        {:keys [font ^double y0 ^double h ^long digit-height2
+                ^long num-digits ^long tick-interval]}
         layout
         rounding        (height-rounding height)
         nearest-tick    (* rounding (long (quot height rounding)))]
@@ -2290,23 +2345,20 @@
        bright 202 213 197]
       (draw-scale-background gui canvas canvas-rect bright grey)
       (with-clip canvas canvas-rect
-        (loop [tick nearest-tick y (+ cy (/ (* tick-interval (- height nearest-tick)) rounding))]
+        (loop [tick nearest-tick y (scale-tick-y layout height nearest-tick rounding)]
               (when (>= (+ y digit-height2) y0)
                 (draw-height-tick canvas font layout y tick grey)
                 (recur (+ tick (height-rounding tick)) (- y tick-interval))))
-        (loop [tick nearest-tick y (+ cy (/ (* tick-interval (- height nearest-tick)) rounding))]
+        (loop [tick nearest-tick y (scale-tick-y layout height nearest-tick rounding)]
               (when (< (- y digit-height2) (+ y0 h))
                 (draw-height-tick canvas font layout y tick grey)
                 (recur (- tick (height-rounding (dec tick))) (+ y tick-interval))))
-        (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
-          (fill-rect canvas rect 0.0 bg)
-          (draw-chars canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
-                      (subs (float-str height) 1) green))
+        (draw-scale-readout canvas layout format-string (subs (float-str height) 1) bg green)
         (draw-readout-pointer canvas layout bg grey nil)))))
 
 
-(defn horizon-mfd
-  "Display horizon and other information"
+(defn speed-height-mfd
+  "Display speed, vertical speed, and height"
   [gui settings]
   (widget gui canvas canvas-rect
           (let [font         (::bitmap-font gui)
@@ -2342,8 +2394,44 @@
                 (draw-height gui canvas rect (::height settings)))))))
 
 
+(defn aerodynamic-mfd
+  "Display angle-of-attack"
+  [gui settings]
+  (widget gui canvas canvas-rect
+          (let [font         (::bitmap-font gui)
+                x0           (.x canvas-rect)
+                y0           (.y canvas-rect)
+                w            (.w canvas-rect)
+                h            (.h canvas-rect)
+                w3           (quot w 3)
+                digit-width  (long (scale gui 9))
+                margin       (long (scale gui 2))
+                margin-left  (long (scale gui 6))
+                margin-right (long (scale gui 12))
+                aoa-width    (+ margin-left margin-right (* 5 digit-width))]
+            (with-colors
+              [bg       0   0   0
+               title  129 226 207
+               border  82 185 142]
+              (fill-rect canvas canvas-rect 0.0 bg)
+              (stroke-rect canvas canvas-rect 0.0 (scale gui 2.0) border)
+              (draw-text-center canvas (+ x0 w3) (+ y0 margin) w3 (scale gui text-height) "AoA deg" font title)
+              (with-rect rect (+ x0 w3 (quot (- w3 aoa-width) 2)) (+ y0 margin (scale gui text-height))
+                aoa-width (- h (* 2 margin) (scale gui text-height))
+                (draw-angle-of-attack gui canvas rect (::angle-of-attack settings)))))))
+
+
+(defn angle-of-attack
+  [physics-state]
+  (let [body-speed (aerodynamics/linear-speed-in-body-system
+                     (physics/get-orientation (:sfsim.physics/domain physics-state)
+                                              physics-state)
+                     (:sfsim.physics/display-speed physics-state))]
+    (* (min 1.0 (max 0.0 (- (:sfsim.aerodynamics/speed body-speed) 1.0))) (to-degrees (:sfsim.aerodynamics/alpha body-speed)))))
+
+
 (defn information-display
-  [gui w h state frametime time-lapse]
+  [gui _w h state frametime time-lapse]
   (let [controls (-> state :input :sfsim.input/controls)
         font     (::bitmap-font gui)
         text     (format "%s%s%s, fps = %5.1f, time x = %2d"
@@ -2362,12 +2450,16 @@
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (controls-mfd gui controls))
-      (nuklear-window gui "Horizon" (scale gui 512) (- ^long h (scale gui 256))
+      (nuklear-window gui "Speed" (scale gui 512) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
-        (horizon-mfd gui {::speed (physics/get-speed (:physics state))
-                          ::vertical-speed (physics/get-vertical-speed (:physics state))
+        (speed-height-mfd gui {::speed (physics/get-display-speed (:physics state))
+                          ::vertical-speed (physics/get-display-vertical-speed (:physics state))
                           ::height (physics/get-height (:physics state) config/planet-config)}))
+      (nuklear-window gui "AoA" (scale gui 768) (- ^long h (scale gui 256))
+                      (scale gui 256) (scale gui 256) :widget
+                      (layout-row-dynamic gui (scale gui 256) 1)
+        (aerodynamic-mfd gui {::angle-of-attack (angle-of-attack (:physics state))}))
       (nuklear-window gui "Navball" (scale gui 1024) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)

@@ -108,6 +108,7 @@
    ::position (vec3 0 0 0)
    ::speed (vec3 0 0 0)
    ::domain ::surface
+   ::display-speed (vec3 0 0 0)
    ::throttle 0.0
    ::air-brake 0.0
    ::gear 1.0
@@ -474,18 +475,18 @@
     (set-domain state (if (>= height ^double space-boundary) ::orbit ::surface))))
 
 
-(defn get-speed
+(defn get-display-speed
   "Get absolute speed in current domain"
   [state]
-  (mag (get-linear-speed (::domain state) state)))
+  (mag (::display-speed state)))
 
 
-(defn get-vertical-speed
+(defn get-display-vertical-speed
   "Get vertical speed in current domain"
   [state]
   (let [domain   (::domain state)
         position (get-position domain state)
-        speed    (get-linear-speed domain state)]
+        speed    (::display-speed state)]
     (dot speed (normalize position))))
 
 
@@ -508,9 +509,11 @@
     (jolt/set-gravity (vec3 0 0 0))
     (jolt/add-impulse body (mult dv1 mass))
     (jolt/update-system dt 1)
-    (jolt/add-impulse body (mult dv2 mass))
-    (-> state
-        (update ::offset-seconds + dt))))
+    (let [display-speed (jolt/get-linear-velocity body)]
+      (jolt/add-impulse body (mult dv2 mass))
+      (-> state
+          (update ::offset-seconds + dt)
+          (assoc ::display-speed display-speed)))))
 
 
 (defmethod update-state ::orbit
@@ -535,7 +538,8 @@
         (-> state
             (update ::offset-seconds + dt)
             (assoc ::position position)
-            (assoc ::speed speed))))))
+            (assoc ::speed speed)
+            (assoc ::display-speed speed))))))
 
 
 (defmulti add-force

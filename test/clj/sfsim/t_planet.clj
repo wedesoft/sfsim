@@ -16,7 +16,6 @@
     [sfsim.atmosphere :as atmosphere]
     [sfsim.clouds :as clouds]
     [sfsim.conftest :refer (is-image roughly-vector)]
-    [sfsim.cubemap :as cubemap]
     [sfsim.image :refer :all]
     [sfsim.interpolate :refer :all]
     [sfsim.model :refer (make-geometry-buffers destroy-geometry-buffers render-geometry render-lighting)]

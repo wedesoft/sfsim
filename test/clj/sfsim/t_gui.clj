@@ -7,8 +7,7 @@
 (ns sfsim.t-gui
   (:require
     [clojure.java.io :as io]
-    [clojure.math :refer (PI to-radians cos sin floor ceil)]
-    [clojure.java.shell :as shell]
+    [clojure.math :refer (PI to-radians)]
     [fastmath.matrix :refer (eye)]
     [fastmath.vector :refer (vec3 vec4)]
     [malli.dev.pretty :as pretty]
@@ -17,7 +16,6 @@
     [sfsim.conftest :refer (is-image roughly-vector)]
     [sfsim.gui :refer :all]
     [sfsim.image :refer :all]
-    [sfsim.matrix :refer (quaternion->matrix)]
     [sfsim.quaternion :as q]
     [sfsim.render :refer :all]
     [sfsim.texture :refer :all]
@@ -496,17 +494,6 @@
              => (is-image (format "test/clj/sfsim/fixtures/gui/controls-%d.png" s) 0.10)))
 
 
-(facts "Get digits of number"
-       (digit 0 0) => 0
-       (digit 7 0) => 7
-       (digit 9 0) => 9
-       (digit 10 0) => 0
-       (digit 17 0) => 7
-       (digit 7 1) => 0
-       (digit 27 1) => 2
-       (digit 127 1) => 2)
-
-
 (tabular "Display speed scale"
          (fact
            (widget-test gui canvas rect (+ 8 6 12 (* 5 9)) 168 (draw-speed gui canvas rect ?speed))
@@ -568,10 +555,24 @@
          9999.0  "height-9999.png")
 
 
-(def horizon-settings {:sfsim.gui/speed 25.0 :sfsim.gui/vertical-speed -20.0 :sfsim.gui/height 1234.0})
+(tabular "Display angle-of-attack scale"
+         (fact
+           (widget-test gui canvas rect (+ 6 (* 5 9) 12 8) 168 (draw-angle-of-attack gui canvas rect ?angle-of-attack))
+           => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
+         ?angle-of-attack ?result
+           0.0           "angle-of-attack-0-0.png"
+           0.7           "angle-of-attack-0-7.png"
+          -0.7           "angle-of-attack-neg-0-7.png"
+           5.0           "angle-of-attack-5.png"
+          20.0           "angle-of-attack-20.png"
+          -5.0           "angle-of-attack-neg-5.png"
+         -20.0           "angle-of-attack-neg-20.png")
 
 
-(fact "Render horizon MFD"
+(def speed-height-settings {:sfsim.gui/speed 25.0 :sfsim.gui/vertical-speed -20.0 :sfsim.gui/height 1234.0})
+
+
+(fact "Render speed and height MFD"
       (doseq [s [1 2]]
              (gui-offscreen-render
                (quot 264 s) (quot 264 s)
@@ -579,10 +580,30 @@
                  (nuklear-dark-style gui)
                  (nuklear-window gui "horizon test window" 0 0 (quot 264 s) (quot 264 s) :widget
                                  (layout-row-dynamic gui (/ 256.0 s) 1)
-                                 (horizon-mfd gui horizon-settings))
+                                 (speed-height-mfd gui speed-height-settings))
                  (render-nuklear-gui gui (quot 264 s) (quot 264 s))
                  (destroy-nuklear-gui-with-font gui)))
-             => (is-image (format "test/clj/sfsim/fixtures/gui/horizon-%d.png" s) 0.10)))
+             => (is-image (format "test/clj/sfsim/fixtures/gui/speed-height-%d.png" s) 0.10)))
+
+
+(def aerodynamic-settings {:sfsim.gui/angle-of-attack 20.0})
+
+
+(fact "Render angle of attack MFD"
+      (doseq [s [1 2]]
+             (gui-offscreen-render
+               (quot 264 s) (quot 264 s)
+               (let [gui (make-nuklear-gui-with-font (/ 1.0 s))]
+                 (nuklear-dark-style gui)
+                 (nuklear-window gui "horizon test window" 0 0 (quot 264 s) (quot 264 s) :widget
+                                 (layout-row-dynamic gui (/ 256.0 s) 1)
+                                 (aerodynamic-mfd gui aerodynamic-settings))
+                 (render-nuklear-gui gui (quot 264 s) (quot 264 s))
+                 (destroy-nuklear-gui-with-font gui)))
+             => (is-image (format "test/clj/sfsim/fixtures/gui/aerodynamic-%d.png" s) 0.10)))
+
+
+
 
 
 (facts "Display flash message"

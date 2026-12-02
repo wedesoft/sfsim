@@ -12,11 +12,10 @@
     [midje.sweet :refer :all]
     [sfsim.conftest :refer (is-image)]
     [fastmath.vector :refer (vec3)]
-    [fastmath.matrix :refer (inverse mulm eye rotation-matrix-3d-x)]
+    [fastmath.matrix :refer (inverse rotation-matrix-3d-x)]
     [sfsim.matrix :as matrix]
     [sfsim.shaders :as shaders]
     [sfsim.render :refer (with-invisible-window clear render-to-image) :as render]
-    [sfsim.lighting :as lighting]
     [sfsim.model :as model])
   (:import
     (org.lwjgl.glfw

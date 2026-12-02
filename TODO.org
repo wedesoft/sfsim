@@ -4,13 +4,12 @@
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
 ** TODO speed indicator
-*** TODO vertical acceleration scale
-*** TODO Angle of Attack (color negative part of scale)
-*** TODO horizon
+*** DONE Angle of Attack (color negative part of scale)
+*** TODO Method to get display speed in orbit or surface system for better AoA values
 *** TODO acceleration (dial?)
 *** TODO dynamic pressure
+*** TODO horizon
 *** TODO heading
-*** TODO displayed vertical speed is negative
 ** TODO manual surface mode / orbit mode / docking mode switch
 ** TODO article about rendering planet
 *** TODO use octaves of worley (?) noise

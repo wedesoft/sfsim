@@ -8,7 +8,7 @@
   (:require
     [clojure.math :refer (sqrt exp pow E PI sin cos to-radians)]
     [comb.template :as template]
-    [fastmath.matrix :refer (eye inverse rotation-matrix-3d-x)]
+    [fastmath.matrix :refer (inverse rotation-matrix-3d-x)]
     [fastmath.vector :refer (vec3 vec4 mult emult add dot)]
     [malli.dev.pretty :as pretty]
     [malli.instrument :as mi]
