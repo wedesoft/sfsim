@@ -2078,12 +2078,6 @@
   "%s")
 
 
-(defn draw-digits
-  "Draw number using evenly spaced digits"
-  [canvas font x y num-digits digit-width digit-height value color]
-  (draw-chars canvas font x y num-digits digit-width digit-height (format (format-digits num-digits) value) color))
-
-
 (defn draw-digits-signed
   "Draw signed number using evenly spaced digits"
   [canvas font x y num-digits digit-width digit-height value color]
@@ -2226,7 +2220,7 @@
       (with-clip canvas canvas-rect
         (doseq [^long tick (range (max 0 (- nearest-tick (* rounding delta))) (+ nearest-tick (* rounding (inc delta))) rounding)]
                (let [y (scale-tick-y layout speed tick rounding)]
-                 (draw-digits canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height tick grey)
+                 (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height tick (format-digits num-digits) grey)
                  (draw-tick-mark canvas layout y grey))))
       (draw-scale-readout canvas layout (format-digits (dec num-digits)) (quot speed-round 10) bg green (dec num-digits))
       (with-rect rect (+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height) digit-width (* 2 digit-height)
