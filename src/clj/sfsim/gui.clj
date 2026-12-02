@@ -2158,6 +2158,19 @@
      :tick-interval (long (scale gui 32))}))
 
 
+(defn- draw-scale-readout
+  [canvas layout draw-value value fill-color text-color value-digits]
+  (let [{:keys [font ^double x0 ^double cy
+                ^long digit-height ^long digit-height2 ^long digit-width
+                ^long margin-left ^long num-digits]}
+        layout
+        x (+ x0 margin-left)
+        y (- cy digit-height2)]
+    (with-rect rect x y (* digit-width num-digits) digit-height
+      (fill-rect canvas rect 0.0 fill-color)
+      (draw-value canvas font x y value-digits digit-width digit-height value text-color))))
+
+
 (defn draw-speed
   "Draw speed scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double speed]
@@ -2181,12 +2194,9 @@
       (with-clip canvas canvas-rect
         (doseq [^long tick (range (max 0 (- nearest-tick (* rounding delta))) (+ nearest-tick (* rounding (inc delta))) rounding)]
                (let [y (+ cy (/ (* tick-interval (- speed tick)) rounding))]
-                 (draw-digits canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height tick grey)
-                 (draw-tick-mark canvas layout y grey))))
-      (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
-        (fill-rect canvas rect 0.0 bg)
-        (draw-digits canvas font (+ x0 margin-left) (- cy digit-height2) (dec num-digits) digit-width digit-height
-                     (quot speed-round 10) green))
+                  (draw-digits canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height tick grey)
+                  (draw-tick-mark canvas layout y grey))))
+      (draw-scale-readout canvas layout draw-digits (quot speed-round 10) bg green (dec num-digits))
       (with-rect rect (+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height) digit-width (* 2 digit-height)
         (with-clip canvas rect
           (fill-rect canvas rect 0.0 bg)
@@ -2234,13 +2244,10 @@
                        (with-clip canvas rect
                          (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
                                              tick grey))))
-                   (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
-                                       tick (if (>= tick 0) grey bright)))
-                 (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
-        (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
-          (fill-rect canvas rect 0.0 bg)
-          (draw-digits-signed canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
-                              vertical-speed green))
+                    (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                                        tick (if (>= tick 0) grey bright)))
+                  (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
+        (draw-scale-readout canvas layout draw-digits-signed vertical-speed bg green num-digits)
         (draw-readout-pointer canvas layout bg (if (>= vertical-speed 0.0) grey bright) nil)))))
 
 
@@ -2277,9 +2284,8 @@
   "Draw height scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double height]
   (let [layout (scale-layout gui canvas-rect 6)
-        {:keys [font ^double x0 ^double y0 ^double h ^double cy
-                ^long digit-height ^long digit-height2 ^long digit-width
-                ^long margin-left ^long num-digits ^long tick-interval]}
+        {:keys [font ^double y0 ^double h ^double cy ^long digit-height2
+                ^long num-digits ^long tick-interval]}
         layout
         rounding        (height-rounding height)
         nearest-tick    (* rounding (long (quot height rounding)))]
@@ -2298,10 +2304,7 @@
               (when (< (- y digit-height2) (+ y0 h))
                 (draw-height-tick canvas font layout y tick grey)
                 (recur (- tick (height-rounding (dec tick))) (+ y tick-interval))))
-        (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
-          (fill-rect canvas rect 0.0 bg)
-          (draw-chars canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
-                      (subs (float-str height) 1) green))
+        (draw-scale-readout canvas layout draw-chars (subs (float-str height) 1) bg green num-digits)
         (draw-readout-pointer canvas layout bg grey nil)))))
 
 
