@@ -2078,12 +2078,6 @@
   "%s")
 
 
-(defn draw-double-signed
-  "Draw signed number using evenly spaced digits"
-  [canvas font x y num-digits precision digit-width digit-height value color]
-  (draw-chars canvas font x y num-digits digit-width digit-height (format (format-double-signed num-digits precision) value) color))
-
-
 (defn- readout-triangle-points
   [^double x ^double cy ^double size]
   [[x (- cy size)]
@@ -2300,16 +2294,17 @@
                (let [y (scale-tick-y layout angle-of-attack tick rounding)]
                  (if (zero? tick)
                    (do
-                     (draw-double-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits precision
-                                         digit-width digit-height tick bright)
+                     (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits
+                                     digit-width digit-height tick (format-double-signed num-digits precision) bright)
                      (with-rect rect x0 (- y digit-height2) w digit-height2
                        (with-clip canvas rect
-                         (draw-double-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits precision
-                                             digit-width digit-height tick grey))))
-                   (draw-double-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits precision
-                                       digit-width digit-height tick (if (>= tick 0) grey bright)))
+                         (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits
+                                         digit-width digit-height tick (format-double-signed num-digits precision) grey))))
+                   (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits
+                                   digit-width digit-height tick (format-double-signed num-digits precision)
+                                   (if (>= tick 0) grey bright)))
                  (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
-        (draw-scale-readout canvas layout (format-digits-signed num-digits) angle-of-attack bg green num-digits)
+        (draw-scale-readout canvas layout (format-double-signed num-digits precision) angle-of-attack bg green num-digits)
         (draw-readout-pointer canvas layout bg (if (>= angle-of-attack 0.0) grey bright) nil)))))
 
 
