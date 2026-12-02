@@ -1,6 +1,6 @@
 (ns sfsim.t-launch
   (:require
-    [clojure.math :refer (PI atan2 hypot to-radians cos sin sqrt exp)]
+    [clojure.math :refer (PI atan2 hypot to-radians cos sin exp)]
     [libpython-clj2.python :refer (py.) :as py]
     [midje.sweet :refer :all]
     [malli.dev.pretty :as pretty]

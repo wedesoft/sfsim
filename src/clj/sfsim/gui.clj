@@ -2343,7 +2343,7 @@
 
 
 (defn information-display
-  [gui w h state frametime time-lapse]
+  [gui _w h state frametime time-lapse]
   (let [controls (-> state :input :sfsim.input/controls)
         font     (::bitmap-font gui)
         text     (format "%s%s%s, fps = %5.1f, time x = %2d"

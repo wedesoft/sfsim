@@ -6,7 +6,7 @@
 
 (ns sfsim.t-matrix
   (:require
-    [clojure.math :refer (sqrt PI to-radians)]
+    [clojure.math :refer (sqrt PI)]
     [fastmath.matrix :as fm]
     [fastmath.vector :as fv]
     [malli.dev.pretty :as pretty]

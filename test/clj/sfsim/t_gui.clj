@@ -7,8 +7,7 @@
 (ns sfsim.t-gui
   (:require
     [clojure.java.io :as io]
-    [clojure.math :refer (PI to-radians cos sin floor ceil)]
-    [clojure.java.shell :as shell]
+    [clojure.math :refer (PI to-radians)]
     [fastmath.matrix :refer (eye)]
     [fastmath.vector :refer (vec3 vec4)]
     [malli.dev.pretty :as pretty]
@@ -17,7 +16,6 @@
     [sfsim.conftest :refer (is-image roughly-vector)]
     [sfsim.gui :refer :all]
     [sfsim.image :refer :all]
-    [sfsim.matrix :refer (quaternion->matrix)]
     [sfsim.quaternion :as q]
     [sfsim.render :refer :all]
     [sfsim.texture :refer :all]

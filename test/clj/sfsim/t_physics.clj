@@ -8,18 +8,15 @@
   (:require
     [clojure.math :refer (PI exp sqrt to-radians to-degrees atan2 cos sin)]
     [clojure.set :refer (intersection)]
-    [clojure.edn :as edn]
-    [clojure.pprint :refer (pprint)]
     [malli.dev.pretty :as pretty]
     [malli.instrument :as mi]
     [midje.sweet :refer :all]
-    [fastmath.matrix :refer (mulv rotation-matrix-3d-z eye)]
+    [fastmath.matrix :refer (mulv rotation-matrix-3d-z)]
     [fastmath.vector :refer (vec3 sub)]
     [sfsim.conftest :refer (roughly-vector roughly-quaternion)]
     [sfsim.quaternion :as q]
     [sfsim.jolt :as jolt]
     [sfsim.astro :as astro]
-    [sfsim.units :as units]
     [sfsim.physics :refer :all]))
 
 

@@ -9,7 +9,7 @@
     [clojure.math :refer (PI sqrt)]
     [comb.template :as template]
     [fastmath.matrix :refer (eye)]
-    [fastmath.vector :refer (vec2 vec3 div ediv dot mag cross)]
+    [fastmath.vector :refer (vec3 div ediv cross)]
     [malli.dev.pretty :as pretty]
     [malli.instrument :as mi]
     [midje.sweet :refer :all]

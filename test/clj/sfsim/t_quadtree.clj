@@ -6,7 +6,7 @@
 
 (ns sfsim.t-quadtree
   (:require
-    [clojure.math :refer (tan to-radians atan)]
+    [clojure.math :refer (to-radians atan)]
     [fastmath.vector :refer (vec3 add mag)]
     [malli.dev.pretty :as pretty]
     [malli.instrument :as mi]

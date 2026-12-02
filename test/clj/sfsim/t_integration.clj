@@ -17,7 +17,7 @@
     [sfsim.aerodynamics :as aerodynamics]
     [sfsim.config :as config]
     [sfsim.conftest :refer (roughly-vector roughly-matrix is-image)]
-    [sfsim.matrix :refer (transformation-matrix rotation-matrix quaternion->matrix matrix->quaternion vec4->vec3) :as matrix]
+    [sfsim.matrix :refer (matrix->quaternion) :as matrix]
     [sfsim.model :as model]
     [sfsim.graphics :as graphics]
     [sfsim.planet :as planet]
