@@ -2244,14 +2244,28 @@
     10))
 
 
+(defn- draw-height-tick
+  [canvas font layout y0 tick0 color]
+  (let [y (double y0)
+        tick (long tick0)
+        {:keys [^double x0 ^double w ^long margin-left ^long margin-right
+                ^long digit-height ^long digit-height2 ^long digit-width
+                ^long num-digits ^double thickness]}
+        layout]
+    (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                (subs (float-str tick) 1) color)
+    (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness color)))
+
+
 (defn draw-height
   "Draw height scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double height]
-  (let [{:keys [font ^double x0 ^double y0 ^double w ^double h ^double cy
+  (let [layout (scale-layout gui canvas-rect 6)
+        {:keys [font ^double x0 ^double y0 ^double w ^double h ^double cy
                 ^long digit-height ^long digit-height2 ^long digit-width
                 ^long margin-left ^long margin-right ^double thickness ^long num-digits
                 ^long triangle-size ^long tick-interval]}
-        (scale-layout gui canvas-rect 6)
+        layout
         rounding        (height-rounding height)
         nearest-tick    (* rounding (long (quot height rounding)))]
     (with-colors
@@ -2261,19 +2275,15 @@
        bright 202 213 197]
       (fill-rect canvas canvas-rect 0.0 bright)
       (stroke-rect canvas canvas-rect 0.0 (scale gui 1.0) grey)
-      (with-clip canvas canvas-rect
-        (loop [tick nearest-tick y (+ cy (/ (* tick-interval (- height nearest-tick)) rounding))]
-              (when (>= (+ y digit-height2) y0)
-                (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
-                            (subs (float-str tick) 1) grey)
-                (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness grey)
-                (recur (+ tick (height-rounding tick)) (- y tick-interval))))
-        (loop [tick nearest-tick y (+ cy (/ (* tick-interval (- height nearest-tick)) rounding))]
-              (when (< (- y digit-height2) (+ y0 h))
-                (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
-                            (subs (float-str tick) 1) grey)
-                (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness grey)
-                (recur (- tick (height-rounding (dec tick))) (+ y tick-interval))))
+       (with-clip canvas canvas-rect
+         (loop [tick nearest-tick y (+ cy (/ (* tick-interval (- height nearest-tick)) rounding))]
+               (when (>= (+ y digit-height2) y0)
+                 (draw-height-tick canvas font layout y tick grey)
+                 (recur (+ tick (height-rounding tick)) (- y tick-interval))))
+         (loop [tick nearest-tick y (+ cy (/ (* tick-interval (- height nearest-tick)) rounding))]
+               (when (< (- y digit-height2) (+ y0 h))
+                 (draw-height-tick canvas font layout y tick grey)
+                 (recur (- tick (height-rounding (dec tick))) (+ y tick-interval))))
         (with-rect rect (+ x0 margin-left) (- cy digit-height2) (* digit-width num-digits) digit-height
           (fill-rect canvas rect 0.0 bg)
           (draw-chars canvas font (+ x0 margin-left) (- cy digit-height2) num-digits digit-width digit-height
