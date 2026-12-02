@@ -2164,8 +2164,7 @@
   (let [layout (scale-layout gui canvas-rect 5)
         {:keys [font ^double x0 ^double cy
                 ^long digit-height ^long digit-height2 ^long digit-width
-                ^long margin-left ^double thickness ^long num-digits
-                ^long triangle-size ^long tick-interval]}
+                ^long margin-left ^long num-digits ^long tick-interval]}
         layout
         rounding        10
         delta           5
@@ -2207,8 +2206,7 @@
   (let [layout (scale-layout gui canvas-rect 6)
         {:keys [font ^double x0 ^double y0 ^double w ^double h ^double cy
                 ^long digit-height ^long digit-height2 ^long digit-width
-                ^long margin-left ^double thickness ^long num-digits
-                ^long triangle-size ^long tick-interval]}
+                ^long margin-left ^long num-digits ^long tick-interval]}
         layout
         rounding        10
         delta           5
@@ -2281,8 +2279,7 @@
   (let [layout (scale-layout gui canvas-rect 6)
         {:keys [font ^double x0 ^double y0 ^double h ^double cy
                 ^long digit-height ^long digit-height2 ^long digit-width
-                ^long margin-left ^double thickness ^long num-digits
-                ^long triangle-size ^long tick-interval]}
+                ^long margin-left ^long num-digits ^long tick-interval]}
         layout
         rounding        (height-rounding height)
         nearest-tick    (* rounding (long (quot height rounding)))]
