@@ -566,6 +566,20 @@
          9999.0  "height-9999.png")
 
 
+(tabular "Display angle-of-attack scale"
+         (fact
+           (widget-test gui canvas rect (+ 6 (* 6 9) 12 8) 168 (draw-angle-of-attack gui canvas rect ?angle-of-attack))
+           => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
+         ?angle-of-attack ?result
+           0.0           "angle-of-attack-0-0.png"
+           0.7           "angle-of-attack-0-7.png"
+          -0.7           "angle-of-attack-neg-0-7.png"
+           5.0           "angle-of-attack-5.png"
+          20.0           "angle-of-attack-20.png"
+          -5.0           "angle-of-attack-neg-5.png"
+         -20.0           "angle-of-attack-neg-20.png")
+
+
 (def horizon-settings {:sfsim.gui/speed 25.0 :sfsim.gui/vertical-speed -20.0 :sfsim.gui/height 1234.0})
 
 

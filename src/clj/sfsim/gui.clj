@@ -2032,7 +2032,7 @@
     (recur (quot x 10) (dec i))))
 
 
-(defn draw-spaced
+(defn- draw-spaced
   "Shared code for drawing numbers or signed numbers"
   [canvas font x y num-digits digit-width digit-height text-at color]
   (loop [i 0 x x]
@@ -2040,14 +2040,6 @@
           (let [txt (text-at i)]
             (draw-text canvas x y digit-width digit-height txt font color)
             (recur (inc i) (+ ^long x (if (= txt ".") (quot ^long digit-width 2) ^long digit-width)))))))
-
-
-(defn draw-digits
-  "Draw number using evenly spaced digits"
-  [canvas font x y num-digits digit-width digit-height value color]
-  (draw-spaced canvas font x y num-digits digit-width digit-height
-               (fn [^long i] (str (digit value (- ^long num-digits 1 i))))
-               color))
 
 
 (defn draw-chars
@@ -2058,16 +2050,46 @@
                color))
 
 
+
+(defn draw-formatted
+  "Draw formatted number"
+  [canvas font x y num-digits digit-width digit-height value formatting color]
+  (draw-chars canvas font x y num-digits digit-width digit-height (format formatting value) color))
+
+
+(defn format-digits
+  "Zero-padded formatting of positive numbers"
+  [num-digits]
+  (format "%%0%dd" num-digits))
+
+
+(defn format-digits-signed
+  "Zero-padded formatting of signed numbers"
+  [num-digits]
+  (format "%%+%d.0f" num-digits))
+
+
+(defn format-double-signed
+  [num-digits precision]
+  (format "%%+%d.%df" num-digits precision))
+
+
+(defn draw-digits
+  "Draw number using evenly spaced digits"
+  [canvas font x y num-digits digit-width digit-height value color]
+  (draw-chars canvas font x y num-digits digit-width digit-height (format (format-digits num-digits) value) color))
+
+
 (defn draw-digits-signed
   "Draw signed number using evenly spaced digits"
   [canvas font x y num-digits digit-width digit-height value color]
-  (let [rounded-value (long (round value))]
-    (draw-spaced canvas font x y num-digits digit-width digit-height
-                 (fn [^long i]
-                     (if (zero? i)
-                       (cond (neg? ^double value) "-" (zero? ^double value) " " :else "+")
-                       (str (digit (abs rounded-value) (- ^long num-digits 1 i)))))
-                  color)))
+  (draw-chars canvas font x y num-digits digit-width digit-height (format (format-digits-signed num-digits) value) color))
+
+
+(defn draw-double-signed
+  "Draw signed number using evenly spaced digits"
+  [canvas font x y num-digits precision digit-width digit-height value color]
+  (draw-chars canvas font x y num-digits digit-width digit-height (format (format-double-signed num-digits precision) value) color))
 
 
 (defn- readout-triangle-points
@@ -2154,8 +2176,8 @@
      :margin-right  margin-right
      :thickness     (scale gui 1.0)
      :num-digits    num-digits
-      :triangle-size (long (scale gui 4))
-      :tick-interval (long (scale gui 32))}))
+     :triangle-size (long (scale gui 4))
+     :tick-interval (long (scale gui 32))}))
 
 
 (defn- scale-tick-y
@@ -2226,7 +2248,7 @@
         layout
         rounding        10
         delta           5
-        nearest-tick    (* rounding (long (quot vertical-speed rounding)))
+        nearest-tick    (* rounding (quot vertical-speed rounding))
         yzero           (scale-tick-y layout vertical-speed 0 rounding)]
     (with-colors
       [bg       0   0   0
@@ -2240,7 +2262,7 @@
         (with-rect rect x0 (max y0 yzero) w (- (+ y0 h) (max y0 yzero))
           (fill-rect canvas rect 0.0 grey)))
       (with-clip canvas canvas-rect
-        (doseq [^long tick (range (- nearest-tick (* rounding delta)) (+ nearest-tick (* rounding (inc delta))) rounding)]
+        (doseq [^double tick (range (- nearest-tick (* rounding delta)) (+ nearest-tick (* rounding (inc delta))) rounding)]
                (let [y (scale-tick-y layout vertical-speed tick rounding)]
                  (if (zero? tick)
                    (do
@@ -2255,6 +2277,48 @@
                  (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
         (draw-scale-readout canvas layout draw-digits-signed vertical-speed bg green num-digits)
         (draw-readout-pointer canvas layout bg (if (>= vertical-speed 0.0) grey bright) nil)))))
+
+
+(defn draw-angle-of-attack
+  "Draw angle-of-attack speed scale"
+  [gui ^NkCommandBuffer canvas canvas-rect ^double angle-of-attack]
+  (let [layout (scale-layout gui canvas-rect 6)
+        {:keys [font ^double x0 ^double y0 ^double w ^double h
+                ^long digit-height ^long digit-height2 ^long digit-width
+                ^long margin-left ^long num-digits]}
+        layout
+        rounding        1
+        delta           5
+        precision       1
+        nearest-tick    (* rounding (quot angle-of-attack rounding))
+        yzero           (scale-tick-y layout angle-of-attack 0 rounding)]
+    (with-colors
+      [bg       0   0   0
+       green    0 255   0
+       grey    64  64  64
+       bright 202 213 197]
+      (when (> yzero y0)
+        (with-rect rect x0 y0 w (min h (- yzero y0))
+          (fill-rect canvas rect 0.0 bright)))
+      (when (< yzero (+ y0 h))
+        (with-rect rect x0 (max y0 yzero) w (- (+ y0 h) (max y0 yzero))
+          (fill-rect canvas rect 0.0 grey)))
+      (with-clip canvas canvas-rect
+        (doseq [^double tick (range (- nearest-tick (* rounding delta)) (+ nearest-tick (* rounding (inc delta))) rounding)]
+               (let [y (scale-tick-y layout angle-of-attack tick rounding)]
+                 (if (zero? tick)
+                   (do
+                     (draw-double-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits precision
+                                         digit-width digit-height tick bright)
+                     (with-rect rect x0 (- y digit-height2) w digit-height2
+                       (with-clip canvas rect
+                         (draw-double-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits precision
+                                             digit-width digit-height tick grey))))
+                   (draw-double-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits precision
+                                       digit-width digit-height tick (if (>= tick 0) grey bright)))
+                 (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
+        (draw-scale-readout canvas layout draw-digits-signed angle-of-attack bg green num-digits)
+        (draw-readout-pointer canvas layout bg (if (>= angle-of-attack 0.0) grey bright) nil)))))
 
 
 (defn decimals
