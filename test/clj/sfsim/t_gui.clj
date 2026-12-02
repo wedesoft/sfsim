@@ -494,17 +494,6 @@
              => (is-image (format "test/clj/sfsim/fixtures/gui/controls-%d.png" s) 0.10)))
 
 
-(facts "Get digits of number"
-       (digit 0 0) => 0
-       (digit 7 0) => 7
-       (digit 9 0) => 9
-       (digit 10 0) => 0
-       (digit 17 0) => 7
-       (digit 7 1) => 0
-       (digit 27 1) => 2
-       (digit 127 1) => 2)
-
-
 (tabular "Display speed scale"
          (fact
            (widget-test gui canvas rect (+ 8 6 12 (* 5 9)) 168 (draw-speed gui canvas rect ?speed))

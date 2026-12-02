@@ -2024,14 +2024,6 @@
                   (draw-navball gui canvas rect)))))))
 
 
-(defn digit
-  "Get a decimal digit from a number"
-  ^long [^long x ^long i]
-  (if (zero? i)
-    (mod x 10)
-    (recur (quot x 10) (dec i))))
-
-
 (defn- draw-spaced
   "Shared code for drawing numbers or signed numbers"
   [canvas font x y num-digits digit-width digit-height text-at color]
@@ -2044,17 +2036,17 @@
 
 (defn draw-chars
   "Draw text using evenly spaced characters"
-  [canvas font x y num-digits digit-width digit-height value color]
-  (draw-spaced canvas font x y num-digits digit-width digit-height
-               (fn [^long i] (subs value i (inc i)))
+  [canvas font x y digit-width digit-height text color]
+  (draw-spaced canvas font x y (count text) digit-width digit-height
+               (fn [^long i] (subs text i (inc i)))
                color))
 
 
 
 (defn draw-formatted
   "Draw formatted number"
-  [canvas font x y num-digits digit-width digit-height value formatting color]
-  (draw-chars canvas font x y num-digits digit-width digit-height (format formatting value) color))
+  [canvas font x y digit-width digit-height value formatting color]
+  (draw-chars canvas font x y digit-width digit-height (format formatting value) color))
 
 
 (defn format-digits
@@ -2173,7 +2165,7 @@
 
 
 (defn- draw-scale-readout
-  [canvas layout format-string value fill-color text-color value-digits]
+  [canvas layout format-string value fill-color text-color]
   (let [{:keys [font ^double x0 ^double cy
                 ^long digit-height ^long digit-height2 ^long digit-width
                 ^long margin-left ^long num-digits]}
@@ -2182,7 +2174,7 @@
         y (- cy digit-height2)]
     (with-rect rect x y (* digit-width num-digits) digit-height
       (fill-rect canvas rect 0.0 fill-color)
-      (draw-formatted canvas font x y value-digits digit-width digit-height value format-string text-color))))
+      (draw-formatted canvas font x y digit-width digit-height value format-string text-color))))
 
 
 (defn draw-speed
@@ -2208,9 +2200,9 @@
       (with-clip canvas canvas-rect
         (doseq [^long tick (range (max 0 (- nearest-tick (* rounding delta))) (+ nearest-tick (* rounding (inc delta))) rounding)]
                (let [y (scale-tick-y layout speed tick rounding)]
-                 (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height tick (format-digits num-digits) grey)
+                 (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height tick (format-digits num-digits) grey)
                  (draw-tick-mark canvas layout y grey))))
-      (draw-scale-readout canvas layout (format-digits (dec num-digits)) (quot speed-round 10) bg green (dec num-digits))
+      (draw-scale-readout canvas layout (format-digits (dec num-digits)) (quot speed-round 10) bg green)
       (with-rect rect (+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height) digit-width (* 2 digit-height)
         (with-clip canvas rect
           (fill-rect canvas rect 0.0 bg)
@@ -2218,7 +2210,7 @@
                  (draw-text canvas (+ x0 margin-left (* digit-width (dec num-digits)))
                             (+ cy (- (* digit-height (+ speed-frac delta)) digit-height2))
                             digit-width digit-height
-                            (str (digit (- speed-floor delta) 0) delta)
+                            (str (mod (- speed-floor delta) 10) delta)
                             font green))))
       (draw-readout-pointer canvas layout bg grey
                             [(+ x0 margin-left (* digit-width (dec num-digits))) digit-height]))))
@@ -2252,16 +2244,16 @@
                (let [y (scale-tick-y layout vertical-speed tick rounding)]
                  (if (zero? tick)
                    (do
-                     (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                     (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height
                                      tick (format-digits-signed num-digits) bright)
                      (with-rect rect x0 (- y digit-height2) w digit-height2
                        (with-clip canvas rect
-                         (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                         (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height
                                          tick (format-digits-signed num-digits) grey))))
-                   (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                   (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height
                                    tick (format-digits-signed num-digits) (if (>= tick 0) grey bright)))
                  (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
-        (draw-scale-readout canvas layout (format-digits-signed num-digits) vertical-speed bg green num-digits)
+        (draw-scale-readout canvas layout (format-digits-signed num-digits) vertical-speed bg green)
         (draw-readout-pointer canvas layout bg (if (>= vertical-speed 0.0) grey bright) nil)))))
 
 
@@ -2294,17 +2286,17 @@
                (let [y (scale-tick-y layout angle-of-attack tick rounding)]
                  (if (zero? tick)
                    (do
-                     (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits
+                     (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2)
                                      digit-width digit-height tick (format-double-signed num-digits precision) bright)
                      (with-rect rect x0 (- y digit-height2) w digit-height2
                        (with-clip canvas rect
-                         (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits
+                         (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2)
                                          digit-width digit-height tick (format-double-signed num-digits precision) grey))))
-                   (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits
+                   (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2)
                                    digit-width digit-height tick (format-double-signed num-digits precision)
                                    (if (>= tick 0) grey bright)))
                  (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
-        (draw-scale-readout canvas layout (format-double-signed num-digits precision) angle-of-attack bg green num-digits)
+        (draw-scale-readout canvas layout (format-double-signed num-digits precision) angle-of-attack bg green)
         (draw-readout-pointer canvas layout bg (if (>= angle-of-attack 0.0) grey bright) nil)))))
 
 
@@ -2332,7 +2324,7 @@
                 ^long digit-height ^long digit-height2 ^long digit-width
                 ^long num-digits]}
         layout]
-    (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+    (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height
                 (subs (float-str tick) 1) color)
     (draw-tick-mark canvas layout y color)))
 
@@ -2361,7 +2353,7 @@
               (when (< (- y digit-height2) (+ y0 h))
                 (draw-height-tick canvas font layout y tick grey)
                 (recur (- tick (height-rounding (dec tick))) (+ y tick-interval))))
-        (draw-scale-readout canvas layout format-string (subs (float-str height) 1) bg green num-digits)
+        (draw-scale-readout canvas layout format-string (subs (float-str height) 1) bg green)
         (draw-readout-pointer canvas layout bg grey nil)))))
 
 
