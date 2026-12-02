@@ -4,7 +4,6 @@
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
 ** TODO speed indicator
-*** TODO displayed vertical speed is negative (use display speed code)
 *** TODO Angle of Attack (color negative part of scale)
 *** TODO acceleration (dial?)
 *** TODO dynamic pressure

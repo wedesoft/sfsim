@@ -2365,8 +2365,8 @@
       (nuklear-window gui "Horizon" (scale gui 512) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
-        (horizon-mfd gui {::speed (physics/get-speed (:physics state))
-                          ::vertical-speed (physics/get-vertical-speed (:physics state))
+        (horizon-mfd gui {::speed (physics/get-display-speed (:physics state))
+                          ::vertical-speed (physics/get-display-vertical-speed (:physics state))
                           ::height (physics/get-height (:physics state) config/planet-config)}))
       (nuklear-window gui "Navball" (scale gui 1024) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
