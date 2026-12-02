@@ -2078,12 +2078,6 @@
   "%s")
 
 
-(defn draw-digits-signed
-  "Draw signed number using evenly spaced digits"
-  [canvas font x y num-digits digit-width digit-height value color]
-  (draw-chars canvas font x y num-digits digit-width digit-height (format (format-digits-signed num-digits) value) color))
-
-
 (defn draw-double-signed
   "Draw signed number using evenly spaced digits"
   [canvas font x y num-digits precision digit-width digit-height value color]
@@ -2264,14 +2258,14 @@
                (let [y (scale-tick-y layout vertical-speed tick rounding)]
                  (if (zero? tick)
                    (do
-                     (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
-                                         tick bright)
+                     (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                                     tick (format-digits-signed num-digits) bright)
                      (with-rect rect x0 (- y digit-height2) w digit-height2
                        (with-clip canvas rect
-                         (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
-                                             tick grey))))
-                   (draw-digits-signed canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
-                                       tick (if (>= tick 0) grey bright)))
+                         (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                                         tick (format-digits-signed num-digits) grey))))
+                   (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) num-digits digit-width digit-height
+                                   tick (format-digits-signed num-digits) (if (>= tick 0) grey bright)))
                  (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
         (draw-scale-readout canvas layout (format-digits-signed num-digits) vertical-speed bg green num-digits)
         (draw-readout-pointer canvas layout bg (if (>= vertical-speed 0.0) grey bright) nil)))))
