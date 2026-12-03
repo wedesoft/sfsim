@@ -84,7 +84,7 @@ jobs:
       - name: Install Clojure
         uses: DeLaGuardo/setup-clojure@13.7.0
         with:
-          cli: 1.12.7.1681
+          cli: 1.12.8.1686
       - name: Run tests
         run: xvfb-run clj -M:test
       - name: Create Java archive
@@ -185,7 +185,7 @@ jobs:
       - name: Install Clojure
         uses: DeLaGuardo/setup-clojure@13.7.0
         with:
-          cli: 1.12.7.1681
+          cli: 1.12.8.1686
     # Windows tests not working and fail with:
     #
     # java.lang.IllegalStateException: There is no OpenGL context current in the current thread.
