@@ -435,7 +435,7 @@
     (sqrt (/ (* 2 q) density0))))
 
 
-(def C-l-q 4.2624)
+(def C-l-q (* 0.1 4.2624))
 
 
 (defn lift
