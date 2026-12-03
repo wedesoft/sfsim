@@ -2424,7 +2424,8 @@
                      (physics/get-orientation (:sfsim.physics/domain physics-state)
                                               physics-state)
                      (:sfsim.physics/display-speed physics-state))]
-    (* (min 1.0 (max 0.0 (- (:sfsim.aerodynamics/speed body-speed) 1.0))) (to-degrees (:sfsim.aerodynamics/alpha body-speed)))))
+    (* (min 1.0 (max 0.0 (- ^double (:sfsim.aerodynamics/speed body-speed) 1.0)))
+       (to-degrees (:sfsim.aerodynamics/alpha body-speed)))))
 
 
 (defn information-display

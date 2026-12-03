@@ -508,7 +508,7 @@
                      (if (= (::domain state) ::surface)
                        (::display-speed state)
                        (orbit-velocity->surface-velocity state (::display-speed state))))]
-    (if (>= (:sfsim.aerodynamics/speed body-speed) 1.0)
+    (if (>= ^double (:sfsim.aerodynamics/speed body-speed) 1.0)
       (to-degrees (:sfsim.aerodynamics/alpha body-speed))
       0.0)))
 
