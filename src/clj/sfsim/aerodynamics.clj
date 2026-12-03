@@ -330,7 +330,7 @@
 
 (defn coefficient-of-pitch-moment
   (^double [^double speed-mach ^double alpha]
-   (coefficient-of-pitch-moment speed-mach alpha 0.0))
+           (coefficient-of-pitch-moment speed-mach alpha 0.0))
   (^double [^double speed-mach ^double alpha ^double beta]
            (let [x-shockwave-percent        (* (cos alpha) ^double (x-shockwave-percent speed-mach))
                  x-neutral-percent-modified (+ x-shockwave-percent ^double (x-neutral-percent speed-mach))]
