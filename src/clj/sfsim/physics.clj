@@ -7,7 +7,7 @@
 (ns sfsim.physics
   "Physics related functions except for Jolt bindings"
   (:require
-    [clojure.math :refer (PI cos sin tan atan2 hypot to-radians sqrt acos log1p sinh pow floor)]
+    [clojure.math :refer (PI cos sin tan atan2 hypot to-radians sqrt acos log1p sinh pow floor to-degrees)]
     [clojure.set :refer (union)]
     [fastmath.matrix :refer (mulv mulm inverse mat3x3)]
     [fastmath.vector :refer (vec3 mag normalize mult add sub cross dot div)]
@@ -387,6 +387,16 @@
     (mulv earth-to-icrs (add linear-velocity earth-local-speed))))
 
 
+(defn orbit-velocity->surface-velocity
+  [state velocity]
+  (let [jd-ut                  (get-julian-date-ut state)
+        icrs-to-earth          (inverse (astro/earth-to-icrs jd-ut))
+        linear-velocity        (mulv icrs-to-earth velocity)
+        earth-angular-velocity (vec3 0 0 astro/earth-rotation-speed)
+        earth-local-speed      (cross earth-angular-velocity (get-position ::surface state))]
+    (sub linear-velocity earth-local-speed)))
+
+
 (defmethod get-linear-speed [::orbit ::surface]
   [_domain state]
   (let [jd-ut                  (get-julian-date-ut state)
@@ -488,6 +498,19 @@
         position (get-position domain state)
         speed    (::display-speed state)]
     (dot speed (normalize position))))
+
+
+(defn get-display-angle-of-attack
+  "Get angle of attack if near surface and moving relative to Earth"
+  [state]
+  (let [body-speed (aerodynamics/linear-speed-in-body-system
+                     (get-orientation ::surface state)
+                     (if (= (::domain state) ::surface)
+                       (::display-speed state)
+                       (orbit-velocity->surface-velocity state (::display-speed state))))]
+    (if (>= (:sfsim.aerodynamics/speed body-speed) 1.0)
+      (to-degrees (:sfsim.aerodynamics/alpha body-speed))
+      0.0)))
 
 
 (defmulti update-state

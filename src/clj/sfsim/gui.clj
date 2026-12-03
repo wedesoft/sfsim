@@ -2459,7 +2459,7 @@
       (nuklear-window gui "AoA" (scale gui 768) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
-        (aerodynamic-mfd gui {::angle-of-attack (angle-of-attack (:physics state))}))
+        (aerodynamic-mfd gui {::angle-of-attack (physics/get-display-angle-of-attack (:physics state))}))
       (nuklear-window gui "Navball" (scale gui 1024) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
@@ -2470,8 +2470,7 @@
                   (nuklear-window gui "Pause" (scale gui 10) (scale gui (+ 20 ^long text-height)) tw2 (scale gui text-row-height) :widget
                                   (layout-row-dynamic gui (scale gui text-row-height) 1)
                                   (widget gui canvas canvas-rect
-                                          (let [
-                                                x0   (.x ^NkRect canvas-rect)
+                                          (let [x0   (.x ^NkRect canvas-rect)
                                                 y0   (.y ^NkRect canvas-rect)
                                                 w    (.w ^NkRect canvas-rect)
                                                 h    (.h ^NkRect canvas-rect)]
