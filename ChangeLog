@@ -1,3 +1,10 @@
+sfsim (0.48-1)
+
+	* Put angle-of-attack display value under test
+	* Reduce C-l-q (Lift caused by pitch-rate)
+
+-- Jan Wedekind <jan@wedesoft.de>  Thu,  3 Dec 2026 22:28:01 +0000
+
 sfsim (0.47-1)
 
 	* Add angle of attack display
