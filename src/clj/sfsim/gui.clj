@@ -2320,9 +2320,7 @@
   [canvas font layout y0 tick0 color]
   (let [y (double y0)
         tick (long tick0)
-        {:keys [^double x0 ^long margin-left
-                ^long digit-height ^long digit-height2 ^long digit-width
-                ^long num-digits]}
+        {:keys [^double x0 ^long margin-left ^long digit-height ^long digit-height2 ^long digit-width]}
         layout]
     (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height
                 (subs (float-str tick) 1) color)
@@ -2333,8 +2331,7 @@
   "Draw height scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double height]
   (let [layout (scale-layout gui canvas-rect 6)
-        {:keys [font ^double y0 ^double h ^long digit-height2
-                ^long num-digits ^long tick-interval]}
+        {:keys [font ^double y0 ^double h ^long digit-height2 ^long tick-interval]}
         layout
         rounding        (height-rounding height)
         nearest-tick    (* rounding (long (quot height rounding)))]
