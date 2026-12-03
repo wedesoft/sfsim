@@ -330,7 +330,7 @@
 
 (defn coefficient-of-pitch-moment
   (^double [^double speed-mach ^double alpha]
-   (coefficient-of-pitch-moment speed-mach alpha 0.0))
+           (coefficient-of-pitch-moment speed-mach alpha 0.0))
   (^double [^double speed-mach ^double alpha ^double beta]
            (let [x-shockwave-percent        (* (cos alpha) ^double (x-shockwave-percent speed-mach))
                  x-neutral-percent-modified (+ x-shockwave-percent ^double (x-neutral-percent speed-mach))]
@@ -435,7 +435,7 @@
     (sqrt (/ (* 2 q) density0))))
 
 
-(def C-l-q 4.2624)
+(def C-l-q (* 0.1 4.2624))
 
 
 (defn lift
