@@ -1,3 +1,9 @@
+sfsim (0.49-1)
+
+	* Add dynamic pressure display
+
+-- Jan Wedekind <jan@wedesoft.de>  Fri,  4 Dec 2026 21:58:00 +0000
+
 sfsim (0.48-1)
 
 	* Put angle-of-attack display value under test
