@@ -13,6 +13,9 @@ Use an advanced single-stage-to-orbit space craft to take off, orbit the planet,
 sfsim features a true to scale Earth planet using NOAA elevation data and procedurally generated volumetric clouds.
 *sfsim* is free and open source software.
 
+Before downloading please check the hardware requirements on the Steam page.
+Please go to the [support]({{ '/support/' | relative_url }}) page if you need support for the playtest.
+
 Wishlist it on Steam to get notified when it gets released:
 
 <div class="iframe-container">
