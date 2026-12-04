@@ -266,7 +266,7 @@
        (swap! state set-domain :sfsim.physics/surface))
 
 
-(facts "Get angle of attack if near surface"
+(facts "Get angle of attack to display"
        (swap! state set-pose :sfsim.physics/surface (vec3 6378000 0 0)
               (q/* (q/rotation (to-radians -90.0) (vec3 1 0 0)) (q/rotation (to-radians 90.0) (vec3 0 -1 0))))
        (swap! state set-speed :sfsim.physics/surface (vec3 0 100 0) (vec3 0 0 0))
@@ -282,6 +282,18 @@
        (swap! state set-speed :sfsim.physics/surface (vec3 -0.1 0 0) (vec3 0 0 0))
        (swap! state update-state 0.0 (gravitation (vec3 0 0 0) 5.9722e+24))
        (get-display-angle-of-attack @state) => 0.0)
+
+
+(facts "Get dynamic pressure to display"
+       (let [radius 6378000.0
+             planet #:sfsim.planet{:radius radius :max-height 8000.0}]
+         (swap! state set-pose :sfsim.physics/surface (vec3 6383500 0 0) (q/->Quaternion 1 0 0 0))
+         (swap! state set-speed :sfsim.physics/surface (vec3 0 0 0) (vec3 0 0 0))
+         (swap! state update-state 0.0 (gravitation (vec3 0 0 0) 5.9722e+24))
+         (get-display-dynamic-pressure @state planet) => 0.0
+         (swap! state set-speed :sfsim.physics/surface (vec3 100 0 0) (vec3 0 0 0))
+         (swap! state update-state 0.0 (gravitation (vec3 0 0 0) 5.9722e+24))
+         (get-display-dynamic-pressure @state planet) => (roughly 3485.539 1e-3)))
 
 
 (facts "Set longitude, latitude, and height of space craft"

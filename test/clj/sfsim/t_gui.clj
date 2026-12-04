@@ -569,6 +569,16 @@
          -20.0           "angle-of-attack-neg-20.png")
 
 
+(tabular "Display dynamic pressure scale"
+         (fact
+           (widget-test gui canvas rect (+ 6 (* 5 9) 12 8) 168 (draw-dynamic-pressure gui canvas rect ?dynamic-pressure))
+           => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
+         ?dynamic-pressure ?result
+            0.0           "dynamic-pressure-0.png"
+          150.0           "dynamic-pressure-150.png"
+         3000.0           "dynamic-pressure-3000.png")
+
+
 (def speed-height-settings {:sfsim.gui/speed 25.0 :sfsim.gui/vertical-speed -20.0 :sfsim.gui/height 1234.0})
 
 
@@ -586,7 +596,7 @@
              => (is-image (format "test/clj/sfsim/fixtures/gui/speed-height-%d.png" s) 0.10)))
 
 
-(def aerodynamic-settings {:sfsim.gui/angle-of-attack 20.0})
+(def aerodynamic-settings {:sfsim.gui/angle-of-attack 20.0 :sfsim.gui/dynamic-pressure 2500.0})
 
 
 (fact "Render angle of attack MFD"

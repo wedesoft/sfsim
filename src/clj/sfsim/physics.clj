@@ -19,6 +19,7 @@
     [sfsim.planet :as planet]
     [sfsim.jolt :as jolt]
     [sfsim.astro :as astro]
+    [sfsim.atmosphere :as atmosphere]
     [sfsim.aerodynamics :as aerodynamics])
   (:import [fastmath.vector Vec3]))
 
@@ -500,17 +501,40 @@
     (dot speed (normalize position))))
 
 
+(defmulti get-display-surface-speed
+  "Get surface speed"
+  (fn [state] (::domain state)))
+
+
+(defmethod get-display-surface-speed ::surface
+  [state]
+  (::display-speed state))
+
+
+(defmethod get-display-surface-speed ::orbit
+  [state]
+  (orbit-velocity->surface-velocity state (::display-speed state)))
+
+
 (defn get-display-angle-of-attack
-  "Get angle of attack if near surface and moving relative to Earth"
+  "Get angle of attack if moving relative to Earth"
   [state]
   (let [body-speed (aerodynamics/linear-speed-in-body-system
                      (get-orientation ::surface state)
-                     (if (= (::domain state) ::surface)
-                       (::display-speed state)
-                       (orbit-velocity->surface-velocity state (::display-speed state))))]
-    (if (>= (:sfsim.aerodynamics/speed body-speed) 1.0)
+                     (get-display-surface-speed state))]
+    (if (>= ^double (:sfsim.aerodynamics/speed body-speed) 1.0)
       (to-degrees (:sfsim.aerodynamics/alpha body-speed))
       0.0)))
+
+
+
+(defn get-display-dynamic-pressure
+  "Get dynamic pressure"
+  [state planet]
+  (let [height  (get-height state planet)
+        density (atmosphere/density-at-height height)
+        speed   (mag (get-display-surface-speed state))]
+    (aerodynamics/dynamic-pressure density speed)))
 
 
 (defmulti update-state

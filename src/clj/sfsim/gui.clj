@@ -343,7 +343,7 @@
   ([ttf-filename bitmap-width bitmap-height font-height]
    (make-bitmap-font ttf-filename bitmap-width bitmap-height font-height 4 4))
   ([ttf-filename bitmap-width bitmap-height font-height h-oversample v-oversample]
-   (let [num-chars    145
+   (let [num-chars    147
          fontinfo     (STBTTFontinfo/create)
          ttf          (slurp-byte-buffer ttf-filename)
          orig-descent (int-array 1)
@@ -2320,9 +2320,7 @@
   [canvas font layout y0 tick0 color]
   (let [y (double y0)
         tick (long tick0)
-        {:keys [^double x0 ^long margin-left
-                ^long digit-height ^long digit-height2 ^long digit-width
-                ^long num-digits]}
+        {:keys [^double x0 ^long margin-left ^long digit-height ^long digit-height2 ^long digit-width]}
         layout]
     (draw-chars canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height
                 (subs (float-str tick) 1) color)
@@ -2333,8 +2331,7 @@
   "Draw height scale"
   [gui ^NkCommandBuffer canvas canvas-rect ^double height]
   (let [layout (scale-layout gui canvas-rect 6)
-        {:keys [font ^double y0 ^double h ^long digit-height2
-                ^long num-digits ^long tick-interval]}
+        {:keys [font ^double y0 ^double h ^long digit-height2 ^long tick-interval]}
         layout
         rounding        (height-rounding height)
         nearest-tick    (* rounding (long (quot height rounding)))]
@@ -2355,6 +2352,32 @@
                 (recur (- tick (height-rounding (dec tick))) (+ y tick-interval))))
         (draw-scale-readout canvas layout format-string (subs (float-str height) 1) bg green)
         (draw-readout-pointer canvas layout bg grey nil)))))
+
+
+(defn draw-dynamic-pressure
+  "Draw dynamic-pressure scale"
+  [gui ^NkCommandBuffer canvas canvas-rect ^double dynamic-pressure]
+  (let [layout (scale-layout gui canvas-rect 5)
+        {:keys [font ^double x0 ^long digit-height ^long digit-height2
+                ^long digit-width ^long margin-left ^long num-digits]}
+        layout
+        rounding        100
+        delta           5
+        nearest-tick    (* rounding (long (quot dynamic-pressure rounding)))
+        dynamic-pressure-round     (long (round dynamic-pressure))]
+    (with-colors
+      [bg       0   0   0
+       green    0 255   0
+       grey    64  64  64
+       bright 202 213 197]
+      (draw-scale-background gui canvas canvas-rect bright grey)
+      (with-clip canvas canvas-rect
+        (doseq [^long tick (range (max 0 (- nearest-tick (* rounding delta))) (+ nearest-tick (* rounding (inc delta))) rounding)]
+               (let [y (scale-tick-y layout dynamic-pressure tick rounding)]
+                 (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height tick (format-digits num-digits) grey)
+                 (draw-tick-mark canvas layout y grey))))
+      (draw-scale-readout canvas layout (format-digits num-digits) dynamic-pressure-round bg green)
+      (draw-readout-pointer canvas layout bg grey nil))))
 
 
 (defn speed-height-mfd
@@ -2403,31 +2426,27 @@
                 y0           (.y canvas-rect)
                 w            (.w canvas-rect)
                 h            (.h canvas-rect)
-                w3           (quot w 3)
+                w2           (quot w 2)
                 digit-width  (long (scale gui 9))
                 margin       (long (scale gui 2))
                 margin-left  (long (scale gui 6))
                 margin-right (long (scale gui 12))
-                aoa-width    (+ margin-left margin-right (* 5 digit-width))]
+                aoa-width    (+ margin-left margin-right (* 5 digit-width))
+                dyn-width    (+ margin-left margin-right (* 5 digit-width))]
             (with-colors
               [bg       0   0   0
                title  129 226 207
                border  82 185 142]
               (fill-rect canvas canvas-rect 0.0 bg)
               (stroke-rect canvas canvas-rect 0.0 (scale gui 2.0) border)
-              (draw-text-center canvas (+ x0 w3) (+ y0 margin) w3 (scale gui text-height) "AoA deg" font title)
-              (with-rect rect (+ x0 w3 (quot (- w3 aoa-width) 2)) (+ y0 margin (scale gui text-height))
+              (draw-text-center canvas x0 (+ y0 margin) w2 (scale gui text-height) "q N/m²" font title)
+              (with-rect rect (+ x0 (quot (- w2 dyn-width) 2)) (+ y0 margin (scale gui text-height))
+                dyn-width (- h (* 2 margin) (scale gui text-height))
+                (draw-dynamic-pressure gui canvas rect (::dynamic-pressure settings)))
+              (draw-text-center canvas (+ x0 w2) (+ y0 margin) w2 (scale gui text-height) "AoA deg" font title)
+              (with-rect rect (+ x0 w2 (quot (- w2 aoa-width) 2)) (+ y0 margin (scale gui text-height))
                 aoa-width (- h (* 2 margin) (scale gui text-height))
                 (draw-angle-of-attack gui canvas rect (::angle-of-attack settings)))))))
-
-
-(defn angle-of-attack
-  [physics-state]
-  (let [body-speed (aerodynamics/linear-speed-in-body-system
-                     (physics/get-orientation (:sfsim.physics/domain physics-state)
-                                              physics-state)
-                     (:sfsim.physics/display-speed physics-state))]
-    (* (min 1.0 (max 0.0 (- (:sfsim.aerodynamics/speed body-speed) 1.0))) (to-degrees (:sfsim.aerodynamics/alpha body-speed)))))
 
 
 (defn information-display
@@ -2453,13 +2472,14 @@
       (nuklear-window gui "Speed" (scale gui 512) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
-        (speed-height-mfd gui {::speed (physics/get-display-speed (:physics state))
-                          ::vertical-speed (physics/get-display-vertical-speed (:physics state))
-                          ::height (physics/get-height (:physics state) config/planet-config)}))
+                      (speed-height-mfd gui {::speed (physics/get-display-speed (:physics state))
+                                             ::vertical-speed (physics/get-display-vertical-speed (:physics state))
+                                             ::height (physics/get-height (:physics state) config/planet-config)}))
       (nuklear-window gui "AoA" (scale gui 768) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
-        (aerodynamic-mfd gui {::angle-of-attack (physics/get-display-angle-of-attack (:physics state))}))
+                      (aerodynamic-mfd gui {::angle-of-attack (physics/get-display-angle-of-attack (:physics state))
+                                            ::dynamic-pressure (physics/get-display-dynamic-pressure (:physics state) config/planet-config)}))
       (nuklear-window gui "Navball" (scale gui 1024) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
