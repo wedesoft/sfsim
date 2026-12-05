@@ -253,7 +253,7 @@
          (lift (linear-speed-in-body-system (q/->Quaternion 1 0 0 0) (vec3 160 0 0)) (vec3 0 0 0) 320.0 1.0)
          => (roughly (* 0.14 0.5 1.0 (* 160 160) reference-area) 1e-6)
          (lift (linear-speed-in-body-system (q/->Quaternion 1 0 0 0) (vec3 160 0 0)) (vec3 0 0.5 0) 320.0 1.0)
-         => (roughly (* (+ 0.14 (* 0.5 0.1 4.2624)) 0.5 1.0 (* 160 160) reference-area) 1e-6)))
+         => (roughly (* (+ 0.14 (/ (* 4.2624 chord 0.5) 160)) 0.5 1.0 (* 160 160) reference-area) 1e-6)))
 
 
 (defn coefficient-of-drag-mock
@@ -325,23 +325,23 @@
 
 (facts "Compute roll damping for given roll, pitch, and yaw rates"
        (let [speed (linear-speed-in-body-system (q/->Quaternion 1 0 0 0) (vec3 100 0 0))]
-         (roll-damping speed (basis 0) 1.225) => (roughly (* 0.25 1.225 100.0 reference-area wing-span c-l-p wing-span) 1e-6)
-         (roll-damping speed (basis 1) 1.225) => (roughly (* 0.25 1.225 100.0 reference-area wing-span c-l-q chord    ) 1e-6)
-         (roll-damping speed (basis 2) 1.225) => (roughly (* 0.25 1.225 100.0 reference-area wing-span c-l-r wing-span) 1e-6)))
+         (roll-damping speed (basis 0) 1.225) => (roughly (* 0.5 1.225 100.0 reference-area wing-span-2 c-l-p wing-span-2) 1e-6)
+         (roll-damping speed (basis 1) 1.225) => (roughly (* 0.5 1.225 100.0 reference-area wing-span-2 c-l-q chord      ) 1e-6)
+         (roll-damping speed (basis 2) 1.225) => (roughly (* 0.5 1.225 100.0 reference-area wing-span-2 c-l-r wing-span-2) 1e-6)))
 
 
 (facts "Compute pitch damping for given roll, pitch, and yaw rates"
        (let [speed (linear-speed-in-body-system (q/->Quaternion 1 0 0 0) (vec3 100 0 0))]
-         (pitch-damping speed (basis 0) 1.225) => (roughly (* 0.25 1.225 100.0 reference-area chord c-m-p wing-span) 1e-6)
-         (pitch-damping speed (basis 1) 1.225) => (roughly (* 0.25 1.225 100.0 reference-area chord c-m-q chord    ) 1e-6)
-         (pitch-damping speed (basis 2) 1.225) => (roughly (* 0.25 1.225 100.0 reference-area chord c-m-r wing-span) 1e-6)))
+         (pitch-damping speed (basis 0) 1.225) => (roughly (* 0.5 1.225 100.0 reference-area chord c-m-p wing-span-2) 1e-6)
+         (pitch-damping speed (basis 1) 1.225) => (roughly (* 0.5 1.225 100.0 reference-area chord c-m-q chord      ) 1e-6)
+         (pitch-damping speed (basis 2) 1.225) => (roughly (* 0.5 1.225 100.0 reference-area chord c-m-r wing-span-2) 1e-6)))
 
 
 (facts "Compute pitch damping for given roll, pitch, and yaw rates"
        (let [speed (linear-speed-in-body-system (q/->Quaternion 1 0 0 0) (vec3 100 0 0))]
-         (yaw-damping speed (basis 0) 1.225) => (roughly (* 0.25 1.225 100.0 reference-area wing-span c-n-p wing-span) 1e-6)
-         (yaw-damping speed (basis 1) 1.225) => (roughly (* 0.25 1.225 100.0 reference-area wing-span c-n-q chord    ) 1e-6)
-         (yaw-damping speed (basis 2) 1.225) => (roughly (* 0.25 1.225 100.0 reference-area wing-span c-n-r wing-span) 1e-6)))
+         (yaw-damping speed (basis 0) 1.225) => (roughly (* 0.5 1.225 100.0 reference-area wing-span-2 c-n-p wing-span-2) 1e-6)
+         (yaw-damping speed (basis 1) 1.225) => (roughly (* 0.5 1.225 100.0 reference-area wing-span-2 c-n-q chord      ) 1e-6)
+         (yaw-damping speed (basis 2) 1.225) => (roughly (* 0.5 1.225 100.0 reference-area wing-span-2 c-n-r wing-span-2) 1e-6)))
 
 
 (facts "Determine coefficient of roll moment due to aileron"
