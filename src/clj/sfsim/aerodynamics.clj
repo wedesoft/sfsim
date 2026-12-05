@@ -436,15 +436,19 @@
     (sqrt (/ (* 2 q) density0))))
 
 
-(def C-l-q (* 0.1 4.2624))
+(def C-l-q 4.2624)
+
+
+(defn lift-from-pitch-rate
+  ^double [{::keys [^double alpha ^double beta ^double speed]} ^Vec3 rotation ^double density]
+  (* 0.5 ^double C-l-q ^double (rotation 1) (cos alpha) (cos beta) density (sqr speed) ^double reference-area))
 
 
 (defn lift
   "Compute lift for given speed in wind system"
-  ^double [{::keys [^double alpha ^double beta ^double speed]} ^Vec3 rotation ^double speed-of-sound ^double density]
-  (* (+ (coefficient-of-lift (/ speed speed-of-sound) alpha beta) (* ^double C-l-q ^double (rotation 1) (cos alpha) (cos beta)))
-     (dynamic-pressure density speed) ^double reference-area))
-
+  ^double [{::keys [^double alpha ^double beta ^double speed] :as body-speed} ^Vec3 rotation ^double speed-of-sound ^double density]
+  (+ (* (coefficient-of-lift (/ speed speed-of-sound) alpha beta) (dynamic-pressure density speed) ^double reference-area)
+     (lift-from-pitch-rate body-speed rotation density)))
 
 (defn drag
   "Compute drag for given speed in wind system"
