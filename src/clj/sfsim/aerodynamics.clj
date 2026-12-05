@@ -103,7 +103,8 @@
 
 (def wing-area 682.1415)
 (def reference-area 668.7206)
-(def wing-span (* 2.0 21.1480))
+(def wing-span-2 21.1480)
+(def wing-span (* 2.0 wing-span-2))
 (def chord 22.5714)
 (def aspect-ratio (/ (sqr wing-span) ^double wing-area))
 
@@ -465,7 +466,7 @@
   "Compute roll moment for given speed in body system"
   ^double [{::keys [^double alpha ^double beta ^double speed]} ^double speed-of-sound ^double density]
   (* (coefficient-of-roll-moment (/ speed speed-of-sound) alpha beta) (dynamic-pressure density speed) ^double reference-area
-     0.5 ^double wing-span))
+     ^double wing-span-2))
 
 
 (defn pitch-moment
@@ -479,7 +480,7 @@
   "Compute yaw moment for given speed in body system"
   ^double [{::keys [^double beta ^double speed]} ^double speed-of-sound ^double density]
   (* (coefficient-of-yaw-moment (/ speed speed-of-sound) beta) (dynamic-pressure density speed) ^double reference-area
-     0.5 ^double wing-span))
+     ^double wing-span-2))
 
 
 (def c-l-p -0.4228)
@@ -496,28 +497,28 @@
 (defn roll-damping
   "Compute roll damping for given roll, pitch, and yaw rates"
   ^double [{::keys [^double speed]} [^double roll-rate ^double pitch-rate ^double yaw-rate] ^double density]
-  (* 0.25 density speed ^double reference-area ^double wing-span
-     (+ (* ^double c-l-p roll-rate ^double wing-span)
+  (* 0.5 density speed ^double reference-area ^double wing-span-2
+     (+ (* ^double c-l-p roll-rate ^double wing-span-2)
         (* ^double c-l-q pitch-rate ^double chord)
-        (* ^double c-l-r yaw-rate ^double wing-span))))
+        (* ^double c-l-r yaw-rate ^double wing-span-2))))
 
 
 (defn pitch-damping
   "Compute pitch damping for given roll, pitch, and yaw rates"
   ^double [{::keys [^double speed]} [^double roll-rate ^double pitch-rate ^double yaw-rate] ^double density]
-  (* 0.25 density speed ^double reference-area ^double chord
-     (+ (* ^double c-m-p roll-rate ^double wing-span)
+  (* 0.5 density speed ^double reference-area ^double chord
+     (+ (* ^double c-m-p roll-rate ^double wing-span-2)
         (* ^double c-m-q pitch-rate ^double chord)
-        (* ^double c-m-r yaw-rate ^double wing-span))))
+        (* ^double c-m-r yaw-rate ^double wing-span-2))))
 
 
 (defn yaw-damping
   "Compute yaw damping for given roll, pitch, and yaw rates"
   ^double [{::keys [^double speed]} [^double roll-rate ^double pitch-rate ^double yaw-rate] ^double density]
-  (* 0.25 density speed ^double reference-area ^double wing-span
-     (+ (* ^double c-n-p roll-rate ^double wing-span)
+  (* 0.5 density speed ^double reference-area ^double wing-span-2
+     (+ (* ^double c-n-p roll-rate ^double wing-span-2)
         (* ^double c-n-q pitch-rate ^double chord)
-        (* ^double c-n-r yaw-rate ^double wing-span))))
+        (* ^double c-n-r yaw-rate ^double wing-span-2))))
 
 
 (def c-l-xi-a (akima-spline
@@ -615,7 +616,7 @@
   ^double [{::keys [^double speed ^double alpha ^double beta]} ^Vec3 control ^double speed-of-sound ^double density]
   (* (coefficient-of-roll-moment-aileron (/ speed speed-of-sound) (* ^double aileron-scaling ^double (control 0)))
      (cos alpha) (cos beta)
-     (dynamic-pressure density speed) ^double reference-area 0.5 ^double wing-span))
+     (dynamic-pressure density speed) ^double reference-area ^double wing-span-2))
 
 
 (def elevator-scaling 0.25)
@@ -643,7 +644,7 @@
                                                                                   (* ^double aileron-scaling ^double ailerons))]
     (* (+ (* ^double coeff-rudder (cos (- beta (* 0.5 ^double rudder)))) (* ^double coeff-ailerons (cos beta)))
        (cos alpha)
-       (dynamic-pressure density speed) ^double reference-area 0.5 ^double wing-span)))
+       (dynamic-pressure density speed) ^double reference-area ^double wing-span-2)))
 
 
 (defn heating
