@@ -8,13 +8,16 @@
 *** DONE Angle of Attack (color negative part of scale)
 *** DONE dynamic pressure
 *** DONE lift due to pitch rate to high
-*** TODO acceleration (dial?)
+*** TODO vertical acceleration, g-meter (dial?)
 *** TODO horizon
-*** TODO heading
+**** TODO switch between orbit and surface horizon
+**** TODO heading indicator for surface horizon
 ** TODO manual surface mode / orbit mode / docking mode switch
+** TODO change to flat clouds at distance
+*** TODO option to disable volumetric clouds
 ** TODO article about rendering planet
 *** TODO use octaves of worley (?) noise
-*** TODO function to determine path of neighbour (rotations not needed)
+*** TODO function to determine path of neighbour
 *** TODO background LOD and tessellation level (<= 64) computation
 *** TODO foreground rendering
 ** TODO directional RCS thrust
