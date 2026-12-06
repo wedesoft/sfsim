@@ -19,6 +19,7 @@
     [sfsim.matrix :refer (quaternion->matrix)]
     [sfsim.astro :as astro]
     [sfsim.util :refer (slurp-byte-buffer dissoc-in ignore-nil-> invert-map sqr)]
+    [sfsim.units :as units]
     [sfsim.render :refer (make-program use-program uniform-matrix4 with-mapped-vertex-arrays with-overlay-blending
                           with-scissor set-scissor destroy-program setup-vertex-attrib-pointers make-vertex-array-stream
                           destroy-vertex-array-object with-invisible-window framebuffer-render make-vertex-array-object
@@ -2378,6 +2379,54 @@
                  (draw-tick-mark canvas layout y grey))))
       (draw-scale-readout canvas layout (format-digits num-digits) dynamic-pressure-round bg green)
       (draw-readout-pointer canvas layout bg grey nil))))
+
+
+(defn draw-acceleration
+  "Draw acceleration dial"
+  [gui ^NkCommandBuffer canvas ^NkRect canvas-rect ^double acceleration]
+  (let [font         (::bitmap-font gui)
+        x0           (.x canvas-rect)
+        y0           (.y canvas-rect)
+        w            (.w canvas-rect)
+        h            (.h canvas-rect)
+        cx           (+ x0 (quot w 2))
+        cy           (+ y0 (quot h 2))
+        digit-width  (long (scale gui 9))
+        digit-height (long (scale gui 18))
+        radius3      (quot (- w digit-height) 2)
+        radius2      (- (quot w 2) digit-height)
+        radius1      (long (* radius2 0.8))
+        radius0      (long (* radius2 0.75))
+        thickness    (scale gui 1)]
+    (with-colors
+      [bg       0   0   0
+       green    0 255   0
+       bright 202 213 197]
+      (fill-rect canvas canvas-rect 0.0 bg)
+      (let [points (map (fn [angle] [(+ cx (* (cos (to-radians angle)) radius1))
+                                     (+ cy (* (sin (to-radians angle)) radius1))])
+                        (range 45 (+ 270 5) 5))]
+        (stroke-polyline canvas points thickness bright))
+      (doseq [^long tick (range -1 5)]
+             (let [angle (to-radians (+ 90 (* tick 45)))
+                   x1    (+ cx (* radius1 (cos angle)))
+                   y1    (+ cy (* radius1 (sin angle)))
+                   x2    (+ cx (* radius2 (cos angle)))
+                   y2    (+ cy (* radius2 (sin angle)))
+                   x3    (+ cx (* radius3 (cos angle)))
+                   y3    (+ cy (* radius3 (sin angle)))]
+               (stroke-line canvas x1 y1 x2 y2 thickness bright)
+               (when (< tick 4)
+                 (draw-text-center canvas (- x3 digit-width) (- y3 (quot digit-height 2)) (* 2 digit-width) digit-height (str tick)
+                                   font bright))))
+      (let [angle (to-radians (+ 90.0 (* 45 (max -1 (min 4 (/ acceleration units/gravitation))))))
+            cos-angle      (cos angle)
+            sin-angle      (sin angle)
+            rotate-point   (fn [[dx dy]] [(+ cx (- (* radius0 cos-angle dx) (* radius0 sin-angle dy)))
+                                          (+ cy (+ (* radius0 sin-angle dx) (* radius0 cos-angle dy)))])
+            rotated-points (fn [points] (map rotate-point points))]
+        (fill-polygon canvas (rotated-points [[0.6 0.1] [1.0 0] [0.6 -0.1]]) green)
+        (fill-polygon canvas (rotated-points [[0.0 0.025] [0.6 0.025] [0.6 -0.025] [0.0 -0.025]]) green)))))
 
 
 (defn speed-height-mfd
