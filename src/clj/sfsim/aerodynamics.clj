@@ -104,7 +104,7 @@
 (def wing-area 682.1415)
 (def reference-area 668.7206)
 (def wing-span-2 21.1480)
-(def wing-span (* 2.0 wing-span-2))
+(def wing-span (* 2.0 ^double wing-span-2))
 (def chord 22.5714)
 (def aspect-ratio (/ (sqr wing-span) ^double wing-area))
 
@@ -442,7 +442,7 @@
 (defn lift-from-pitch-rate
   "Change of lift due to pitch rate"
   ^double [{::keys [^double alpha ^double beta ^double speed]} ^Vec3 rotation ^double density]
-    (* (* ^double C-l-q ^double chord ^double (rotation 1)) 0.5 density speed reference-area
+    (* (* ^double C-l-q ^double chord ^double (rotation 1)) 0.5 density speed ^double reference-area
        (cos alpha) (cos beta)))
 
 
