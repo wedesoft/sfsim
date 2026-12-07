@@ -15,6 +15,7 @@
 ** TODO world map
 ** TODO manual surface mode / orbit mode / docking mode switch
 ** TODO change to flat clouds at distance
+*** TODO high-res clouds with temporal averaging
 *** TODO option to disable volumetric clouds
 ** TODO article about rendering planet
 *** TODO use octaves of worley (?) noise
