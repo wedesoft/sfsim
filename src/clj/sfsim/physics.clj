@@ -537,6 +537,12 @@
     (aerodynamics/dynamic-pressure density speed)))
 
 
+(defn get-display-acceleration
+  "Get acceleration of spacecraft"
+  [state]
+  (::display-acceleration state))
+
+
 (defmulti update-state
   "Perform simulation step"
   (fn [state _dt _acceleration] (::domain state)))
@@ -546,7 +552,9 @@
   [state dt gravitation]
   (let [body         (::body state)
         mass         (jolt/get-mass body)
-        initial      {::position (jolt/get-translation body) ::speed (jolt/get-linear-velocity body)}
+        position     (jolt/get-translation body)
+        speed        (jolt/get-linear-velocity body)
+        initial      {::position position ::speed speed}
         omega        (vec3 0 0 astro/earth-rotation-speed)
         acceleration (fn [position speed] (reduce add [(gravitation position speed)
                                                        (centrifugal-acceleration omega position)
@@ -560,6 +568,9 @@
       (jolt/add-impulse body (mult dv2 mass))
       (-> state
           (update ::offset-seconds + dt)
+          (cond-> (pos? dt)
+                  (assoc ::display-acceleration (sub (div (sub (jolt/get-linear-velocity body) speed) dt)
+                                                     (acceleration (mult (add position (jolt/get-translation body)) 0.5) speed))))
           (assoc ::display-speed display-speed)))))
 
 
@@ -586,6 +597,9 @@
             (update ::offset-seconds + dt)
             (assoc ::position position)
             (assoc ::speed speed)
+            (cond-> (pos? dt)
+                    (assoc ::display-acceleration (sub (div delta-speed dt)
+                                                       (gravitation (sub position (mult delta-position 0.5)) speed))))
             (assoc ::display-speed speed))))))
 
 
