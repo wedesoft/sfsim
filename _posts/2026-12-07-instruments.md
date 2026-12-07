@@ -1,26 +1,22 @@
 ---
 layout: post
-title: Adaptive tessellation
-date: 2026-11-13 01:00:37 +0000
-categories: graphics
+title: Flight instruments
+date: 2026-12-07 22:00:00 +0000
+categories: interface
 ---
 
-I have released version 0.39-1 of [sfsim][1].
+Version 0.51-1 of [sfsim][1] is out!
 
-![flight control display](/sfsim/pics/instruments.jpg)
+![Flight control display](/sfsim/pics/instruments.jpg)
 
-The last few updates have added some flight instruments to *sfsim*.
-We now have the following instruments:
-* Orbit display showing orbital parameters and a visualisation of the orbit
-* Flight control display showing aerodynamic control surfaces
-* Scales display showing speed, vertical speed, and height
-* Another scales display showing dynamic pressure, acceleration, and angle-of-attack
-* Artificial horizon showing horizon and orbital plane
+The latest updates have added a range of flight instruments to *sfsim*, giving you more information about your flight, from atmospheric manoeuvres to orbital navigation:
 
-Let me know any feedback and comments in the [sfsim playtest discussion forum][2].
+* **Orbit display:** View orbital parameters and a visualisation of your orbit.
+* **Flight control display:** Monitor your aerodynamic control surfaces.
+* **Flight scales:** Track speed, vertical speed, and height.
+* **Aerodynamic scales:** Monitor dynamic pressure, acceleration, and angle of attack.
+* **Artificial horizon:** See your orientation relative to the horizon and orbital plane.
 
-Don't forget to [wishlist sfsim][3] and enjoy!
+I'd love to hear what you think. Share your feedback and suggestions in the [sfsim playtest discussion forum][2].
 
-[1]: https://wedesoft.github.io/sfsim/
-[2]: https://steamcommunity.com/app/3847320/discussions/
-[3]: https://store.steampowered.com/app/3687560/sfsim/
+Don't forget to [wishlist sfsim on Steam][3], and enjoy flying!

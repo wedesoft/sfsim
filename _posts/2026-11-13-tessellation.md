@@ -7,7 +7,7 @@ categories: graphics
 
 I have released version 0.39-1 of [sfsim][1].
 
-![flight control display](/sfsim/pics/tessellation.jpg)
+![Tessellation](/sfsim/pics/tessellation.jpg)
 
 This release includes a significant update to the [tessellation][4] control implementation.
 Tessellation is the process of dividing a 3D surface into smaller polygons, allowing it to display finer detail of the terrain.
