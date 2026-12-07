@@ -7,14 +7,19 @@
 *** DONE Method to get display speed in orbit or surface system for better AoA values
 *** DONE Angle of Attack (color negative part of scale)
 *** DONE dynamic pressure
-*** TODO C-l-q to high
-*** TODO acceleration (dial?)
+*** DONE lift due to pitch rate to high
+*** TODO vertical acceleration/z-acceleration, g-meter (dial?)
 *** TODO horizon
-*** TODO heading
+**** TODO switch between orbit and surface horizon
+**** TODO heading indicator for surface horizon
+** TODO world map
 ** TODO manual surface mode / orbit mode / docking mode switch
+** TODO change to flat clouds at distance
+*** TODO high-res clouds with temporal averaging
+*** TODO option to disable volumetric clouds
 ** TODO article about rendering planet
 *** TODO use octaves of worley (?) noise
-*** TODO function to determine path of neighbour (rotations not needed)
+*** TODO function to determine path of neighbour
 *** TODO background LOD and tessellation level (<= 64) computation
 *** TODO foreground rendering
 ** TODO directional RCS thrust

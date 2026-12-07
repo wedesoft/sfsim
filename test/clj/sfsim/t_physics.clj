@@ -12,7 +12,7 @@
     [malli.instrument :as mi]
     [midje.sweet :refer :all]
     [fastmath.matrix :refer (mulv rotation-matrix-3d-z)]
-    [fastmath.vector :refer (vec3 sub)]
+    [fastmath.vector :refer (vec3 sub mult)]
     [sfsim.conftest :refer (roughly-vector roughly-quaternion)]
     [sfsim.quaternion :as q]
     [sfsim.jolt :as jolt]
@@ -142,6 +142,7 @@
        (:sfsim.physics/speed @state) => (vec3 0 0 0)
        (:sfsim.physics/domain @state) => :sfsim.physics/surface
        (:sfsim.physics/display-speed @state) => (vec3 0 0 0)
+       (:sfsim.physics/display-acceleration @state) => (vec3 0 0 0)
        (:sfsim.physics/throttle @state) => 0.0
        (:sfsim.physics/air-brake @state) => 0.0
        (:sfsim.physics/gear @state) => 1.0
@@ -749,6 +750,30 @@
        (swap! state set-pose :sfsim.physics/surface (vec3 6378000 0 0) (q/->Quaternion -0.5 0.5 0.5 -0.5))
        (time-lapse-limit 32 @state {:sfsim.planet/radius 6378000.0} (assoc ctrl :sfsim.input/rcs-roll 1))
        => {:sfsim.physics/time-lapse 2 :sfsim.physics/message "Time lapse limited because of atmosphere"})
+
+
+(facts "Get acceleration"
+       (swap! state set-pose :sfsim.physics/surface (vec3 6378000 0 0) (q/->Quaternion 1 0 0 0))
+       (swap! state set-speed :sfsim.physics/surface (vec3 0 0 0) (vec3 0 0 0))
+       (swap! state update-state 0.125 (gravitation (vec3 0 0 0) 5.9722e+24))
+       (get-display-acceleration @state) => (roughly-vector (vec3 0 0 0) 1e-4)
+       (swap! state update-state 0.0 (gravitation (vec3 0 0 0) 5.9722e+24))
+       (get-display-acceleration @state) => (roughly-vector (vec3 0 0 0) 1e-4)
+       (add-force :sfsim.physics/surface @state (mult (vec3 2 3 5) (jolt/get-mass (:sfsim.physics/body @state))))
+       (swap! state update-state 0.125 (gravitation (vec3 0 0 0) 5.9722e+24))
+       (get-display-acceleration @state) => (roughly-vector (vec3 2 3 5) 1e-4)
+       (swap! state update-state 0.0 (gravitation (vec3 0 0 0) 5.9722e+24))
+       (get-display-acceleration @state) => (roughly-vector (vec3 2 3 5) 1e-4)
+       (swap! state set-domain :sfsim.physics/orbit)
+       (swap! state set-pose :sfsim.physics/orbit (vec3 6578000 0 0) (q/->Quaternion 1 0 0 0))
+       (swap! state set-speed :sfsim.physics/orbit (vec3 0 8000 0) (vec3 0 0 0))
+       (swap! state update-state 0.125 (gravitation (vec3 0 0 0) 5.9722e+24))
+       (get-display-acceleration @state) => (roughly-vector (vec3 0 0 0) 1e-6)
+       (add-force :sfsim.physics/orbit @state (mult (vec3 2 3 5) (jolt/get-mass (:sfsim.physics/body @state))))
+       (swap! state update-state 0.125 (gravitation (vec3 0 0 0) 5.9722e+24))
+       (get-display-acceleration @state) => (roughly-vector (vec3 2 3 5) 1e-4)
+       (swap! state update-state 0.0 (gravitation (vec3 2 3 5) 5.9722e+24))
+       (get-display-acceleration @state) => (roughly-vector (vec3 2 3 5) 1e-4))
 
 
 (jolt/remove-and-destroy-body sphere)

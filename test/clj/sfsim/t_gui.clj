@@ -19,7 +19,7 @@
     [sfsim.quaternion :as q]
     [sfsim.render :refer :all]
     [sfsim.texture :refer :all]
-    [sfsim.util :refer :all])
+    [sfsim.units :as units])
   (:import
     (org.lwjgl
       BufferUtils)
@@ -560,13 +560,27 @@
            (widget-test gui canvas rect (+ 6 (* 5 9) 12 8) 168 (draw-angle-of-attack gui canvas rect ?angle-of-attack))
            => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
          ?angle-of-attack ?result
-           0.0           "angle-of-attack-0-0.png"
-           0.7           "angle-of-attack-0-7.png"
-          -0.7           "angle-of-attack-neg-0-7.png"
-           5.0           "angle-of-attack-5.png"
-          20.0           "angle-of-attack-20.png"
-          -5.0           "angle-of-attack-neg-5.png"
-         -20.0           "angle-of-attack-neg-20.png")
+           0.0            "angle-of-attack-0-0.png"
+           0.7            "angle-of-attack-0-7.png"
+          -0.7            "angle-of-attack-neg-0-7.png"
+           5.0            "angle-of-attack-5.png"
+          20.0            "angle-of-attack-20.png"
+          -5.0            "angle-of-attack-neg-5.png"
+         -20.0            "angle-of-attack-neg-20.png")
+
+
+(tabular "Display angle-of-attack scale"
+         (fact
+           (widget-test gui canvas rect (+ 128 8) (+ 128 8) (draw-acceleration gui canvas rect (* units/gravitation ?acceleration)))
+           => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
+         ?acceleration ?result
+          0.0           "acceleration-0-0.png"
+          1.0           "acceleration-1-0.png"
+         -1.0           "acceleration-neg-1-0.png"
+          3.0           "acceleration-3-0.png"
+          4.0           "acceleration-4-0.png"
+          5.0           "acceleration-5-0.png"
+         -2.0           "acceleration-neg-2-0.png")
 
 
 (tabular "Display dynamic pressure scale"
@@ -596,7 +610,7 @@
              => (is-image (format "test/clj/sfsim/fixtures/gui/speed-height-%d.png" s) 0.10)))
 
 
-(def aerodynamic-settings {:sfsim.gui/angle-of-attack 20.0 :sfsim.gui/dynamic-pressure 2500.0})
+(def aerodynamic-settings {:sfsim.gui/angle-of-attack 20.0 :sfsim.gui/dynamic-pressure 2500.0 :sfsim.gui/acceleration 9.81})
 
 
 (fact "Render angle of attack MFD"
