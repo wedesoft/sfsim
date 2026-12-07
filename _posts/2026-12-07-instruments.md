@@ -20,3 +20,7 @@ The latest updates have added a range of flight instruments to *sfsim*, giving y
 I'd love to hear what you think. Share your feedback and suggestions in the [sfsim playtest discussion forum][2].
 
 Don't forget to [wishlist sfsim on Steam][3], and enjoy flying!
+
+[1]: https://wedesoft.github.io/sfsim/
+[2]: https://steamcommunity.com/app/3847320/discussions/
+[3]: https://store.steampowered.com/app/3687560/sfsim/
