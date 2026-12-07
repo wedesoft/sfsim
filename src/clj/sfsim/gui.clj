@@ -9,7 +9,7 @@
     [clojure.math :refer (PI to-radians to-degrees cos sin ceil sqrt floor round)]
     [clojure.java.io :as io]
     [clojure.string :refer (trim)]
-    [fastmath.vector :refer (vec2 vec3)]
+    [fastmath.vector :refer (vec2 vec3 mag)]
     [fastmath.matrix :as fm]
     [sfsim.image :refer (white-image-with-alpha slurp-image)]
     [sfsim.config :as config]
@@ -2475,13 +2475,14 @@
                 y0           (.y canvas-rect)
                 w            (.w canvas-rect)
                 h            (.h canvas-rect)
-                w2           (quot w 2)
+                w3           (quot w 3)
                 digit-width  (long (scale gui 9))
                 margin       (long (scale gui 2))
                 margin-left  (long (scale gui 6))
                 margin-right (long (scale gui 12))
-                shift        80
+                shift        0
                 aoa-width    (+ margin-left margin-right (* 5 digit-width))
+                acc-width    w3
                 dyn-width    (+ margin-left margin-right (* 5 digit-width))]
             (with-colors
               [bg       0   0   0
@@ -2489,12 +2490,16 @@
                border  82 185 142]
               (fill-rect canvas canvas-rect 0.0 bg)
               (stroke-rect canvas canvas-rect 0.0 (scale gui 2.0) border)
-              (draw-text-center canvas x0 (+ y0 margin) (- w2 shift) (scale gui text-height) "q N/m²" font title)
-              (with-rect rect (+ x0 (quot (- w2 dyn-width shift) 2)) (+ y0 margin (scale gui text-height))
+              (draw-text-center canvas x0 (+ y0 margin) (- w3 shift) (scale gui text-height) "q N/m²" font title)
+              (with-rect rect (+ x0 (quot (- w3 dyn-width shift) 2)) (+ y0 margin (scale gui text-height))
                 dyn-width (- h (* 2 margin) (scale gui text-height))
                 (draw-dynamic-pressure gui canvas rect (::dynamic-pressure settings)))
-              (draw-text-center canvas (+ x0 w2 shift) (+ y0 margin) (- w2 shift) (scale gui text-height) "AoA deg" font title)
-              (with-rect rect (+ x0 w2 (quot (- w2 aoa-width shift) 2) shift) (+ y0 margin (scale gui text-height))
+              (draw-text-center canvas (+ x0 w3) (+ y0 margin) w3 (scale gui text-height) "acc m/s²" font title)
+              (with-rect rect (+ x0 w3 (quot (- w3 acc-width) 2)) (+ y0 margin (scale gui text-height))
+                acc-width acc-width
+                (draw-acceleration gui canvas rect (::acceleration settings)))
+              (draw-text-center canvas (+ x0 (* 2 w3) shift) (+ y0 margin) (- w3 shift) (scale gui text-height) "AoA deg" font title)
+              (with-rect rect (+ x0 (* 2 w3) (quot (- w3 aoa-width shift) 2) shift) (+ y0 margin (scale gui text-height))
                 aoa-width (- h (* 2 margin) (scale gui text-height))
                 (draw-angle-of-attack gui canvas rect (::angle-of-attack settings)))))))
 
@@ -2529,7 +2534,8 @@
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (aerodynamic-mfd gui {::angle-of-attack (physics/get-display-angle-of-attack (:physics state))
-                                            ::dynamic-pressure (physics/get-display-dynamic-pressure (:physics state) config/planet-config)}))
+                                            ::dynamic-pressure (physics/get-display-dynamic-pressure (:physics state) config/planet-config)
+                                            ::acceleration (mag (physics/get-display-acceleration (:physics state)))}))
       (nuklear-window gui "Navball" (scale gui 1024) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)

@@ -109,6 +109,7 @@
    ::position (vec3 0 0 0)
    ::speed (vec3 0 0 0)
    ::domain ::surface
+   ::display-acceleration (vec3 0 0 0)
    ::display-speed (vec3 0 0 0)
    ::throttle 0.0
    ::air-brake 0.0
@@ -568,7 +569,7 @@
       (jolt/add-impulse body (mult dv2 mass))
       (-> state
           (update ::offset-seconds + dt)
-          (cond-> (pos? dt)
+          (cond-> (pos? ^double dt)
                   (assoc ::display-acceleration (sub (div (sub (jolt/get-linear-velocity body) speed) dt)
                                                      (acceleration (mult (add position (jolt/get-translation body)) 0.5) speed))))
           (assoc ::display-speed display-speed)))))
@@ -597,7 +598,7 @@
             (update ::offset-seconds + dt)
             (assoc ::position position)
             (assoc ::speed speed)
-            (cond-> (pos? dt)
+            (cond-> (pos? ^double dt)
                     (assoc ::display-acceleration (sub (div delta-speed dt)
                                                        (gravitation (sub position (mult delta-position 0.5)) speed))))
             (assoc ::display-speed speed))))))

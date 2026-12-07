@@ -610,7 +610,7 @@
              => (is-image (format "test/clj/sfsim/fixtures/gui/speed-height-%d.png" s) 0.10)))
 
 
-(def aerodynamic-settings {:sfsim.gui/angle-of-attack 20.0 :sfsim.gui/dynamic-pressure 2500.0})
+(def aerodynamic-settings {:sfsim.gui/angle-of-attack 20.0 :sfsim.gui/dynamic-pressure 2500.0 :sfsim.gui/acceleration 9.81})
 
 
 (fact "Render angle of attack MFD"
