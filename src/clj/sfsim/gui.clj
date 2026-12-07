@@ -2480,6 +2480,7 @@
                 margin       (long (scale gui 2))
                 margin-left  (long (scale gui 6))
                 margin-right (long (scale gui 12))
+                shift        80
                 aoa-width    (+ margin-left margin-right (* 5 digit-width))
                 dyn-width    (+ margin-left margin-right (* 5 digit-width))]
             (with-colors
@@ -2488,12 +2489,12 @@
                border  82 185 142]
               (fill-rect canvas canvas-rect 0.0 bg)
               (stroke-rect canvas canvas-rect 0.0 (scale gui 2.0) border)
-              (draw-text-center canvas x0 (+ y0 margin) w2 (scale gui text-height) "q N/m²" font title)
-              (with-rect rect (+ x0 (quot (- w2 dyn-width) 2)) (+ y0 margin (scale gui text-height))
+              (draw-text-center canvas x0 (+ y0 margin) (- w2 shift) (scale gui text-height) "q N/m²" font title)
+              (with-rect rect (+ x0 (quot (- w2 dyn-width shift) 2)) (+ y0 margin (scale gui text-height))
                 dyn-width (- h (* 2 margin) (scale gui text-height))
                 (draw-dynamic-pressure gui canvas rect (::dynamic-pressure settings)))
-              (draw-text-center canvas (+ x0 w2) (+ y0 margin) w2 (scale gui text-height) "AoA deg" font title)
-              (with-rect rect (+ x0 w2 (quot (- w2 aoa-width) 2)) (+ y0 margin (scale gui text-height))
+              (draw-text-center canvas (+ x0 w2 shift) (+ y0 margin) (- w2 shift) (scale gui text-height) "AoA deg" font title)
+              (with-rect rect (+ x0 w2 (quot (- w2 aoa-width shift) 2) shift) (+ y0 margin (scale gui text-height))
                 aoa-width (- h (* 2 margin) (scale gui text-height))
                 (draw-angle-of-attack gui canvas rect (::angle-of-attack settings)))))))
 
