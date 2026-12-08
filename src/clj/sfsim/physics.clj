@@ -318,7 +318,7 @@
 
 (defn set-geographic
   "Set position by specifying longitude, latitude, and height"
-  [state surface planet elevation longitude latitude height]
+  [state surface planet elevation longitude latitude height heading]
   (let [point       (geographic->vector longitude latitude)
         radius      (:sfsim.planet/radius planet)
         max-terrain (:sfsim.planet/max-height planet)
@@ -326,8 +326,9 @@
                       ^double radius
                       (+ ^double (surface point) ^double elevation))]
     (set-pose state ::surface (mult point (max terrain (+ ^double radius ^double height)))
-              (q/* (q/rotation longitude (vec3 0 0 1))
-                   (q/rotation (+ ^double latitude (to-radians 90.0)) (vec3 0 -1 0))))))
+              (reduce q/* [(q/rotation longitude (vec3 0 0 1))
+                           (q/rotation (+ ^double latitude (to-radians 90.0)) (vec3 0 -1 0))
+                           (q/rotation heading (vec3 0 0 1))]))))
 
 
 (defn get-geographic
@@ -339,7 +340,8 @@
         height    (- (mag position) ^double (:sfsim.planet/radius planet))]
     {:longitude longitude
      :latitude latitude
-     :height height}))
+     :height height
+     :heading 0.0}))
 
 
 (defn get-height
