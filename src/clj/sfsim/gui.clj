@@ -2487,22 +2487,24 @@
 
 
 (defn speed-height-mfd
-  "Display speed, vertical speed, and height"
+  "Display speed, vertical speed, height, and heading"
   [gui settings]
   (widget gui canvas canvas-rect
-          (let [font         (::bitmap-font gui)
-                x0           (.x canvas-rect)
-                y0           (.y canvas-rect)
-                w            (.w canvas-rect)
-                h            (.h canvas-rect)
-                w3           (quot w 3)
-                digit-width  (long (scale gui 9))
-                margin       (long (scale gui 2))
-                margin-left  (long (scale gui 6))
-                margin-right (long (scale gui 12))
-                speed-width  (+ margin-left margin-right (* 5 digit-width))
-                vspeed-width (+ margin-left margin-right (* 6 digit-width))
-                height-width (+ margin-left margin-right (* 6 digit-width))]
+          (let [font           (::bitmap-font gui)
+                x0             (.x canvas-rect)
+                y0             (.y canvas-rect)
+                w              (.w canvas-rect)
+                h              (.h canvas-rect)
+                w3             (quot w 3)
+                digit-width    (long (scale gui 9))
+                margin         (long (scale gui 2))
+                margin-left    (long (scale gui 6))
+                margin-right   (long (scale gui 12))
+                speed-width    (+ margin-left margin-right (* 5 digit-width))
+                vspeed-width   (+ margin-left margin-right (* 6 digit-width))
+                height-width   (+ margin-left margin-right (* 6 digit-width))
+                heading-margin (long (scale gui 10))
+                heading-height (long (scale gui 28))]
             (with-colors
               [bg       0   0   0
                title  129 226 207
@@ -2511,16 +2513,18 @@
               (stroke-rect canvas canvas-rect 0.0 (scale gui 2.0) border)
               (draw-text-center canvas x0 (+ y0 margin) w3 (scale gui text-height) "v m/s" font title)
               (with-rect rect (+ x0 (quot (- w3 speed-width) 2)) (+ y0 margin (scale gui text-height))
-                speed-width (- h (* 2 margin) (scale gui text-height))
+                speed-width (- h (* 3 margin) (scale gui text-height) heading-height)
                 (draw-speed gui canvas rect (::speed settings)))
               (draw-text-center canvas (+ x0 w3) (+ y0 margin) w3 (scale gui text-height) "vs m/s" font title)
               (with-rect rect (+ x0 w3 (quot (- w3 vspeed-width) 2)) (+ y0 margin (scale gui text-height))
-                vspeed-width (- h (* 2 margin) (scale gui text-height))
+                vspeed-width (- h (* 3 margin) (scale gui text-height) heading-height)
                 (draw-vertical-speed gui canvas rect (::vertical-speed settings)))
               (draw-text-center canvas (+ x0 (* 2 w3)) (+ y0 margin) w3 (scale gui text-height) "h m" font title)
               (with-rect rect (+ x0 (* 2 w3) (quot (- w3 height-width) 2)) (+ y0 margin (scale gui text-height))
-                height-width (- h (* 2 margin) (scale gui text-height))
-                (draw-height gui canvas rect (::height settings)))))))
+                height-width (- h (* 3 margin) (scale gui text-height) heading-height)
+                (draw-height gui canvas rect (::height settings)))
+              (with-rect rect (+ x0 heading-margin) (+ y0 (- h margin heading-height)) (- w (* 2 heading-margin)) heading-height
+                (draw-heading gui canvas rect (::heading settings)))))))
 
 
 (defn aerodynamic-mfd
@@ -2586,7 +2590,8 @@
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (speed-height-mfd gui {::speed (physics/get-display-speed (:physics state))
                                              ::vertical-speed (physics/get-display-vertical-speed (:physics state))
-                                             ::height (physics/get-height (:physics state) config/planet-config)}))
+                                             ::height (physics/get-height (:physics state) config/planet-config)
+                                             ::heading 0.0}))
       (nuklear-window gui "AoA" (scale gui 768) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)

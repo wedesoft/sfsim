@@ -603,7 +603,7 @@
          -5.0       "heading-neg-5.png")
 
 
-(def speed-height-settings {:sfsim.gui/speed 25.0 :sfsim.gui/vertical-speed -20.0 :sfsim.gui/height 1234.0})
+(def speed-height-settings {:sfsim.gui/speed 25.0 :sfsim.gui/vertical-speed -20.0 :sfsim.gui/height 1234.0 :sfsim.gui/heading 355.0})
 
 
 (fact "Render speed and height MFD"
