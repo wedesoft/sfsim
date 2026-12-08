@@ -332,10 +332,9 @@
        (let [radius 6378000.0
              planet #:sfsim.planet{:radius radius :max-height 8000.0}]
          (swap! state set-geographic
-                (fn [_v] radius) planet 0.0 (to-radians ?longitude) (to-radians ?latitude) ?height (to-radians ?heading))
+                (fn [_v] radius) planet 0.0 (to-radians ?longitude) (to-radians ?latitude) ?height (to-radians (+ ?heading 1e-4)))
          (let [geo-position (get-geographic @state planet)
-               height       (get-height @state planet)
-               ]
+               height       (get-height @state planet)]
            (facts
              (to-degrees (:longitude geo-position)) => (roughly ?longitude 1e-3)
              (to-degrees (:latitude geo-position)) => (roughly ?latitude 1e-3)
@@ -349,7 +348,8 @@
        90.0        0.0        0.0    0.0
         0.0       90.0        0.0    0.0
        90.0       45.0        0.0    0.0
-       90.0       45.0        0.0   90.0)
+       90.0       45.0        0.0   90.0
+       25.0       55.0        0.0   70.0)
 
 
 (fact "Do nothing when switching from surface to surface"
