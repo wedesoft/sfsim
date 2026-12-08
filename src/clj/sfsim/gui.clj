@@ -2596,7 +2596,8 @@
                       (speed-height-mfd gui {::speed (physics/get-display-speed (:physics state))
                                              ::vertical-speed (physics/get-display-vertical-speed (:physics state))
                                              ::height (physics/get-height (:physics state) config/planet-config)
-                                             ::heading 0.0}))
+                                             ::heading (to-degrees (:heading (physics/get-geographic (:physics state)
+                                                                                                     config/planet-config)))}))
       (nuklear-window gui "AoA" (scale gui 768) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
