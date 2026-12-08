@@ -318,7 +318,7 @@
 
 (defn set-geographic
   "Set position by specifying longitude, latitude, and height"
-  [state surface planet elevation longitude latitude height]
+  [state surface planet elevation longitude latitude height heading]
   (let [point       (geographic->vector longitude latitude)
         radius      (:sfsim.planet/radius planet)
         max-terrain (:sfsim.planet/max-height planet)
@@ -326,20 +326,34 @@
                       ^double radius
                       (+ ^double (surface point) ^double elevation))]
     (set-pose state ::surface (mult point (max terrain (+ ^double radius ^double height)))
-              (q/* (q/rotation longitude (vec3 0 0 1))
-                   (q/rotation (+ ^double latitude (to-radians 90.0)) (vec3 0 -1 0))))))
+              (reduce q/* [(q/rotation longitude (vec3 0 0 1))
+                           (q/rotation (+ ^double latitude (to-radians 90.0)) (vec3 0 -1 0))
+                           (q/rotation heading (vec3 0 0 1))]))))
 
 
 (defn get-geographic
-  "Get longitude, latitude, and height of space craft"
+  "Get longitude, latitude, heading, and height of spacecraft."
   [state planet]
-  (let [position  (get-position ::surface state)
-        longitude (atan2 (.y ^Vec3 position) (.x ^Vec3 position))
-        latitude  (atan2 (.z ^Vec3 position) (hypot (.x ^Vec3 position) (.y ^Vec3 position)))
-        height    (- (mag position) ^double (:sfsim.planet/radius planet))]
+  (let [^Vec3 position (get-position ::surface state)
+        x              (.x position)
+        y              (.y position)
+        z              (.z position)
+        longitude      (atan2 y x)
+        latitude       (atan2 z (hypot x y))
+        sin-lon        (sin longitude)
+        cos-lon        (cos longitude)
+        sin-lat        (sin latitude)
+        north          (vec3 (* (- sin-lat) cos-lon)
+                             (* (- sin-lat) sin-lon)
+                             (cos latitude))
+        east           (vec3 (- sin-lon) cos-lon 0.0)
+        orientation    (get-orientation ::surface state)
+        forward        (q/rotate-vector orientation (vec3 1 0 0))]
     {:longitude longitude
-     :latitude latitude
-     :height height}))
+     :latitude  latitude
+     :height    (- (mag position) ^double (:sfsim.planet/radius planet))
+     :heading   (mod (atan2 (dot forward east) (dot forward north))
+                     (* 2.0 PI))}))
 
 
 (defn get-height

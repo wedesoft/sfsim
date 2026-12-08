@@ -1263,7 +1263,8 @@
 (def position-data
   {:longitude (edit-data "0.0" 32 ::filter-float)
    :latitude  (edit-data "0.0" 32 ::filter-float)
-   :height    (edit-data "0.0" 32 ::filter-float)})
+   :height    (edit-data "0.0" 32 ::filter-float)
+   :heading   (edit-data "0.0" 32 ::filter-float)})
 
 
 (defn location-dialog-get
@@ -1271,8 +1272,9 @@
   (try
     (let [longitude   (to-radians (Double/parseDouble (edit-get (:longitude position-data))))
           latitude    (to-radians (Double/parseDouble (edit-get (:latitude position-data))))
-          height      (Double/parseDouble (edit-get (:height position-data)))]
-      {:longitude longitude :latitude latitude :height height})
+          height      (Double/parseDouble (edit-get (:height position-data)))
+          heading     (to-radians (Double/parseDouble (edit-get (:heading position-data))))]
+      {:longitude longitude :latitude latitude :height height :heading heading})
     (catch NumberFormatException _e)))
 
 
@@ -1281,14 +1283,15 @@
   (let [geographic (physics/get-geographic (:physics state) config/planet-config)]
     (edit-set (:longitude position-data) (format "%.5f" (to-degrees (:longitude geographic))))
     (edit-set (:latitude position-data) (format "%.5f" (to-degrees (:latitude geographic))))
-    (edit-set (:height position-data) (format "%.1f" (:height geographic)))))
+    (edit-set (:height position-data) (format "%.1f" (:height geographic)))
+    (edit-set (:heading position-data) (format "%.1f" (to-degrees (:heading geographic))))))
 
 
 (defn location-dialog
   [state gui {:keys [^long window-width ^long window-height surface]}]
   (nuklear-window
-    gui "Location" (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 4)))) 2)
-    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 4))) :dialog
+    gui "Location" (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 5)))) 2)
+    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 5))) :dialog
     (ignore-nil-> state state
                   (layout-row-dynamic gui (scale gui row-height) 2)
                   (text-label gui "Longitude (East)")
@@ -1297,12 +1300,14 @@
                   (tabbing gui state (edit-field gui (:latitude position-data)) 1 3)
                   (text-label gui "Height")
                   (tabbing gui state (edit-field gui (:height position-data)) 2 3)
+                  (text-label gui "Heading")
+                  (tabbing gui state (edit-field gui (:heading position-data)) 2 3)
                   (when (button-label gui "Set")
-                    (when-let [{:keys [longitude latitude height]} (location-dialog-get position-data)]
+                    (when-let [{:keys [longitude latitude height heading]} (location-dialog-get position-data)]
                               (-> state
                                   (update :physics physics/destroy-vehicle-constraint)
                                   (update :physics physics/set-geographic surface config/planet-config
-                                          (:sfsim.model/elevation config/model-config) longitude latitude height))))
+                                          (:sfsim.model/elevation config/model-config) longitude latitude height heading))))
                   (when (button-label gui "Cancel")
                     (assoc-in state [:gui-state ::menu] main-dialog)))))
 
@@ -2126,10 +2131,67 @@
     (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness color)))
 
 
-(defn- draw-scale-background
+(defn- draw-tape-background
   [gui canvas canvas-rect fill-color outline-color]
   (fill-rect canvas canvas-rect 0.0 fill-color)
   (stroke-rect canvas canvas-rect 0.0 (scale gui 1.0) outline-color))
+
+
+(defn draw-heading
+  "Draw a horizontal, cyclical heading tape"
+  [gui ^NkCommandBuffer canvas ^NkRect canvas-rect ^double heading]
+  (let [font           (::bitmap-font gui)
+        x0             (.x canvas-rect)
+        y0             (.y canvas-rect)
+        w              (.w canvas-rect)
+        h              (.h canvas-rect)
+        cx             (+ x0 (/ w 2.0))
+        digit-width    (long (scale gui 9))
+        digit-height   (long (scale gui 18))
+        tick-spacing   (long (scale gui 80))
+        triangle-size  (long (scale gui 4))
+        thickness      (scale gui 1)
+        label-y        (+ y0 (long (scale gui 6)))
+        normalized     (mod heading 360.0)
+        nearest-tick   (long (* 5 (floor (/ normalized 5.0))))
+        first-tick     (- nearest-tick 60)
+        readout        (mod (long (round normalized)) 360)
+        triangle       [[(- cx triangle-size) label-y]
+                        [cx (- label-y triangle-size)]
+                        [(+ cx triangle-size) label-y]]
+        rectangle      [[(+ cx (* 2 digit-width)) label-y]
+                        [(+ cx (* 2 digit-width)) (+ label-y digit-height)]
+                        [(- cx (* 2 digit-width)) (+ label-y digit-height)]
+                        [(- cx (* 2 digit-width)) label-y]]]
+    (with-colors
+      [bg       0   0   0
+       green    0 255   0
+       grey    64  64  64
+       bright 202 213 197]
+      (draw-tape-background gui canvas canvas-rect bright grey)
+      (with-clip canvas canvas-rect
+        (doseq [^long offset (range 25)]
+               (let [tick       (+ first-tick (* 5 offset))
+                     x          (+ cx (* (- (double tick) normalized) (/ tick-spacing 10.0)))
+                     major?     (= 0 (mod tick 10))
+                     tick-size  (scale gui (if major? 7 4))]
+                 (when major?
+                   (draw-text-center canvas (- x (* 1.5 digit-width)) label-y
+                                     (* 3 digit-width) digit-height
+                                     (format "%03d" (mod (long tick) 360)) font grey))
+                 (stroke-line canvas x y0 x (+ y0 tick-size)
+                              thickness grey)))
+        (fill-polygon canvas [[(- cx (scale gui 4.0)) (+ y0 (scale gui 8.0))]
+                              [(+ cx (scale gui 4.0)) (+ y0 (scale gui 8.0))]
+                              [cx (+ y0 (scale gui 13.0))]]
+                      green)
+        (with-rect readout-rect (- cx (* 2 digit-width)) label-y (* 4 digit-width) digit-height
+          (fill-rect canvas readout-rect 0.0 bg)
+          (fill-polygon canvas triangle bg)
+          (stroke-polygon canvas (concat rectangle triangle) thickness grey)
+          (draw-text-center canvas (- cx (* 2 digit-width)) label-y
+                            (* 4 digit-width) digit-height
+                            (format "%03d" readout) font green))))))
 
 
 (defn- scale-layout
@@ -2165,7 +2227,7 @@
     (+ cy (/ (* tick-interval (- value tick)) rounding))))
 
 
-(defn- draw-scale-readout
+(defn- draw-tape-readout
   [canvas layout format-string value fill-color text-color]
   (let [{:keys [font ^double x0 ^double cy
                 ^long digit-height ^long digit-height2 ^long digit-width
@@ -2179,7 +2241,7 @@
 
 
 (defn draw-speed
-  "Draw speed scale"
+  "Draw speed tape"
   [gui ^NkCommandBuffer canvas canvas-rect ^double speed]
   (let [layout (scale-layout gui canvas-rect 5)
         {:keys [font ^double x0 ^double cy
@@ -2197,13 +2259,13 @@
        green    0 255   0
        grey    64  64  64
        bright 202 213 197]
-      (draw-scale-background gui canvas canvas-rect bright grey)
+      (draw-tape-background gui canvas canvas-rect bright grey)
       (with-clip canvas canvas-rect
         (doseq [^long tick (range (max 0 (- nearest-tick (* rounding delta))) (+ nearest-tick (* rounding (inc delta))) rounding)]
                (let [y (scale-tick-y layout speed tick rounding)]
                  (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height tick (format-digits num-digits) grey)
                  (draw-tick-mark canvas layout y grey))))
-      (draw-scale-readout canvas layout (format-digits (dec num-digits)) (quot speed-round 10) bg green)
+      (draw-tape-readout canvas layout (format-digits (dec num-digits)) (quot speed-round 10) bg green)
       (with-rect rect (+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height) digit-width (* 2 digit-height)
         (with-clip canvas rect
           (fill-rect canvas rect 0.0 bg)
@@ -2218,7 +2280,7 @@
 
 
 (defn draw-vertical-speed
-  "Draw vertical speed scale"
+  "Draw vertical speed tape"
   [gui ^NkCommandBuffer canvas canvas-rect ^double vertical-speed]
   (let [layout (scale-layout gui canvas-rect 6)
         {:keys [font ^double x0 ^double y0 ^double w ^double h
@@ -2254,12 +2316,12 @@
                    (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height
                                    tick (format-digits-signed num-digits) (if (>= tick 0) grey bright)))
                  (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
-        (draw-scale-readout canvas layout (format-digits-signed num-digits) vertical-speed bg green)
+        (draw-tape-readout canvas layout (format-digits-signed num-digits) vertical-speed bg green)
         (draw-readout-pointer canvas layout bg (if (>= vertical-speed 0.0) grey bright) nil)))))
 
 
 (defn draw-angle-of-attack
-  "Draw angle-of-attack speed scale"
+  "Draw angle-of-attack speed tape"
   [gui ^NkCommandBuffer canvas canvas-rect ^double angle-of-attack]
   (let [layout (scale-layout gui canvas-rect 5)
         {:keys [font ^double x0 ^double y0 ^double w ^double h
@@ -2297,7 +2359,7 @@
                                    digit-width digit-height tick (format-double-signed num-digits precision)
                                    (if (>= tick 0) grey bright)))
                  (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
-        (draw-scale-readout canvas layout (format-double-signed num-digits precision) angle-of-attack bg green)
+        (draw-tape-readout canvas layout (format-double-signed num-digits precision) angle-of-attack bg green)
         (draw-readout-pointer canvas layout bg (if (>= angle-of-attack 0.0) grey bright) nil)))))
 
 
@@ -2314,7 +2376,7 @@
   ^long [^long x]
   (if (>= x 1000)
     (* 10 (height-rounding (quot x 10)))
-    10))
+    100))
 
 
 (defn- draw-height-tick
@@ -2329,7 +2391,7 @@
 
 
 (defn draw-height
-  "Draw height scale"
+  "Draw height tape"
   [gui ^NkCommandBuffer canvas canvas-rect ^double height]
   (let [layout (scale-layout gui canvas-rect 6)
         {:keys [font ^double y0 ^double h ^long digit-height2 ^long tick-interval]}
@@ -2341,7 +2403,7 @@
        green    0 255   0
        grey    64  64  64
        bright 202 213 197]
-      (draw-scale-background gui canvas canvas-rect bright grey)
+      (draw-tape-background gui canvas canvas-rect bright grey)
       (with-clip canvas canvas-rect
         (loop [tick nearest-tick y (scale-tick-y layout height nearest-tick rounding)]
               (when (>= (+ y digit-height2) y0)
@@ -2351,18 +2413,18 @@
               (when (< (- y digit-height2) (+ y0 h))
                 (draw-height-tick canvas font layout y tick grey)
                 (recur (- tick (height-rounding (dec tick))) (+ y tick-interval))))
-        (draw-scale-readout canvas layout format-string (subs (float-str height) 1) bg green)
+        (draw-tape-readout canvas layout format-string (subs (float-str height) 1) bg green)
         (draw-readout-pointer canvas layout bg grey nil)))))
 
 
 (defn draw-dynamic-pressure
-  "Draw dynamic-pressure scale"
+  "Draw dynamic-pressure tape"
   [gui ^NkCommandBuffer canvas canvas-rect ^double dynamic-pressure]
   (let [layout (scale-layout gui canvas-rect 5)
         {:keys [font ^double x0 ^long digit-height ^long digit-height2
                 ^long digit-width ^long margin-left ^long num-digits]}
         layout
-        rounding        100
+        rounding        1000
         delta           5
         nearest-tick    (* rounding (long (quot dynamic-pressure rounding)))
         dynamic-pressure-round     (long (round dynamic-pressure))]
@@ -2371,13 +2433,13 @@
        green    0 255   0
        grey    64  64  64
        bright 202 213 197]
-      (draw-scale-background gui canvas canvas-rect bright grey)
+      (draw-tape-background gui canvas canvas-rect bright grey)
       (with-clip canvas canvas-rect
         (doseq [^long tick (range (max 0 (- nearest-tick (* rounding delta))) (+ nearest-tick (* rounding (inc delta))) rounding)]
                (let [y (scale-tick-y layout dynamic-pressure tick rounding)]
                  (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height tick (format-digits num-digits) grey)
                  (draw-tick-mark canvas layout y grey))))
-      (draw-scale-readout canvas layout (format-digits num-digits) dynamic-pressure-round bg green)
+      (draw-tape-readout canvas layout (format-digits num-digits) dynamic-pressure-round bg green)
       (draw-readout-pointer canvas layout bg grey nil))))
 
 
@@ -2430,22 +2492,24 @@
 
 
 (defn speed-height-mfd
-  "Display speed, vertical speed, and height"
+  "Display speed, vertical speed, height, and heading"
   [gui settings]
   (widget gui canvas canvas-rect
-          (let [font         (::bitmap-font gui)
-                x0           (.x canvas-rect)
-                y0           (.y canvas-rect)
-                w            (.w canvas-rect)
-                h            (.h canvas-rect)
-                w3           (quot w 3)
-                digit-width  (long (scale gui 9))
-                margin       (long (scale gui 2))
-                margin-left  (long (scale gui 6))
-                margin-right (long (scale gui 12))
-                speed-width  (+ margin-left margin-right (* 5 digit-width))
-                vspeed-width (+ margin-left margin-right (* 6 digit-width))
-                height-width (+ margin-left margin-right (* 6 digit-width))]
+          (let [font           (::bitmap-font gui)
+                x0             (.x canvas-rect)
+                y0             (.y canvas-rect)
+                w              (.w canvas-rect)
+                h              (.h canvas-rect)
+                w3             (quot w 3)
+                digit-width    (long (scale gui 9))
+                margin         (long (scale gui 2))
+                margin-left    (long (scale gui 6))
+                margin-right   (long (scale gui 12))
+                speed-width    (+ margin-left margin-right (* 5 digit-width))
+                vspeed-width   (+ margin-left margin-right (* 6 digit-width))
+                height-width   (+ margin-left margin-right (* 6 digit-width))
+                heading-margin (long (scale gui 10))
+                heading-height (long (scale gui 28))]
             (with-colors
               [bg       0   0   0
                title  129 226 207
@@ -2454,16 +2518,18 @@
               (stroke-rect canvas canvas-rect 0.0 (scale gui 2.0) border)
               (draw-text-center canvas x0 (+ y0 margin) w3 (scale gui text-height) "v m/s" font title)
               (with-rect rect (+ x0 (quot (- w3 speed-width) 2)) (+ y0 margin (scale gui text-height))
-                speed-width (- h (* 2 margin) (scale gui text-height))
+                speed-width (- h (* 3 margin) (scale gui text-height) heading-height)
                 (draw-speed gui canvas rect (::speed settings)))
               (draw-text-center canvas (+ x0 w3) (+ y0 margin) w3 (scale gui text-height) "vs m/s" font title)
               (with-rect rect (+ x0 w3 (quot (- w3 vspeed-width) 2)) (+ y0 margin (scale gui text-height))
-                vspeed-width (- h (* 2 margin) (scale gui text-height))
+                vspeed-width (- h (* 3 margin) (scale gui text-height) heading-height)
                 (draw-vertical-speed gui canvas rect (::vertical-speed settings)))
               (draw-text-center canvas (+ x0 (* 2 w3)) (+ y0 margin) w3 (scale gui text-height) "h m" font title)
               (with-rect rect (+ x0 (* 2 w3) (quot (- w3 height-width) 2)) (+ y0 margin (scale gui text-height))
-                height-width (- h (* 2 margin) (scale gui text-height))
-                (draw-height gui canvas rect (::height settings)))))))
+                height-width (- h (* 3 margin) (scale gui text-height) heading-height)
+                (draw-height gui canvas rect (::height settings)))
+              (with-rect rect (+ x0 heading-margin) (+ y0 (- h margin heading-height)) (- w (* 2 heading-margin)) heading-height
+                (draw-heading gui canvas rect (::heading settings)))))))
 
 
 (defn aerodynamic-mfd
@@ -2529,7 +2595,9 @@
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (speed-height-mfd gui {::speed (physics/get-display-speed (:physics state))
                                              ::vertical-speed (physics/get-display-vertical-speed (:physics state))
-                                             ::height (physics/get-height (:physics state) config/planet-config)}))
+                                             ::height (physics/get-height (:physics state) config/planet-config)
+                                             ::heading (to-degrees (:heading (physics/get-geographic (:physics state)
+                                                                                                     config/planet-config)))}))
       (nuklear-window gui "AoA" (scale gui 768) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
