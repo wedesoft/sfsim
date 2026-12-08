@@ -332,23 +332,28 @@
 
 
 (defn get-geographic
-  "Get longitude, latitude, heading, and height of space craft"
+  "Get longitude, latitude, heading, and height of spacecraft."
   [state planet]
-  (let [position    (get-position ::surface state)
-        longitude   (atan2 (.y ^Vec3 position) (.x ^Vec3 position))
-        latitude    (atan2 (.z ^Vec3 position) (hypot (.x ^Vec3 position) (.y ^Vec3 position)))
-        height      (- (mag position) ^double (:sfsim.planet/radius planet))
-        orientation (get-orientation ::surface state)
-        forward     (q/rotate-vector orientation (vec3 1 0 0))
-        north       (vec3 (* (- (sin latitude)) (cos longitude))
-                          (* (- (sin latitude)) (sin longitude))
-                          (cos latitude))
-        east        (vec3 (- (sin longitude)) (cos longitude) 0.0)
-        heading     (mod (atan2 (dot forward east) (dot forward north)) (* 2.0 PI))]
+  (let [^Vec3 position (get-position ::surface state)
+        x              (.x position)
+        y              (.y position)
+        z              (.z position)
+        longitude      (atan2 y x)
+        latitude       (atan2 z (hypot x y))
+        sin-lon        (sin longitude)
+        cos-lon        (cos longitude)
+        sin-lat        (sin latitude)
+        north          (vec3 (* (- sin-lat) cos-lon)
+                             (* (- sin-lat) sin-lon)
+                             (cos latitude))
+        east           (vec3 (- sin-lon) cos-lon 0.0)
+        orientation    (get-orientation ::surface state)
+        forward        (q/rotate-vector orientation (vec3 1 0 0))]
     {:longitude longitude
-     :latitude latitude
-     :height height
-     :heading heading}))
+     :latitude  latitude
+     :height    (- (mag position) ^double (:sfsim.planet/radius planet))
+     :heading   (mod (atan2 (dot forward east) (dot forward north))
+                     (* 2.0 PI))}))
 
 
 (defn get-height
