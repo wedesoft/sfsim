@@ -2314,7 +2314,7 @@
   ^long [^long x]
   (if (>= x 1000)
     (* 10 (height-rounding (quot x 10)))
-    10))
+    100))
 
 
 (defn- draw-height-tick
@@ -2362,7 +2362,7 @@
         {:keys [font ^double x0 ^long digit-height ^long digit-height2
                 ^long digit-width ^long margin-left ^long num-digits]}
         layout
-        rounding        100
+        rounding        1000
         delta           5
         nearest-tick    (* rounding (long (quot dynamic-pressure rounding)))
         dynamic-pressure-round     (long (round dynamic-pressure))]

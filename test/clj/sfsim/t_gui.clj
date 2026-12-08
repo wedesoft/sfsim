@@ -534,12 +534,12 @@
 
 
 (facts "Tick interval of height values"
-       (height-rounding 1) => 10
-       (height-rounding 10) => 10
-       (height-rounding 100) => 10
-       (height-rounding 1000) => 100
-       (height-rounding 10000) => 1000
-       (height-rounding 100000) => 10000)
+       (height-rounding 1) => 100
+       (height-rounding 10) => 100
+       (height-rounding 100) => 100
+       (height-rounding 1000) => 1000
+       (height-rounding 10000) => 10000
+       (height-rounding 100000) => 100000)
 
 
 (tabular "Display height scale"
