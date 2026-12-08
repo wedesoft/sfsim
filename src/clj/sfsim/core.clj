@@ -385,6 +385,7 @@
     (let [longitude           (to-radians -1.3747)
           latitude            (to-radians 50.9672)
           height              0.0
+          heading             0.0
           runtime             (init-runtime longitude latitude)
           gltf-to-aerodynamic (rotation-matrix aerodynamics/gltf-to-aerodynamic)
           model               (first (:sfsim.graphics/scenes (:graphics runtime)))
@@ -404,7 +405,8 @@
             physics-state       (-> (physics/make-physics-state body)
                                     (physics/initialize-wheels model)
                                     (physics/initialize-thrusters model)
-                                    (physics/set-geographic (:surface runtime) config/planet-config elevation longitude latitude height)
+                                    (physics/set-geographic (:surface runtime) config/planet-config elevation longitude latitude
+                                                            height heading)
                                     (physics/set-julian-date-ut (astro/julian-date jd-ut)))
             camera-state        (camera/make-camera-state)
             window-width        (:sfsim.render/window-width config/render-config)

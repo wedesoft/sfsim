@@ -1263,7 +1263,8 @@
 (def position-data
   {:longitude (edit-data "0.0" 32 ::filter-float)
    :latitude  (edit-data "0.0" 32 ::filter-float)
-   :height    (edit-data "0.0" 32 ::filter-float)})
+   :height    (edit-data "0.0" 32 ::filter-float)
+   :heading   (edit-data "0.0" 32 ::filter-float)})
 
 
 (defn location-dialog-get
@@ -1271,8 +1272,9 @@
   (try
     (let [longitude   (to-radians (Double/parseDouble (edit-get (:longitude position-data))))
           latitude    (to-radians (Double/parseDouble (edit-get (:latitude position-data))))
-          height      (Double/parseDouble (edit-get (:height position-data)))]
-      {:longitude longitude :latitude latitude :height height})
+          height      (Double/parseDouble (edit-get (:height position-data)))
+          heading     (to-radians (Double/parseDouble (edit-get (:heading position-data))))]
+      {:longitude longitude :latitude latitude :height height :heading heading})
     (catch NumberFormatException _e)))
 
 
@@ -1281,14 +1283,15 @@
   (let [geographic (physics/get-geographic (:physics state) config/planet-config)]
     (edit-set (:longitude position-data) (format "%.5f" (to-degrees (:longitude geographic))))
     (edit-set (:latitude position-data) (format "%.5f" (to-degrees (:latitude geographic))))
-    (edit-set (:height position-data) (format "%.1f" (:height geographic)))))
+    (edit-set (:height position-data) (format "%.1f" (:height geographic)))
+    (edit-set (:heading position-data) (format "%.1f" (to-degrees (:heading geographic))))))
 
 
 (defn location-dialog
   [state gui {:keys [^long window-width ^long window-height surface]}]
   (nuklear-window
-    gui "Location" (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 4)))) 2)
-    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 4))) :dialog
+    gui "Location" (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 5)))) 2)
+    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 5))) :dialog
     (ignore-nil-> state state
                   (layout-row-dynamic gui (scale gui row-height) 2)
                   (text-label gui "Longitude (East)")
@@ -1297,12 +1300,14 @@
                   (tabbing gui state (edit-field gui (:latitude position-data)) 1 3)
                   (text-label gui "Height")
                   (tabbing gui state (edit-field gui (:height position-data)) 2 3)
+                  (text-label gui "Heading")
+                  (tabbing gui state (edit-field gui (:heading position-data)) 2 3)
                   (when (button-label gui "Set")
-                    (when-let [{:keys [longitude latitude height]} (location-dialog-get position-data)]
+                    (when-let [{:keys [longitude latitude height heading]} (location-dialog-get position-data)]
                               (-> state
                                   (update :physics physics/destroy-vehicle-constraint)
                                   (update :physics physics/set-geographic surface config/planet-config
-                                          (:sfsim.model/elevation config/model-config) longitude latitude height))))
+                                          (:sfsim.model/elevation config/model-config) longitude latitude height heading))))
                   (when (button-label gui "Cancel")
                     (assoc-in state [:gui-state ::menu] main-dialog)))))
 
