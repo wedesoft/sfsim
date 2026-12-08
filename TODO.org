@@ -10,6 +10,7 @@
 *** DONE lift due to pitch rate to high
 *** DONE g-meter (dial?)
 *** TODO vertical acceleration/z-acceleration
+*** TODO heading tape
 *** TODO horizon
 **** TODO switch between orbit and surface horizon
 **** TODO heading indicator for surface horizon

@@ -2126,7 +2126,7 @@
     (stroke-line canvas (+ x0 (- w margin-right)) y (+ x0 w) y thickness color)))
 
 
-(defn- draw-scale-background
+(defn- draw-tape-background
   [gui canvas canvas-rect fill-color outline-color]
   (fill-rect canvas canvas-rect 0.0 fill-color)
   (stroke-rect canvas canvas-rect 0.0 (scale gui 1.0) outline-color))
@@ -2165,7 +2165,7 @@
     (+ cy (/ (* tick-interval (- value tick)) rounding))))
 
 
-(defn- draw-scale-readout
+(defn- draw-tape-readout
   [canvas layout format-string value fill-color text-color]
   (let [{:keys [font ^double x0 ^double cy
                 ^long digit-height ^long digit-height2 ^long digit-width
@@ -2179,7 +2179,7 @@
 
 
 (defn draw-speed
-  "Draw speed scale"
+  "Draw speed tape"
   [gui ^NkCommandBuffer canvas canvas-rect ^double speed]
   (let [layout (scale-layout gui canvas-rect 5)
         {:keys [font ^double x0 ^double cy
@@ -2197,13 +2197,13 @@
        green    0 255   0
        grey    64  64  64
        bright 202 213 197]
-      (draw-scale-background gui canvas canvas-rect bright grey)
+      (draw-tape-background gui canvas canvas-rect bright grey)
       (with-clip canvas canvas-rect
         (doseq [^long tick (range (max 0 (- nearest-tick (* rounding delta))) (+ nearest-tick (* rounding (inc delta))) rounding)]
                (let [y (scale-tick-y layout speed tick rounding)]
                  (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height tick (format-digits num-digits) grey)
                  (draw-tick-mark canvas layout y grey))))
-      (draw-scale-readout canvas layout (format-digits (dec num-digits)) (quot speed-round 10) bg green)
+      (draw-tape-readout canvas layout (format-digits (dec num-digits)) (quot speed-round 10) bg green)
       (with-rect rect (+ x0 margin-left (* digit-width (dec num-digits))) (- cy digit-height) digit-width (* 2 digit-height)
         (with-clip canvas rect
           (fill-rect canvas rect 0.0 bg)
@@ -2218,7 +2218,7 @@
 
 
 (defn draw-vertical-speed
-  "Draw vertical speed scale"
+  "Draw vertical speed tape"
   [gui ^NkCommandBuffer canvas canvas-rect ^double vertical-speed]
   (let [layout (scale-layout gui canvas-rect 6)
         {:keys [font ^double x0 ^double y0 ^double w ^double h
@@ -2254,12 +2254,12 @@
                    (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height
                                    tick (format-digits-signed num-digits) (if (>= tick 0) grey bright)))
                  (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
-        (draw-scale-readout canvas layout (format-digits-signed num-digits) vertical-speed bg green)
+        (draw-tape-readout canvas layout (format-digits-signed num-digits) vertical-speed bg green)
         (draw-readout-pointer canvas layout bg (if (>= vertical-speed 0.0) grey bright) nil)))))
 
 
 (defn draw-angle-of-attack
-  "Draw angle-of-attack speed scale"
+  "Draw angle-of-attack speed tape"
   [gui ^NkCommandBuffer canvas canvas-rect ^double angle-of-attack]
   (let [layout (scale-layout gui canvas-rect 5)
         {:keys [font ^double x0 ^double y0 ^double w ^double h
@@ -2297,7 +2297,7 @@
                                    digit-width digit-height tick (format-double-signed num-digits precision)
                                    (if (>= tick 0) grey bright)))
                  (draw-tick-mark canvas layout y (if (>= tick 0) grey bright))))
-        (draw-scale-readout canvas layout (format-double-signed num-digits precision) angle-of-attack bg green)
+        (draw-tape-readout canvas layout (format-double-signed num-digits precision) angle-of-attack bg green)
         (draw-readout-pointer canvas layout bg (if (>= angle-of-attack 0.0) grey bright) nil)))))
 
 
@@ -2329,7 +2329,7 @@
 
 
 (defn draw-height
-  "Draw height scale"
+  "Draw height tape"
   [gui ^NkCommandBuffer canvas canvas-rect ^double height]
   (let [layout (scale-layout gui canvas-rect 6)
         {:keys [font ^double y0 ^double h ^long digit-height2 ^long tick-interval]}
@@ -2341,7 +2341,7 @@
        green    0 255   0
        grey    64  64  64
        bright 202 213 197]
-      (draw-scale-background gui canvas canvas-rect bright grey)
+      (draw-tape-background gui canvas canvas-rect bright grey)
       (with-clip canvas canvas-rect
         (loop [tick nearest-tick y (scale-tick-y layout height nearest-tick rounding)]
               (when (>= (+ y digit-height2) y0)
@@ -2351,12 +2351,12 @@
               (when (< (- y digit-height2) (+ y0 h))
                 (draw-height-tick canvas font layout y tick grey)
                 (recur (- tick (height-rounding (dec tick))) (+ y tick-interval))))
-        (draw-scale-readout canvas layout format-string (subs (float-str height) 1) bg green)
+        (draw-tape-readout canvas layout format-string (subs (float-str height) 1) bg green)
         (draw-readout-pointer canvas layout bg grey nil)))))
 
 
 (defn draw-dynamic-pressure
-  "Draw dynamic-pressure scale"
+  "Draw dynamic-pressure tape"
   [gui ^NkCommandBuffer canvas canvas-rect ^double dynamic-pressure]
   (let [layout (scale-layout gui canvas-rect 5)
         {:keys [font ^double x0 ^long digit-height ^long digit-height2
@@ -2371,13 +2371,13 @@
        green    0 255   0
        grey    64  64  64
        bright 202 213 197]
-      (draw-scale-background gui canvas canvas-rect bright grey)
+      (draw-tape-background gui canvas canvas-rect bright grey)
       (with-clip canvas canvas-rect
         (doseq [^long tick (range (max 0 (- nearest-tick (* rounding delta))) (+ nearest-tick (* rounding (inc delta))) rounding)]
                (let [y (scale-tick-y layout dynamic-pressure tick rounding)]
                  (draw-formatted canvas font (+ x0 margin-left) (- y digit-height2) digit-width digit-height tick (format-digits num-digits) grey)
                  (draw-tick-mark canvas layout y grey))))
-      (draw-scale-readout canvas layout (format-digits num-digits) dynamic-pressure-round bg green)
+      (draw-tape-readout canvas layout (format-digits num-digits) dynamic-pressure-round bg green)
       (draw-readout-pointer canvas layout bg grey nil))))
 
 
