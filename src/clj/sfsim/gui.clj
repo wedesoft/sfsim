@@ -2132,6 +2132,63 @@
   (stroke-rect canvas canvas-rect 0.0 (scale gui 1.0) outline-color))
 
 
+(defn draw-heading
+  "Draw a horizontal, cyclical heading tape"
+  [gui ^NkCommandBuffer canvas ^NkRect canvas-rect ^double heading]
+  (let [font           (::bitmap-font gui)
+        x0             (.x canvas-rect)
+        y0             (.y canvas-rect)
+        w              (.w canvas-rect)
+        h              (.h canvas-rect)
+        cx             (+ x0 (/ w 2.0))
+        digit-width    (long (scale gui 9))
+        digit-height   (long (scale gui 18))
+        tick-spacing   (long (scale gui 80))
+        triangle-size  (long (scale gui 4))
+        thickness      (scale gui 1)
+        label-y        (+ y0 (long (scale gui 6)))
+        normalized     (mod heading 360.0)
+        nearest-tick   (long (* 5 (floor (/ normalized 5.0))))
+        first-tick     (- nearest-tick 60)
+        readout        (mod (long (round normalized)) 360)
+        triangle       [[(- cx triangle-size) label-y]
+                        [cx (- label-y triangle-size)]
+                        [(+ cx triangle-size) label-y]]
+        rectangle      [[(+ cx (* 2 digit-width)) label-y]
+                        [(+ cx (* 2 digit-width)) (+ label-y digit-height)]
+                        [(- cx (* 2 digit-width)) (+ label-y digit-height)]
+                        [(- cx (* 2 digit-width)) label-y]]]
+    (with-colors
+      [bg       0   0   0
+       green    0 255   0
+       grey    64  64  64
+       bright 202 213 197]
+      (draw-tape-background gui canvas canvas-rect bright grey)
+      (with-clip canvas canvas-rect
+        (doseq [^long offset (range 25)]
+               (let [tick       (+ first-tick (* 5 offset))
+                     x          (+ cx (* (- (double tick) normalized) (/ tick-spacing 10.0)))
+                     major?     (= 0 (mod tick 10))
+                     tick-size  (scale gui (if major? 7 4))]
+                 (when major?
+                   (draw-text-center canvas (- x (* 1.5 digit-width)) label-y
+                                     (* 3 digit-width) digit-height
+                                     (format "%03d" (mod (long tick) 360)) font grey))
+                 (stroke-line canvas x y0 x (+ y0 tick-size)
+                              thickness grey)))
+        (fill-polygon canvas [[(- cx (scale gui 4.0)) (+ y0 (scale gui 8.0))]
+                              [(+ cx (scale gui 4.0)) (+ y0 (scale gui 8.0))]
+                              [cx (+ y0 (scale gui 13.0))]]
+                      green)
+        (with-rect readout-rect (- cx (* 2 digit-width)) label-y (* 4 digit-width) digit-height
+          (fill-rect canvas readout-rect 0.0 bg)
+          (fill-polygon canvas triangle bg)
+          (stroke-polygon canvas (concat rectangle triangle) thickness grey)
+          (draw-text-center canvas (- cx (* 2 digit-width)) label-y
+                            (* 4 digit-width) digit-height
+                            (format "%03d" readout) font green))))))
+
+
 (defn- scale-layout
   "Calculate the shared geometry and styling for a numeric scale"
   [gui ^NkRect canvas-rect num-digits]

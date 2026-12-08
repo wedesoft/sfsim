@@ -494,7 +494,7 @@
              => (is-image (format "test/clj/sfsim/fixtures/gui/controls-%d.png" s) 0.10)))
 
 
-(tabular "Display speed scale"
+(tabular "Display speed tape"
          (fact
            (widget-test gui canvas rect (+ 8 6 12 (* 5 9)) 168 (draw-speed gui canvas rect ?speed))
            => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
@@ -512,7 +512,7 @@
          10.7   "speed-10-7.png")
 
 
-(tabular "Display vertical speed scale"
+(tabular "Display vertical speed tape"
          (fact
            (widget-test gui canvas rect (+ 6 (* 6 9) 12 8) 168 (draw-vertical-speed gui canvas rect ?vertical-speed))
            => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
@@ -542,7 +542,7 @@
        (height-rounding 100000) => 100000)
 
 
-(tabular "Display height scale"
+(tabular "Display height tape"
          (fact
            (widget-test gui canvas rect (+ 6 (* 6 9) 12 8) 168 (draw-height gui canvas rect ?height))
            => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
@@ -555,7 +555,7 @@
          9999.0  "height-9999.png")
 
 
-(tabular "Display angle-of-attack scale"
+(tabular "Display angle-of-attack tape"
          (fact
            (widget-test gui canvas rect (+ 6 (* 5 9) 12 8) 168 (draw-angle-of-attack gui canvas rect ?angle-of-attack))
            => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
@@ -569,7 +569,7 @@
          -20.0            "angle-of-attack-neg-20.png")
 
 
-(tabular "Display angle-of-attack scale"
+(tabular "Display angle-of-attack tape"
          (fact
            (widget-test gui canvas rect (+ 128 8) (+ 128 8) (draw-acceleration gui canvas rect (* units/gravitation ?acceleration)))
            => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
@@ -583,7 +583,7 @@
          -2.0           "acceleration-neg-2-0.png")
 
 
-(tabular "Display dynamic pressure scale"
+(tabular "Display dynamic pressure tape"
          (fact
            (widget-test gui canvas rect (+ 6 (* 5 9) 12 8) 168 (draw-dynamic-pressure gui canvas rect ?dynamic-pressure))
            => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
@@ -591,6 +591,16 @@
             0.0           "dynamic-pressure-0.png"
           150.0           "dynamic-pressure-150.png"
          3000.0           "dynamic-pressure-3000.png")
+
+
+(tabular "Display heading tape"
+         (fact
+           (widget-test gui canvas rect (+ 256 8) (+ 32 8) (draw-heading gui canvas rect ?heading))
+           => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
+         ?heading  ?result
+          0.0       "heading-0.png"
+          5.0       "heading-5.png"
+         -5.0       "heading-neg-5.png")
 
 
 (def speed-height-settings {:sfsim.gui/speed 25.0 :sfsim.gui/vertical-speed -20.0 :sfsim.gui/height 1234.0})
@@ -625,9 +635,6 @@
                  (render-nuklear-gui gui (quot 264 s) (quot 264 s))
                  (destroy-nuklear-gui-with-font gui)))
              => (is-image (format "test/clj/sfsim/fixtures/gui/aerodynamic-%d.png" s) 0.10)))
-
-
-
 
 
 (facts "Display flash message"
