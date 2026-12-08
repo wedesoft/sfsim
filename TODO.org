@@ -8,7 +8,8 @@
 *** DONE Angle of Attack (color negative part of scale)
 *** DONE dynamic pressure
 *** DONE lift due to pitch rate to high
-*** TODO vertical acceleration/z-acceleration, g-meter (dial?)
+*** DONE g-meter (dial?)
+*** TODO vertical acceleration/z-acceleration
 *** TODO horizon
 **** TODO switch between orbit and surface horizon
 **** TODO heading indicator for surface horizon
