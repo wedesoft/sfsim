@@ -15,7 +15,6 @@
     [sfsim.config :as config]
     [sfsim.version :refer (version)]
     [sfsim.physics :as physics]
-    [sfsim.aerodynamics :as aerodynamics]
     [sfsim.matrix :refer (quaternion->matrix)]
     [sfsim.astro :as astro]
     [sfsim.util :refer (slurp-byte-buffer dissoc-in ignore-nil-> invert-map sqr)]
@@ -2144,7 +2143,6 @@
         x0             (.x canvas-rect)
         y0             (.y canvas-rect)
         w              (.w canvas-rect)
-        h              (.h canvas-rect)
         cx             (+ x0 (/ w 2.0))
         digit-width    (long (scale gui 9))
         digit-height   (long (scale gui 18))
@@ -2153,7 +2151,7 @@
         thickness      (scale gui 1)
         label-y        (+ y0 (long (scale gui 6)))
         normalized     (mod heading 360.0)
-        nearest-tick   (long (* 5 (floor (/ normalized 5.0))))
+        nearest-tick   (long (* 5 (floor (/ ^double normalized 5.0))))
         first-tick     (- nearest-tick 60)
         readout        (mod (long (round normalized)) 360)
         triangle       [[(- cx triangle-size) label-y]
@@ -2172,7 +2170,7 @@
       (with-clip canvas canvas-rect
         (doseq [^long offset (range 25)]
                (let [tick       (+ first-tick (* 5 offset))
-                     x          (+ cx (* (- (double tick) normalized) (/ tick-spacing 10.0)))
+                     x          (+ cx (* (- ^long tick ^double normalized) (/ tick-spacing 10.0)))
                      major?     (= 0 (mod tick 10))
                      tick-size  (scale gui (if major? 7 4))]
                  (when major?
@@ -2485,7 +2483,7 @@
             cos-angle      (cos angle)
             sin-angle      (sin angle)
             rotate-point   (fn [[^double dx ^double dy]] [(+ cx (- (* radius0 cos-angle dx) (* radius0 sin-angle dy)))
-                                                          (+ cy (+ (* radius0 sin-angle dx) (* radius0 cos-angle dy)))])
+                                                          (+ cy (* radius0 sin-angle dx) (* radius0 cos-angle dy))])
             rotated-points (fn [points] (map rotate-point points))]
         (fill-polygon canvas (rotated-points [[0.6 0.1] [1.0 0] [0.6 -0.1]]) green)
         (fill-polygon canvas (rotated-points [[0.0 0.025] [0.6 0.025] [0.6 -0.025] [0.0 -0.025]]) green)))))
@@ -2560,7 +2558,7 @@
               (with-rect rect (+ x0 (quot (- w3 dyn-width shift) 2)) (+ y0 margin (scale gui text-height))
                 dyn-width (- h (* 2 margin) (scale gui text-height))
                 (draw-dynamic-pressure gui canvas rect (::dynamic-pressure settings)))
-              (draw-text-center canvas (+ x0 w3) (+ y0 margin) w3 (scale gui text-height) "acc m/s²" font title)
+              (draw-text-center canvas (+ x0 w3) (+ y0 margin) w3 (scale gui text-height) "acc g" font title)
               (with-rect rect (+ x0 w3 (quot (- w3 acc-width) 2)) (+ y0 margin (scale gui text-height))
                 acc-width acc-width
                 (draw-acceleration gui canvas rect (::acceleration settings)))
