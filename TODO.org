@@ -10,12 +10,10 @@
 *** DONE lift due to pitch rate to high
 *** DONE g-meter (dial?)
 *** TODO vertical acceleration/z-acceleration
-*** TODO heading tape
+*** DONE heading tape
 **** DONE heading tape
-**** TODO determine heading
-*** TODO horizon
-**** TODO switch between orbit and surface horizon
-**** TODO heading indicator for surface horizon
+**** DONE determine heading
+*** TODO switch between orbit and surface horizon
 ** TODO world map
 ** TODO manual surface mode / orbit mode / docking mode switch
 ** TODO change to flat clouds at distance
