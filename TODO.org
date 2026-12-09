@@ -14,6 +14,7 @@
 **** DONE heading tape
 **** DONE determine heading
 *** TODO switch between orbit and surface horizon
+** TODO instruments should not extend beyond screen width
 ** TODO world map
 ** TODO manual surface mode / orbit mode / docking mode switch
 ** TODO change to flat clouds at distance
