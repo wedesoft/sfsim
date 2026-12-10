@@ -3,6 +3,7 @@
 
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
+** TODO Bloom or glare for sun
 ** TODO displays
 *** TODO vertical acceleration (second derivative of height)
 *** TODO switch between orbit and surface horizon
@@ -162,7 +163,6 @@
 **** TODO load-tile-into-opengl should use program instead of programs
 **** TODO Decal pass: overwrite/blend colors and normals
 **** TODO Render localized lights using blending
-**** TODO Bloom or glare for sun
 **** TODO Investigate cloud color / shadowing for distant clouds
 **** TODO Move object shadow-map position computation into scene-shadow code
 **** TODO Remove texture-offset and scene-shadow-matrices from render-scene
