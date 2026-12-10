@@ -4,6 +4,17 @@
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
 ** TODO Bloom or glare for sun
+*** TODO HDR rendering with fixed exposure
+    Render lighting to an RGBA16F framebuffer and tone-map to the screen before
+    drawing the UI. Tune the Sun, sky, and terrain with fixed exposure first.
+*** TODO Add subtle bloom
+    Downsample and blur bright regions in linear HDR, then blend before
+    tone-mapping. Keep the solar disc sharp and use a restrained halo.
+*** TODO Add adaptive exposure
+    Estimate scene luminance before bloom, using a percentile or trimmed log
+    average so the small solar disc does not drive exposure. Clamp exposure and
+    adapt faster to brightness than darkness; retain fixed exposure for tuning
+    and screenshots.
 ** TODO displays
 *** TODO vertical acceleration (second derivative of height)
 *** TODO switch between orbit and surface horizon
@@ -513,4 +524,3 @@
   - Show atmospheric reentry, close calls, thruster mechanics
   - Lead with dynamic cockpit action or takeoff within first 2 seconds
   - Use short clips of launches, landings, dramatic crashes
-
