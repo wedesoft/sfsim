@@ -442,7 +442,7 @@
 (defn lift-from-pitch-rate
   "Change of lift due to pitch rate"
   ^double [{::keys [^double alpha ^double beta ^double speed]} ^Vec3 rotation ^double density]
-    (* (* ^double C-l-q ^double chord ^double (rotation 1)) 0.5 density speed ^double reference-area
+    (* ^double C-l-q ^double chord ^double (rotation 1) 0.5 density speed ^double reference-area
        (cos alpha) (cos beta)))
 
 
