@@ -112,7 +112,7 @@
           desktop-height (.height ^GLFWVidMode mode)]
       (destroy-gui @gui)
       (if fullscreen
-        (let [scale (double (/ desktop-height ^long window-height))]
+        (let [scale (double (min (/ desktop-height ^long window-height) (/ desktop-width ^long window-width)))]
           (GLFW/glfwSetWindowMonitor window 0 0 0 desktop-width desktop-height GLFW/GLFW_DONT_CARE)
           (reset! gui (make-gui scale)))
         (do

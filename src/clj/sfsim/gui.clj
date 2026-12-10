@@ -2569,9 +2569,10 @@
 
 
 (defn information-display
-  [gui _w h state frametime time-lapse]
+  [gui w h state frametime time-lapse]
   (let [controls (-> state :input :sfsim.input/controls)
         font     (::bitmap-font gui)
+        cx       (quot ^long w 2)
         text     (format "%s%s%s, fps = %5.1f, time x = %2d"
                          (if (:sfsim.input/rcs controls) "RCS" "aerofoil")
                          (if (:sfsim.input/brake controls) ", brake"
@@ -2580,15 +2581,15 @@
                          (/ 1.0 ^double frametime)
                          time-lapse)]
     (without-window-padding gui
-      (nuklear-window gui "Orbit" (scale gui 0) (- ^long h (scale gui 256))
+      (nuklear-window gui "Orbit" (- cx (scale gui 640)) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (orbit-mfd gui (physics/orbital-parameters config/planet-config (:physics state))))
-      (nuklear-window gui "Controls" (scale gui 256) (- ^long h (scale gui 256))
+      (nuklear-window gui "Controls" (- cx (scale gui 384)) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (controls-mfd gui controls))
-      (nuklear-window gui "Speed" (scale gui 512) (- ^long h (scale gui 256))
+      (nuklear-window gui "Speed" (- cx (scale gui 128)) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (speed-height-mfd gui {::speed (physics/get-display-speed (:physics state))
@@ -2596,13 +2597,13 @@
                                              ::height (physics/get-height (:physics state) config/planet-config)
                                              ::heading (to-degrees (:heading (physics/get-geographic (:physics state)
                                                                                                      config/planet-config)))}))
-      (nuklear-window gui "AoA" (scale gui 768) (- ^long h (scale gui 256))
+      (nuklear-window gui "AoA" (+ cx (scale gui 128)) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (aerodynamic-mfd gui {::angle-of-attack (physics/get-display-angle-of-attack (:physics state))
                                             ::dynamic-pressure (physics/get-display-dynamic-pressure (:physics state) config/planet-config)
                                             ::acceleration (mag (physics/get-display-acceleration (:physics state)))}))
-      (nuklear-window gui "Navball" (scale gui 1024) (- ^long h (scale gui 256))
+      (nuklear-window gui "Navball" (+ cx (scale gui 384)) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (navball-prepare gui (physics/orbit-orientation (:physics state)))
