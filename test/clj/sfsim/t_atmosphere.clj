@@ -823,7 +823,7 @@ vec3 surface_radiance_function(vec3 point, vec3 light_direction)
                    vao               (make-vertex-array-object geometry-program indices vertices variables)
                    origin            (vec3 ?x ?y ?z)
                    camera-to-world   (transformation-matrix (rotation-matrix-3d-x ?rotation) origin)
-                   projection        (projection-matrix 256 256 0.5 1.5 (/ PI 3))
+                   projection        (projection-matrix 256 256 0.5 1.5 ?fov)
                    geometry-buffers  (make-geometry-buffers 256 256)
                    lighting-program  (make-lighting-program ?cloud)
                    transmittance     (make-vector-texture-2d :sfsim.texture/linear :sfsim.texture/clamp
@@ -866,15 +866,15 @@ vec3 surface_radiance_function(vec3 point, vec3 light_direction)
                (destroy-geometry-buffers geometry-buffers)
                (destroy-vertex-array-object vao)
                (destroy-program geometry-program))))
-         ?x ?y              ?z                        ?rotation   ?lx ?ly       ?lz           ?cloud ?result
-         0  0               (- 0 radius max-height 1) 0.0         0   0         -1            0.0    "sun.png"
-         0  0               (- 0 radius max-height 1) 0.0         0   0          1            0.0    "space.png"
-         0  0               (* 2.5 radius)            0.0         0   1          0            0.0    "haze.png"
-         0  radius          (* 0.5 radius)            0.0         0   0         -1            0.0    "sunset.png"
-         0  (+ radius 1000) 0                         0.0         0   (sin 0.1) (- (cos 0.1)) 0.0    "sunset2.png"
-         0  0               (- 0 radius 2)            0.0         0   0         -1            0.0    "inside.png"
-         0  (* 3 radius)    0                         (* -0.5 PI) 0   1          0            0.0    "yview.png"
-         0  (+ radius 1000) 0                         0.0         0   (sin 0.1) (- (cos 0.1)) 0.5    "cloudy.png")
+         ?x ?y              ?z                        ?rotation   ?fov     ?lx ?ly       ?lz           ?cloud ?result
+         0  0               (- 0 radius max-height 1) 0.0         (/ PI 12) 0   0         -1            0.0    "sun.png"
+         0  0               (- 0 radius max-height 1) 0.0         (/ PI  3) 0   0          1            0.0    "space.png"
+         0  0               (* 2.5 radius)            0.0         (/ PI  3) 0   1          0            0.0    "haze.png"
+         0  radius          (* 0.5 radius)            0.0         (/ PI 12) 0   0         -1            0.0    "sunset.png"
+         0  (+ radius 1000) 0                         0.0         (/ PI 12) 0   (sin 0.1) (- (cos 0.1)) 0.0    "sunset2.png"
+         0  0               (- 0 radius 2)            0.0         (/ PI 12) 0   0         -1            0.0    "inside.png"
+         0  (* 3 radius)    0                         (* -0.5 PI) (/ PI  3) 0   1          0            0.0    "yview.png"
+         0  (+ radius 1000) 0                         0.0         (/ PI  3) 0   (sin 0.1) (- (cos 0.1)) 0.5    "cloudy.png")
 
 
 (def phase-probe
