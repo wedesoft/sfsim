@@ -4,6 +4,7 @@
 uniform float z_far;
 <% ) %>
 <% (if full %>
+uniform mat4 camera_to_world;
 uniform vec3 light_direction;
 uniform float specular;
 <% ) %>
@@ -45,7 +46,7 @@ void main()
   diffuse_material = vec4(0, 0, 0, 0);
   metallic_material = 0.0;
   specular_material = 1.0;
-  vec3 incoming = sun_color(direction);
+  vec3 incoming = sun_color(mat3(camera_to_world) * direction);
   emissive_material = vec4(incoming, 0);
 <% ) %>
 }

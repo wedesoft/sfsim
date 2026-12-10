@@ -702,18 +702,21 @@
 
 (defn make-atmosphere-render-vars
   "Create atmosphere render variables for rendering full geometry"
-  [width height vfov light-direction]
+  [width height vfov camera-to-world light-direction]
   {:sfsim.render/projection (projection-matrix width height 1.0 2.0 vfov)
-   :sfsim.render/light-direction light-direction})
+   :sfsim.render/light-direction light-direction
+   :sfsim.render/camera-to-world camera-to-world})
 
 
 (defn render-full-atmosphere-geometry
   "Render atmospheric direction vectors and emissive geometry buffer"
   [{::keys [program vao]} render-vars]
   (let [projection      (:sfsim.render/projection render-vars)
-        light-direction (:sfsim.render/light-direction render-vars)]
+        light-direction (:sfsim.render/light-direction render-vars)
+        camera-to-world (:sfsim.render/camera-to-world render-vars)]
     (use-program program)
     (uniform-matrix4 program "inverse_projection" (inverse projection))
+    (uniform-matrix4 program "camera_to_world" camera-to-world)
     (uniform-vector3 program "light_direction" light-direction)
     (uniform-float program "specular" 500.0)
     (render-quads vao)))

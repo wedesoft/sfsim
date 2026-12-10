@@ -140,7 +140,8 @@
                                                                model-config model-vars))
         cloud-render-vars      (clouds/make-cloud-render-vars render-config planet-render-vars width height camera-position
                                                               camera-orientation light-direction object-position object-orientation)
-        atmosphere-render-vars (atmosphere/make-atmosphere-render-vars width height vfov light-direction)
+        camera-to-world        (matrix/transformation-matrix (matrix/quaternion->matrix camera-orientation) camera-position)
+        atmosphere-render-vars (atmosphere/make-atmosphere-render-vars width height vfov camera-to-world light-direction)
         geometry-buffers       (model/make-geometry-buffers width height)]
     {::width                  width
      ::height                 height
