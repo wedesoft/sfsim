@@ -836,8 +836,8 @@ vec3 surface_radiance_function(vec3 point, vec3 light_direction)
                (render-geometry geometry-buffers
                                 (use-program geometry-program)
                                 (uniform-matrix4 geometry-program "inverse_projection" (inverse projection))
+                                (uniform-matrix4 geometry-program "camera_to_world" camera-to-world)
                                 (uniform-vector3 geometry-program "light_direction" (vec3 ?lx ?ly ?lz))
-                                (uniform-float geometry-program "specular" 500.0)
                                 (render-quads vao))
                (render-to-image 256 256 false
                                 (render-lighting geometry-buffers lighting-program (count lighting-textures)

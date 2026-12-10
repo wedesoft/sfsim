@@ -718,7 +718,6 @@
     (uniform-matrix4 program "inverse_projection" (inverse projection))
     (uniform-matrix4 program "camera_to_world" camera-to-world)
     (uniform-vector3 program "light_direction" light-direction)
-    (uniform-float program "specular" 500.0)
     (render-quads vao)))
 
 
