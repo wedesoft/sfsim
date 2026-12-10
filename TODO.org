@@ -3,19 +3,11 @@
 
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
-** TODO speed indicator
-*** DONE Method to get display speed in orbit or surface system for better AoA values
-*** DONE Angle of Attack (color negative part of scale)
-*** DONE dynamic pressure
-*** DONE lift due to pitch rate to high
-*** DONE g-meter (dial?)
-*** TODO vertical acceleration/z-acceleration
-*** DONE heading tape
-**** DONE heading tape
-**** DONE determine heading
+** TODO displays
+*** TODO vertical acceleration (second derivative of height)
 *** TODO switch between orbit and surface horizon
+*** TODO world map
 ** TODO instruments should not extend beyond screen width
-** TODO world map
 ** TODO manual surface mode / orbit mode / docking mode switch
 ** TODO change to flat clouds at distance
 *** TODO high-res clouds with temporal averaging
