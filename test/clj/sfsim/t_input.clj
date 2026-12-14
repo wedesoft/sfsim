@@ -72,6 +72,21 @@
          (@state :sfsim.input/menu) => false))
 
 
+(facts "Toggle the flight-control reference"
+       (let [state    (atom (make-initial-state))
+             mappings (get-in @state [:sfsim.input/mappings :sfsim.input/keyboard])
+             action   (mappings GLFW/GLFW_KEY_F1)]
+         action => :sfsim.input/toggle-control-reference
+         (get-key-name GLFW/GLFW_KEY_F1) => "F1"
+         (:sfsim.input/control-reference-visible @state) => false
+         (swap! state simulator-key action GLFW/GLFW_PRESS 0)
+         (:sfsim.input/control-reference-visible @state) => true
+         (swap! state simulator-key action GLFW/GLFW_RELEASE 0)
+         (:sfsim.input/control-reference-visible @state) => true
+         (swap! state simulator-key action GLFW/GLFW_PRESS 0)
+         (:sfsim.input/control-reference-visible @state) => false))
+
+
 (def gui-key (atom nil))
 
 
@@ -123,7 +138,7 @@
                   (-> event-buffer
                       (add-key-event GLFW/GLFW_KEY_ESCAPE GLFW/GLFW_PRESS 0)
                       (add-key-event GLFW/GLFW_KEY_ESCAPE GLFW/GLFW_RELEASE 0))
-                      handler)
+                  handler)
            (:sfsim.input/menu @state) => false
            ; Test no gear operation when menu is shown
            (swap! state assoc :sfsim.input/menu true)
