@@ -304,15 +304,19 @@
   `(with-open [stack# (MemoryStack/stackPush)]
      (let [rect#    (NkRect/malloc stack#)
            context# (::context ~gui)]
-       (when (Nuklear/nk_begin ^NkContext context# ~title (Nuklear/nk_rect ~x ~y ~width ~height rect#)
-                               ~(case decoration
-                                  :dialog `(bit-or Nuklear/NK_WINDOW_BORDER Nuklear/NK_WINDOW_TITLE
-                                                   Nuklear/NK_WINDOW_NO_SCROLLBAR)
-                                  :window `(bit-or Nuklear/NK_WINDOW_BORDER Nuklear/NK_WINDOW_TITLE)
-                                  :widget `Nuklear/NK_WINDOW_NO_SCROLLBAR))
-         (let [result# (do ~@body)]
-           (Nuklear/nk_end context#)
-           result#)))))
+       (let [visible# (Nuklear/nk_begin ^NkContext context# ~title (Nuklear/nk_rect ~x ~y ~width ~height rect#)
+                                        ~(case decoration
+                                           :dialog `(bit-or Nuklear/NK_WINDOW_BORDER Nuklear/NK_WINDOW_TITLE
+                                                            Nuklear/NK_WINDOW_NO_SCROLLBAR)
+                                           :window `(bit-or Nuklear/NK_WINDOW_BORDER Nuklear/NK_WINDOW_TITLE)
+                                           :reference `(bit-or Nuklear/NK_WINDOW_BORDER Nuklear/NK_WINDOW_TITLE
+                                                               Nuklear/NK_WINDOW_NO_INPUT
+                                                               Nuklear/NK_WINDOW_NO_SCROLLBAR)
+                                           :widget `Nuklear/NK_WINDOW_NO_SCROLLBAR))]
+         (try
+           (when visible# (do ~@body))
+           (finally
+             (Nuklear/nk_end context#)))))))
 
 
 (defmacro without-window-padding
@@ -1133,6 +1137,49 @@
                         (assoc-in [:gui-state ::menu] main-dialog))))))
 
 
+(def control-reference-rows
+  [[[:sfsim.input/elevator-down "Pitch down" nil] [:sfsim.input/elevator-up "Pitch up" nil]]
+   [[:sfsim.input/aileron-left "Roll left" nil] [:sfsim.input/aileron-right "Roll right" nil]]
+   [[:sfsim.input/rudder-left "Yaw left" nil] [:sfsim.input/rudder-right "Yaw right" nil]]
+   [[:sfsim.input/throttle-decrease "Throttle down" nil] [:sfsim.input/throttle-increase "Throttle up" nil]]
+   [[:sfsim.input/gear "Gear" nil] [:sfsim.input/brake "Brake" nil]]
+   [[:sfsim.input/brake "Parking brake" "Shift+"] [:sfsim.input/air-brake "Air brake" nil]]
+   [[:sfsim.input/rcs "RCS / aerofoil" nil] [:sfsim.input/pause "Pause" nil]]
+   [[:sfsim.input/camera-reset "Reset view" nil] [:sfsim.input/time-lapse-reset "Time x1" nil]]])
+
+
+(defn control-reference-key
+  "Format a control's current keyboard binding for the compact reference"
+  [mappings control modifier]
+  (if-let [key (mappings control)]
+          (str modifier (get-key-name key))
+          "Unbound"))
+
+
+(defn control-reference
+  "Draw the compact, non-interactive flight-control quick reference"
+  [state gui {:keys [^long window-width]}]
+  (let [mappings (invert-map (get-in state [:input :sfsim.input/mappings :sfsim.input/keyboard]))
+        width    (scale gui 360)
+        height   (scale gui (+ ^long title-height (* (+ ^long text-row-height) 10) ^long (* 4 padding)))
+        x        (- window-width width (scale gui 10))
+        y        (scale gui 10)]
+    (nuklear-window
+      gui "Flight controls (F1 to hide)" x y width height :reference
+      (doseq [[left right] control-reference-rows]
+             (layout-row gui (scale gui text-row-height) 4
+                         (layout-row-push gui 0.34)
+                         (text-label gui (second left))
+                         (layout-row-push gui 0.18)
+                         (text-label gui (control-reference-key mappings (first left) (nth left 2)))
+                         (layout-row-push gui 0.34)
+                         (text-label gui (second right))
+                         (layout-row-push gui 0.14)
+                         (text-label gui (control-reference-key mappings (first right) (nth right 2)))))
+      (layout-row-dynamic gui (scale gui text-row-height) 1)
+      (text-label gui "All keys: Esc > Keyboard"))))
+
+
 (defn keyboard-dialog
   [state gui {:keys [^long window-width ^long window-height]}]
   (let [mappings (invert-map (get-in state [:input :sfsim.input/mappings :sfsim.input/keyboard]))]
@@ -1148,6 +1195,7 @@
                            (layout-row-dynamic gui (scale gui text-row-height) 2)
                            (doseq [[control-key control-name]
                                    [[:sfsim.input/menu                            "Toggle menu"             ]
+                                    [:sfsim.input/toggle-control-reference        "Toggle control reference"]
                                     ["Alt-Return"                                 "Toggle fullscreen"       ]
                                     [:sfsim.input/pause                           "Pause/unpause"           ]
                                     [:sfsim.input/time-lapse-slow-down            "Time lapse slow down"    ]
@@ -2570,16 +2618,19 @@
 
 (defn information-display
   [gui w h state frametime time-lapse]
-  (let [controls (-> state :input :sfsim.input/controls)
-        font     (::bitmap-font gui)
-        cx       (quot ^long w 2)
-        text     (format "%s%s%s, fps = %5.1f, time x = %2d"
-                         (if (:sfsim.input/rcs controls) "RCS" "aerofoil")
-                         (if (:sfsim.input/brake controls) ", brake"
-                           (if (:sfsim.input/parking-brake controls) ", parking brake" ""))
-                         (if (:sfsim.input/air-brake controls) ", air brake" "")
-                         (/ 1.0 ^double frametime)
-                         time-lapse)]
+  (let [controls  (-> state :input :sfsim.input/controls)
+        font      (::bitmap-font gui)
+        cx        (quot ^long w 2)
+        base-text (format "%s%s%s, fps = %5.1f, time x = %2d"
+                          (if (:sfsim.input/rcs controls) "RCS" "aerofoil")
+                          (if (:sfsim.input/brake controls) ", brake"
+                            (if (:sfsim.input/parking-brake controls) ", parking brake" ""))
+                          (if (:sfsim.input/air-brake controls) ", air brake" "")
+                          (/ 1.0 ^double frametime)
+                          time-lapse)
+        text      (str base-text (when (and (not (-> state :input :sfsim.input/control-reference-visible))
+                                            (not (-> state :input :sfsim.input/menu)))
+                                   ", F1: controls"))]
     (without-window-padding gui
       (nuklear-window gui "Orbit" (- cx (scale gui 640)) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
@@ -2608,7 +2659,7 @@
                       (layout-row-dynamic gui (scale gui 256) 1)
                       (navball-prepare gui (physics/orbit-orientation (:physics state)))
                       (navball-mfd gui (physics/rotation-rates (:physics state))))
-      (when-let [message (or (-> state :gui-state ::message-text) (when (-> state :input :sfsim.input/pause) "Pause"))]
+      (when-let [message (or (-> state :gui-state ::message-text) (when (-> state :input :sfsim.input/pause) "Pause (P to unpause)"))]
                 (let [tw2 (text-width message font)]
                   (nuklear-window gui "Pause" (scale gui 10) (scale gui (+ 20 ^long text-height)) tw2 (scale gui text-row-height) :widget
                                   (layout-row-dynamic gui (scale gui text-row-height) 1)
