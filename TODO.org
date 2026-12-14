@@ -5,14 +5,19 @@
 
 ** TODO tutorial (keyboard widget, show next key to press, joystick, commands)
 *** TODO On-screen control overlay / Quick-reference card (with hotkey to hide/show)
-*** TODO post-crash summary
+*** TODO post-crash summary (e.g., touchdown vertical speed, thermal/dynamic pressure limit)
 *** TODO restarting using one click or keypress
-*** TODO Scenarios selection at beginning:
-**** TODO Launch
-**** TODO In Orbit (Deorbit Practice)
-**** TODO Final Approach (Landing Practice)
-**** TODO pause menu with guide on how to fly
-**** TODO guidance needles
+*** TODO Scenarios selection at beginning (pose, fuel, objective text)
+**** TODO Create Scenario 1: Final Approach & Landing (~3 min, Beginner)
+**** TODO Create Scenario 2: Free Flight / Suborbital Hop (~5 min, Beginner)
+**** TODO Create Scenario 3: Reentry & Glide to Spaceport (~10 min, Intermediate)
+**** TODO Create Scenario 4: Orbital Circularization & Maneuvers (~5 min, Intermediate)
+**** TODO Create Scenario 5: Full SSTO Mission - Runway to Orbit (15+ min, Full Mission)
+**** TODO Display duration, difficulty, and focus tags on scenario cards
+**** TODO Show 1-sentence objective banner upon scenario load
+*** TODO pause menu with quickstert guide on how to fly
+*** TODO guidance neeedles for launch
+*** TODO guidance needles for reentry
 ** TODO Bloom or glare for sun
 *** TODO HDR rendering with fixed exposure
     Render lighting to an RGBA16F framebuffer and tone-map to the screen before
