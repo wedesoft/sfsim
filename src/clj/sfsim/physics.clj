@@ -70,7 +70,7 @@
 
 
 (defn state-change
-  "State change from position-dependent acceleration"
+  "State change from position and speed dependent acceleration"
   [acceleration]
   (fn [{::keys [position speed]} _dt]
     {::position speed ::speed (acceleration position speed)}))

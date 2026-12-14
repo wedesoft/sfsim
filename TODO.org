@@ -18,6 +18,10 @@
 *** TODO pause menu with quickstert guide on how to fly
 *** TODO guidance neeedles for launch
 *** TODO guidance needles for reentry
+** TODO displays
+*** TODO vertical acceleration (second derivative of height)
+*** TODO manual surface mode / orbit mode / docking mode switch
+*** TODO world map
 ** TODO Bloom or glare for sun
 *** TODO HDR rendering with fixed exposure
     Render lighting to an RGBA16F framebuffer and tone-map to the screen before
@@ -30,12 +34,7 @@
     average so the small solar disc does not drive exposure. Clamp exposure and
     adapt faster to brightness than darkness; retain fixed exposure for tuning
     and screenshots.
-** TODO displays
-*** TODO vertical acceleration (second derivative of height)
-*** TODO switch between orbit and surface horizon
-*** TODO world map
-** TODO instruments should not extend beyond screen width
-** TODO manual surface mode / orbit mode / docking mode switch
+** DONE instruments should not extend beyond screen width
 ** TODO change to flat clouds at distance
 *** TODO high-res clouds with temporal averaging
 *** TODO option to disable volumetric clouds
