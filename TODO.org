@@ -6,7 +6,11 @@
 ** TODO tutorial (keyboard widget, show next key to press, joystick, commands)
 *** TODO On-screen control overlay / Quick-reference card (with hotkey to hide/show)
 *** TODO post-crash summary
-***TODO restarting using one click or keypress
+*** TODO restarting using one click or keypress
+*** TODO Scenarios selection at beginning:
+**** TODO Launch
+**** TODO In Orbit (Deorbit Practice)
+**** TODO Final Approach (Landing Practice)
 ** TODO Bloom or glare for sun
 *** TODO HDR rendering with fixed exposure
     Render lighting to an RGBA16F framebuffer and tone-map to the screen before
