@@ -4,7 +4,7 @@
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
 ** TODO tutorial (keyboard widget, show next key to press, joystick, commands)
-*** TODO On-screen control overlay / Quick-reference card (with hotkey to hide/show)
+*** DONE On-screen control overlay / Quick-reference card (with hotkey to hide/show)
 *** TODO switch between aerofoil and RCS thruster display and remove status text in the top-left
 *** TODO post-crash summary (e.g., touchdown vertical speed, thermal/dynamic pressure limit)
 *** TODO restarting using one click or keypress
