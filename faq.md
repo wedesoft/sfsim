@@ -91,6 +91,8 @@ Andrewkn's main styles are ambient, сhillout, drone, and cinematic.
 
 *sfsim* does not use a game engine. Instead, it is built with [Clojure][4] and relies on libraries such as [LWJGL][6], [Fastmath][5], and [Jolt Physics][9]. Its celestial position calculations are based on [Skyfield][8].
 
+The Lightweight Java Game Library (LWJGL) and Jolt Physics (used by Horizon Forbidden West and Death Stranding 2) are game oriented.
+
 ### Can I use the source code in my own project?
 
 Yes, provided you comply with the terms of the [EPL-1.0][3].
