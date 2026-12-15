@@ -19,7 +19,7 @@
 **** TODO Create Scenario 5: Full SSTO Mission - Runway to Orbit (15+ min, Full Mission)
 **** TODO Display duration, difficulty, and focus tags on scenario cards
 **** TODO Show 1-sentence objective banner upon scenario load
-*** TODO pause menu with quickstert guide on how to fly
+*** TODO pause menu with quickstart guide on how to fly
 *** TODO guidance neeedles for launch
 *** TODO guidance needles for reentry
 ** TODO displays
