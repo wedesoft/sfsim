@@ -2621,16 +2621,14 @@
   (let [controls  (-> state :input :sfsim.input/controls)
         font      (::bitmap-font gui)
         cx        (quot ^long w 2)
-        base-text (format "%s%s%s, fps = %5.1f, time x = %2d"
+        text      (format "%s%s%s, fps = %5.1f, time x = %2d"
                           (if (:sfsim.input/rcs controls) "RCS" "aerofoil")
                           (if (:sfsim.input/brake controls) ", brake"
                             (if (:sfsim.input/parking-brake controls) ", parking brake" ""))
                           (if (:sfsim.input/air-brake controls) ", air brake" "")
                           (/ 1.0 ^double frametime)
                           time-lapse)
-        text      (str base-text (when (and (not (-> state :input :sfsim.input/control-reference-visible))
-                                            (not (-> state :input :sfsim.input/menu)))
-                                   ", F1: controls"))]
+        help      "F1: controls"]
     (without-window-padding gui
       (nuklear-window gui "Orbit" (- cx (scale gui 640)) (- ^long h (scale gui 256))
                       (scale gui 256) (scale gui 256) :widget
@@ -2674,9 +2672,15 @@
                                               (fill-rect canvas canvas-rect 0.0 bg)
                                               (draw-text canvas (+ x0 (/ (- w ^double tw2) 2)) y0 tw2 h message font red))))))))
     (nuklear-window gui "Information" (scale gui 10) (scale gui 10)
-                    (scale gui 720) (scale gui (* ^long text-height 1)) :widget
+                    (+ (text-width text font) (scale gui (* 2 padding))) (scale gui text-height) :widget
                     (layout-row-dynamic gui (scale gui text-row-height) 1)
-                    (text-label gui text))))
+                    (text-label gui text))
+    (when (and (not (-> state :input :sfsim.input/control-reference-visible))
+               (not (-> state :input :sfsim.input/menu)))
+      (nuklear-window gui "Help" (- w (text-width help font) (scale gui 10)) (scale gui 10)
+                      (+ (text-width help font) (scale gui (* 2 padding))) (scale gui text-height) :widget
+                      (layout-row-dynamic gui (scale gui text-row-height) 1)
+                      (text-label gui help)))))
 
 
 (defn set-flash-message
