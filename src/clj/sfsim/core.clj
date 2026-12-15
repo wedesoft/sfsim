@@ -333,6 +333,10 @@
                                                      :surface (:surface runtime)})))
                                 (gui/information-display @(:gui runtime) window-width window-height @state @frametime
                                                          (:sfsim.physics/time-lapse time-lapse-info))
+                                (when (and (-> @state :input :sfsim.input/control-reference-visible)
+                                           (not (-> @state :input :sfsim.input/menu)))
+                                  (gui/control-reference @state @(:gui runtime)
+                                                         {:window-width window-width}))
                                 (gui/render-nuklear-gui @(:gui runtime) window-width window-height)))
       (graphics/destroy-frame frame))
     (Nuklear/nk_input_begin (:sfsim.gui/context @(:gui runtime)))

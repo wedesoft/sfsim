@@ -3,12 +3,43 @@
 
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
+** TODO tutorial (keyboard widget, show next key to press, joystick, commands)
+*** DONE On-screen control overlay / Quick-reference card (with hotkey to hide/show)
+*** TODO switch between aerofoil and RCS thruster display and remove status text in the top-left
+**** TODO nicer aerofoil surfaces display [[https://pilotpulse360.com/a320-flight-controls/]], add air-brake
+**** TODO RCS status overview page
+**** TODO main engine display
+*** TODO post-crash summary (e.g., touchdown vertical speed, thermal/dynamic pressure limit)
+*** TODO restarting using one click or keypress
+*** TODO Scenarios selection at beginning (pose, fuel, objective text)
+**** TODO Create Scenario 1: Final Approach & Landing (~3 min, Beginner)
+**** TODO Create Scenario 2: Free Flight / Suborbital Hop (~5 min, Beginner)
+**** TODO Create Scenario 3: Reentry & Glide to Spaceport (~10 min, Intermediate)
+**** TODO Create Scenario 4: Orbital Circularization & Maneuvers (~5 min, Intermediate)
+**** TODO Create Scenario 5: Full SSTO Mission - Runway to Orbit (15+ min, Full Mission)
+**** TODO Display duration, difficulty, and focus tags on scenario cards
+**** TODO Show 1-sentence objective banner upon scenario load
+*** TODO pause menu with quickstart guide on how to fly
+*** TODO guidance neeedles for launch
+*** TODO guidance needles for reentry
 ** TODO displays
 *** TODO vertical acceleration (second derivative of height)
-*** TODO switch between orbit and surface horizon
+*** TODO manual surface mode / orbit mode / docking mode switch
 *** TODO world map
-** TODO instruments should not extend beyond screen width
-** TODO manual surface mode / orbit mode / docking mode switch
+** TODO Bloom or glare for sun
+*** TODO Put Sun shader under test
+*** TODO HDR rendering with fixed exposure
+    Render lighting to an RGBA16F framebuffer and tone-map to the screen before
+    drawing the UI. Tune the Sun, sky, and terrain with fixed exposure first.
+*** TODO Add subtle bloom
+    Downsample and blur bright regions in linear HDR, then blend before
+    tone-mapping. Keep the solar disc sharp and use a restrained halo.
+*** TODO Add adaptive exposure
+    Estimate scene luminance before bloom, using a percentile or trimmed log
+    average so the small solar disc does not drive exposure. Clamp exposure and
+    adapt faster to brightness than darkness; retain fixed exposure for tuning
+    and screenshots.
+** DONE instruments should not extend beyond screen width
 ** TODO change to flat clouds at distance
 *** TODO high-res clouds with temporal averaging
 *** TODO option to disable volumetric clouds
@@ -18,7 +49,6 @@
 *** TODO background LOD and tessellation level (<= 64) computation
 *** TODO foreground rendering
 ** TODO directional RCS thrust
-** TODO tutorial (keyboard widget, show next key to press, joystick, commands)
 ** TODO key names not correct on some languages
 ** TODO integration tests for different screen formats
 *** TODO black loading screen with noise instead of paused game
@@ -162,7 +192,6 @@
 **** TODO load-tile-into-opengl should use program instead of programs
 **** TODO Decal pass: overwrite/blend colors and normals
 **** TODO Render localized lights using blending
-**** TODO Bloom or glare for sun
 **** TODO Investigate cloud color / shadowing for distant clouds
 **** TODO Move object shadow-map position computation into scene-shadow code
 **** TODO Remove texture-offset and scene-shadow-matrices from render-scene
@@ -513,4 +542,3 @@
   - Show atmospheric reentry, close calls, thruster mechanics
   - Lead with dynamic cockpit action or takeoff within first 2 seconds
   - Use short clips of launches, landings, dramatic crashes
-

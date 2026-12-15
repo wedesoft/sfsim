@@ -314,6 +314,7 @@
                    (= key-number GLFW/GLFW_KEY_PAGE_DOWN) "Page Down"
                    (= key-number GLFW/GLFW_KEY_PAGE_UP) "Page Up"
                    (= key-number GLFW/GLFW_KEY_ENTER) "Enter"
+                   (= key-number GLFW/GLFW_KEY_F1) "F1"
                    (and (>= key-number GLFW/GLFW_KEY_KP_0) (<= key-number GLFW/GLFW_KEY_KP_9)) "Numpad "
                    :else "")]
     (str prefix (upper-case (or (GLFW/glfwGetKeyName key-number scancode) "")))))
@@ -326,6 +327,7 @@
    ::focus      0
    ::fullscreen true
    ::pause      true
+   ::control-reference-visible false
    ::quit       false
    ::time-lapse 1
    ::controls
@@ -351,6 +353,7 @@
    {::keyboard
     {GLFW/GLFW_KEY_ESCAPE    ::menu
      GLFW/GLFW_KEY_ENTER     ::fullscreen
+     GLFW/GLFW_KEY_F1        ::toggle-control-reference
      GLFW/GLFW_KEY_P         ::pause
      GLFW/GLFW_KEY_J         ::time-lapse-slow-down
      GLFW/GLFW_KEY_K         ::time-lapse-reset
@@ -439,6 +442,13 @@
   [state _id action _mods]
   (if (= action GLFW/GLFW_PRESS)
     (update state ::menu not)
+    state))
+
+
+(defmethod simulator-key ::toggle-control-reference
+  [state _id action _mods]
+  (if (= action GLFW/GLFW_PRESS)
+    (update state ::control-reference-visible not)
     state))
 
 
