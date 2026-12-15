@@ -89,9 +89,7 @@ Andrewkn's main styles are ambient, сhillout, drone, and cinematic.
 
 ### What game engine does sfsim use?
 
-*sfsim* does not use a game engine, but it does rely on several libraries.
-It makes use of [Clojure][4], [LWJGL][6], [Fastmath][5], [Jolt Physics][9], and other libraries.
-The celestial positions are implemented according to [Skyfield][8].
+*sfsim* does not use a game engine. Instead, it is built with [Clojure][4] and relies on libraries such as [LWJGL][6], [Fastmath][5], and [Jolt Physics][9]. Its celestial position calculations are based on [Skyfield][8].
 
 ### Can I use the source code in my own project?
 
