@@ -193,7 +193,7 @@
                                             [(rotation-matrix (rotation-matrix-3d-z longitude))
                                              (rotation-matrix (rotation-matrix-3d-y (- latitude)))
                                              (rotation-matrix (rotation-matrix-3d-y (/ PI 2)))
-                                             (rotation-matrix (rotation-matrix-3d-z (/ PI 2)))
+                                             (rotation-matrix (rotation-matrix-3d-z 0))
                                              (transformation-matrix (eye 3) (vec3 -25 -50 earth-radius))])
      :sfsim.planet/overlay-dx 50.0
      :sfsim.planet/overlay-dy 3350.0
@@ -389,7 +389,7 @@
     (let [longitude           (to-radians -1.3747)
           latitude            (to-radians 50.9672)
           height              0.0
-          heading             0.0
+          heading             (to-radians 90.0)
           runtime             (init-runtime longitude latitude)
           gltf-to-aerodynamic (rotation-matrix aerodynamics/gltf-to-aerodynamic)
           model               (first (:sfsim.graphics/scenes (:graphics runtime)))
