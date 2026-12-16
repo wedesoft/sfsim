@@ -303,12 +303,13 @@ void main()
       (get-vector3 img 0 0))))
 
 
-(tabular "Shrink sampling index to cover full NDC space"
+(tabular "Apply shadow bias in reversed-Z depth space"
          (fact ((shadow-lookup-test ?depth ?z ?bias) 0) => (roughly ?result 1e-6))
          ?depth ?z  ?bias ?result
          0.5    1.0 0.0    1.0
          0.5    0.0 0.0    0.0
-         0.5    0.6 0.2    0.0)
+         0.5    0.35 0.1   0.0
+         0.5    0.4 0.2    1.0)
 
 
 (def shadow-lookup-mock
