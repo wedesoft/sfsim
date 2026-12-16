@@ -4,6 +4,7 @@
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
 ** TODO shadow acne on non-planar surfaces? e.g. Alpspitze 47.4294° N, 11.0482° E
+** TODO is GTP's inverted shadow bias fix correct?
 ** TODO tutorial (keyboard widget, show next key to press, joystick, commands)
 *** DONE On-screen control overlay / Quick-reference card (with hotkey to hide/show)
 *** TODO switch between aerofoil and RCS thruster display and remove status text in the top-left
