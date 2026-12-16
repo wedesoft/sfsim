@@ -5,14 +5,7 @@
 
 ** TODO shadow acne on non-planar surfaces? e.g. Alpspitze 47.4294° N, 11.0482° E
 ** TODO is GTP's inverted shadow bias fix correct?
-** TODO tutorial (keyboard widget, show next key to press, joystick, commands)
-*** DONE On-screen control overlay / Quick-reference card (with hotkey to hide/show)
-*** TODO switch between aerofoil and RCS thruster display and remove status text in the top-left
-**** TODO nicer aerofoil surfaces display [[https://pilotpulse360.com/a320-flight-controls/]], add air-brake
-**** TODO RCS status overview page
-**** TODO main engine display
-*** TODO post-crash summary (e.g., touchdown vertical speed, thermal/dynamic pressure limit)
-*** TODO restarting using one click or keypress
+** TODO onboarding
 *** TODO Scenarios selection at beginning (pose, fuel, objective text)
 **** TODO Create Scenario 1: Final Approach & Landing (~3 min, Beginner)
 **** TODO Create Scenario 2: Free Flight / Suborbital Hop (~5 min, Beginner)
@@ -21,9 +14,17 @@
 **** TODO Create Scenario 5: Full SSTO Mission - Runway to Orbit (15+ min, Full Mission)
 **** TODO Display duration, difficulty, and focus tags on scenario cards
 **** TODO Show 1-sentence objective banner upon scenario load
-*** TODO pause menu with quickstart guide on how to fly
+*** TODO post-crash summary (e.g., touchdown vertical speed, thermal/dynamic pressure limit)
+**** TODO display failure reason
+**** TODO reset back to scenario beginning
 *** TODO guidance neeedles for launch
 *** TODO guidance needles for reentry
+*** TODO pause menu with quickstart guide on how to fly
+*** TODO switch between aerofoil and RCS thruster display and remove status text in the top-left
+**** TODO nicer aerofoil surfaces display [[https://pilotpulse360.com/a320-flight-controls/]], add air-brake
+**** TODO RCS status overview page
+**** TODO main engine display
+*** TODO restarting using one click or keypress
 ** TODO displays
 *** TODO vertical acceleration (second derivative of height)
 *** TODO manual surface mode / orbit mode / docking mode switch
