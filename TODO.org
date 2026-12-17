@@ -6,6 +6,8 @@
 ** TODO shadow acne on non-planar surfaces? e.g. Alpspitze 47.4294° N, 11.0482° E
 ** TODO is GTP's inverted shadow bias fix correct?
 ** TODO onboarding
+*** TODO start unpaused with parking brake
+**** TODO release parking brake on throttle up
 *** TODO Scenarios selection at beginning (pose, fuel, objective text)
 **** TODO Create Scenario 1: Final Approach & Landing (~3 min, Beginner)
 **** TODO Create Scenario 2: Free Flight / Suborbital Hop (~5 min, Beginner)
