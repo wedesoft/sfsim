@@ -519,12 +519,19 @@
     state))
 
 
+(defn disable-parking-brake-on-throttle
+  [state]
+  (if (pos? (get-in state [::controls ::throttle]))
+    (assoc-in state [::controls ::parking-brake] false)
+    state))
+
+
 (defmethod simulator-key ::throttle-increase
   [state _id action _mods]
   (if (keypress? action)
     (-> state
         (increment-clamp ::throttle 0.0625 0.0 1.0)
-        (assoc-in [::controls ::parking-brake] false))
+        disable-parking-brake-on-throttle)
     state))
 
 
@@ -736,12 +743,16 @@
 
 (defmethod simulator-joystick-axis ::throttle
   [_id epsilon state value]
-  (assoc-in state [::controls ::throttle] (* 0.5 (- 1.0 (dead-margins epsilon value)))))
+  (-> state
+      (assoc-in [::controls ::throttle] (* 0.5 (- 1.0 (dead-margins epsilon value))))
+      disable-parking-brake-on-throttle))
 
 
 (defmethod simulator-joystick-axis ::throttle-increment
   [_id epsilon state value]
-  (increment-clamp state ::throttle (* ^double (dead-zone-continuous epsilon value) -0.0625) 0.0 1.0))
+  (-> state
+      (increment-clamp ::throttle (* ^double (dead-zone-continuous epsilon value) -0.0625) 0.0 1.0)
+      disable-parking-brake-on-throttle))
 
 
 (defmulti simulator-joystick-button
