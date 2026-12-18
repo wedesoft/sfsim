@@ -332,7 +332,7 @@
    ::time-lapse 1
    ::controls
    {::brake         false
-    ::parking-brake false
+    ::parking-brake true
     ::gear-down     true
     ::aileron       0.0
     ::elevator      0.0
