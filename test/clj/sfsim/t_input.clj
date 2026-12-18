@@ -224,13 +224,13 @@
          ; Do not use backslash
          (mappings GLFW/GLFW_KEY_BACKSLASH) => nil
          ; Pause
-         (:sfsim.input/pause @state) => true
-         (swap! state simulator-key (mappings GLFW/GLFW_KEY_P) GLFW/GLFW_PRESS 0)
-         (swap! state simulator-key (mappings GLFW/GLFW_KEY_P) GLFW/GLFW_RELEASE 0)
          (:sfsim.input/pause @state) => false
          (swap! state simulator-key (mappings GLFW/GLFW_KEY_P) GLFW/GLFW_PRESS 0)
          (swap! state simulator-key (mappings GLFW/GLFW_KEY_P) GLFW/GLFW_RELEASE 0)
          (:sfsim.input/pause @state) => true
+         (swap! state simulator-key (mappings GLFW/GLFW_KEY_P) GLFW/GLFW_PRESS 0)
+         (swap! state simulator-key (mappings GLFW/GLFW_KEY_P) GLFW/GLFW_RELEASE 0)
+         (:sfsim.input/pause @state) => false
          ; Brakes
          (swap! state simulator-key (mappings GLFW/GLFW_KEY_B) GLFW/GLFW_PRESS 0)
          ((juxt :sfsim.input/brake :sfsim.input/parking-brake) (:sfsim.input/controls @state)) => [true false]
@@ -250,6 +250,13 @@
          (swap! state simulator-key (mappings GLFW/GLFW_KEY_B) GLFW/GLFW_PRESS 0)
          ((juxt :sfsim.input/brake :sfsim.input/parking-brake) (:sfsim.input/controls @state)) => [true false]
          (swap! state simulator-key (mappings GLFW/GLFW_KEY_B) GLFW/GLFW_RELEASE 0)
+         ; Throttle up should release parking brake
+         (swap! state simulator-key (mappings GLFW/GLFW_KEY_B) GLFW/GLFW_PRESS GLFW/GLFW_MOD_SHIFT)
+         (swap! state simulator-key (mappings GLFW/GLFW_KEY_B) GLFW/GLFW_RELEASE GLFW/GLFW_MOD_SHIFT)
+         (swap! state simulator-key (mappings GLFW/GLFW_KEY_R) GLFW/GLFW_PRESS 0)
+         (swap! state simulator-key (mappings GLFW/GLFW_KEY_R) GLFW/GLFW_RELEASE 0)
+         (get-in @state [:sfsim.input/controls :sfsim.input/parking-brake]) => false
+         (swap! state assoc-in [:sfsim.input/controls :sfsim.input/throttle] 0.0)
          ; Aileron
          (:sfsim.input/aileron (:sfsim.input/controls @state)) => 0.0
          (swap! state simulator-key (mappings GLFW/GLFW_KEY_A) GLFW/GLFW_PRESS 0)
@@ -565,6 +572,14 @@
          (swap! state process-events (add-joystick-axis-state event-buffer axis-state "Gamepad" [0.25]) handler)
          (:sfsim.input/throttle (:sfsim.input/controls @state)) => 0.25
          (swap! state assoc-in [:sfsim.input/controls :sfsim.input/throttle] 0.0)
+         ; Disable parking brake when throttling up
+         (swap! state assoc :sfsim.input/mappings map-throttle)
+         (swap! state assoc-in [:sfsim.input/controls :sfsim.input/parking-brake] true)
+         (swap! state process-events (add-joystick-axis-state event-buffer axis-state "Gamepad" [1.0]) handler)
+         (get-in @state [:sfsim.input/controls :sfsim.input/parking-brake]) => true
+         (swap! state process-events (add-joystick-axis-state event-buffer axis-state "Gamepad" [0.75]) handler)
+         (get-in @state [:sfsim.input/controls :sfsim.input/parking-brake]) => false
+         (swap! state assoc-in [:sfsim.input/controls :sfsim.input/throttle] 0.0)
          ; Incremental throttle
          (swap! state assoc :sfsim.input/mappings map-throttle-incr)
          (swap! state process-events (add-joystick-axis-state event-buffer axis-state "Gamepad" [-1.0]) handler)
@@ -575,6 +590,14 @@
          (swap! state assoc :sfsim.input/mappings map-throttle-incr-zn)
          (swap! state process-events (add-joystick-axis-state event-buffer axis-state "Gamepad" [-0.75]) handler)
          (:sfsim.input/throttle (:sfsim.input/controls @state)) => (* 0.5 0.0625)
+         ; Disable parking brake when throttling up using incremental controls
+         (swap! state assoc-in [:sfsim.input/controls :sfsim.input/throttle] 0.0)
+         (swap! state assoc-in [:sfsim.input/controls :sfsim.input/parking-brake] true)
+         (swap! state process-events (add-joystick-axis-state event-buffer axis-state "Gamepad" [1.0]) handler)
+         (get-in @state [:sfsim.input/controls :sfsim.input/parking-brake]) => true
+         (swap! state process-events (add-joystick-axis-state event-buffer axis-state "Gamepad" [-1.0]) handler)
+         (get-in @state [:sfsim.input/controls :sfsim.input/parking-brake]) => false
+         ;; Ignore unknown devices
          (swap! state assoc :sfsim.input/mappings mappings)
          (swap! state process-events (add-joystick-axis-state event-buffer axis-state "Unknown" [0.0 0.0]) handler)))
 
