@@ -224,13 +224,13 @@
          ; Do not use backslash
          (mappings GLFW/GLFW_KEY_BACKSLASH) => nil
          ; Pause
-         (:sfsim.input/pause @state) => true
-         (swap! state simulator-key (mappings GLFW/GLFW_KEY_P) GLFW/GLFW_PRESS 0)
-         (swap! state simulator-key (mappings GLFW/GLFW_KEY_P) GLFW/GLFW_RELEASE 0)
          (:sfsim.input/pause @state) => false
          (swap! state simulator-key (mappings GLFW/GLFW_KEY_P) GLFW/GLFW_PRESS 0)
          (swap! state simulator-key (mappings GLFW/GLFW_KEY_P) GLFW/GLFW_RELEASE 0)
          (:sfsim.input/pause @state) => true
+         (swap! state simulator-key (mappings GLFW/GLFW_KEY_P) GLFW/GLFW_PRESS 0)
+         (swap! state simulator-key (mappings GLFW/GLFW_KEY_P) GLFW/GLFW_RELEASE 0)
+         (:sfsim.input/pause @state) => false
          ; Brakes
          (swap! state simulator-key (mappings GLFW/GLFW_KEY_B) GLFW/GLFW_PRESS 0)
          ((juxt :sfsim.input/brake :sfsim.input/parking-brake) (:sfsim.input/controls @state)) => [true false]

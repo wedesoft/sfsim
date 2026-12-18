@@ -326,7 +326,7 @@
   {::menu       false
    ::focus      0
    ::fullscreen true
-   ::pause      true
+   ::pause      false
    ::control-reference-visible false
    ::quit       false
    ::time-lapse 1
