@@ -3,7 +3,7 @@
 
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
-** TODO shadow acne on non-planar surfaces? e.g. Alpspitze 47.4294° N, 11.0482° E
+** TODO normal vector creating shadow-acne like effects, e.g. Alpspitze 47.4294° N, 11.0482° E, or 0°N, 0°E
 ** TODO is GTP's inverted shadow bias fix correct?
 ** TODO onboarding
 *** TODO Scenarios selection at beginning (pose, fuel, objective text)
