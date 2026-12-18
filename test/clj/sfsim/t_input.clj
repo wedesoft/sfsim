@@ -250,6 +250,13 @@
          (swap! state simulator-key (mappings GLFW/GLFW_KEY_B) GLFW/GLFW_PRESS 0)
          ((juxt :sfsim.input/brake :sfsim.input/parking-brake) (:sfsim.input/controls @state)) => [true false]
          (swap! state simulator-key (mappings GLFW/GLFW_KEY_B) GLFW/GLFW_RELEASE 0)
+         ; Throttle up should release parking brake
+         (swap! state simulator-key (mappings GLFW/GLFW_KEY_B) GLFW/GLFW_PRESS GLFW/GLFW_MOD_SHIFT)
+         (swap! state simulator-key (mappings GLFW/GLFW_KEY_B) GLFW/GLFW_RELEASE GLFW/GLFW_MOD_SHIFT)
+         (swap! state simulator-key (mappings GLFW/GLFW_KEY_R) GLFW/GLFW_PRESS 0)
+         (swap! state simulator-key (mappings GLFW/GLFW_KEY_R) GLFW/GLFW_RELEASE 0)
+         (get-in @state [:sfsim.input/controls :sfsim.input/parking-brake]) => false
+         (swap! state assoc-in [:sfsim.input/controls :sfsim.input/throttle] 0.0)
          ; Aileron
          (:sfsim.input/aileron (:sfsim.input/controls @state)) => 0.0
          (swap! state simulator-key (mappings GLFW/GLFW_KEY_A) GLFW/GLFW_PRESS 0)

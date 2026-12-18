@@ -7,6 +7,7 @@
 ** TODO is GTP's inverted shadow bias fix correct?
 ** TODO onboarding
 *** TODO start unpaused with parking brake
+**** DONE start unpaused
 **** TODO release parking brake on throttle up
 *** TODO Scenarios selection at beginning (pose, fuel, objective text)
 **** TODO Create Scenario 1: Final Approach & Landing (~3 min, Beginner)

@@ -522,7 +522,9 @@
 (defmethod simulator-key ::throttle-increase
   [state _id action _mods]
   (if (keypress? action)
-    (increment-clamp state ::throttle 0.0625 0.0 1.0)
+    (-> state
+        (increment-clamp ::throttle 0.0625 0.0 1.0)
+        (assoc-in [::controls ::parking-brake] false))
     state))
 
 
