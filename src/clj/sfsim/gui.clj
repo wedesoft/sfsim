@@ -1161,7 +1161,7 @@
   [state gui {:keys [^long window-width]}]
   (let [mappings (invert-map (get-in state [:input :sfsim.input/mappings :sfsim.input/keyboard]))
         width    (scale gui 360)
-        height   (scale gui (+ ^long title-height (* (+ ^long text-row-height) 10) ^long (* 4 padding)))
+        height   (scale gui (+ ^long title-height (* ^long text-row-height 10) (* 4 ^long padding)))
         x        (- window-width width (scale gui 10))
         y        (scale gui 10)]
     (nuklear-window
@@ -2672,13 +2672,13 @@
                                               (fill-rect canvas canvas-rect 0.0 bg)
                                               (draw-text canvas (+ x0 (/ (- w ^double tw2) 2)) y0 tw2 h message font red))))))))
     (nuklear-window gui "Information" (scale gui 10) (scale gui 10)
-                    (+ (text-width text font) (scale gui (* 2 padding))) (scale gui text-height) :widget
+                    (+ ^double (text-width text font) (scale gui (* 2 ^long padding))) (scale gui text-height) :widget
                     (layout-row-dynamic gui (scale gui text-row-height) 1)
                     (text-label gui text))
     (when (and (not (-> state :input :sfsim.input/control-reference-visible))
                (not (-> state :input :sfsim.input/menu)))
-      (nuklear-window gui "Help" (- w (text-width help font) (scale gui 10)) (scale gui 10)
-                      (+ (text-width help font) (scale gui (* 2 padding))) (scale gui text-height) :widget
+      (nuklear-window gui "Help" (- ^long w ^double (text-width help font) (scale gui 10)) (scale gui 10)
+                      (+ ^double (text-width help font) (scale gui (* 2 ^long padding))) (scale gui text-height) :widget
                       (layout-row-dynamic gui (scale gui text-row-height) 1)
                       (text-label gui help)))))
 

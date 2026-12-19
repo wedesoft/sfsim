@@ -646,8 +646,10 @@ void main()
                    diffuse-image     (slurp-image (str "test/clj/sfsim/fixtures/planet/" ?diffuse ".png"))
                    normal-image      (slurp-image (str "test/clj/sfsim/fixtures/planet/" ?normal ".png"))
                    markings-image    (slurp-image (str "test/clj/sfsim/fixtures/planet/" ?markings ".png"))
-                   overlay           {:sfsim.planet/overlay-to-world (mulm (rotation-matrix (rotation-matrix-3d-z (to-radians ?rotate)))
-                                                                           (translation-matrix (vec3 -1675 -1675 radius)))
+                   overlay           {:sfsim.planet/overlay-to-world
+                                      (reduce mulm [(rotation-matrix (rotation-matrix-3d-x (to-radians ?rot-x)))
+                                                    (rotation-matrix (rotation-matrix-3d-z (to-radians ?rot-z)))
+                                                    (translation-matrix (vec3 -1675 -1675 radius))])
                                       :sfsim.planet/overlay-dx ?dx
                                       :sfsim.planet/overlay-dy ?dy
                                       :sfsim.planet/diffuse-tex (make-rgb-texture :sfsim.texture/linear :sfsim.texture/repeat
@@ -679,13 +681,14 @@ void main()
                (doseq [tex (vals lighting-textures)] (destroy-texture tex))
                (destroy-vertex-array-object vao)
                (destroy-program geometry-program))))
-         ?colors   ?alb ?dist ?s    ?dx    ?dy ?rotate ?diffuse  ?normal  ?markings ?lx ?ly ?lz ?nx ?ny ?nz ?overlay ?result
-         "white"   PI     100  0   50.0 3350.0  0.0    "white"   "flat"    "black"   0   0   1   0   0   1  false    "fragment"
-         "green"   PI    4000  0   50.0 3350.0  0.0    "black"   "flat"    "black"   0   0   1   0   0   1  true     "overlay"
-         "green"   PI    4000  0   50.0 3350.0  0.0    "white"   "flat"    "black"   0   0   1   0   0   1  true     "overlay-white"
-         "green"   PI    4000  0   50.0 3350.0  0.0    "black"   "flat"    "white"   0   0   1   0   0   1  true     "overlay-white"
-         "green"   PI    4000  0 3350.0 3350.0  0.0    "white"   "normals" "black"   1   0   1   0   0   1  true     "hill"
-         "green"   PI    4000  0 3350.0 3350.0 30.0    "white"   "normals" "black"   1   0   1   0   0   1  true     "hillrotate")
+         ?colors   ?alb ?dist ?s    ?dx    ?dy ?rot-z ?rot-x ?diffuse  ?normal  ?markings ?lx ?ly ?lz ?nx ?ny ?nz ?overlay ?result
+         "white"   PI     100  0   50.0 3350.0  0.0    0.0   "white"   "flat"    "black"   0   0   1   0   0   1  false    "fragment"
+         "green"   PI    4000  0   50.0 3350.0  0.0    0.0   "black"   "flat"    "black"   0   0   1   0   0   1  true     "overlay"
+         "green"   PI    4000  0   50.0 3350.0  0.0    0.0   "white"   "flat"    "black"   0   0   1   0   0   1  true     "overlay-white"
+         "green"   PI    4000  0   50.0 3350.0  0.0    0.0   "black"   "flat"    "white"   0   0   1   0   0   1  true     "overlay-white"
+         "green"   PI    4000  0 3350.0 3350.0  0.0    0.0   "white"   "normals" "black"   1   0   1   0   0   1  true     "hill"
+         "green"   PI    4000  0 3350.0 3350.0 30.0    0.0   "white"   "normals" "black"   1   0   1   0   0   1  true     "hillrotate"
+         "green"   PI    4000  0   50.0 3350.0  0.0   90.0   "white"   "flat"    "black"   0   0   1   0   0   1  true     "overlay-away")
 
 
 (def fragment-white-tree

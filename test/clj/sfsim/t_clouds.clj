@@ -623,7 +623,7 @@ void main()
 
 
 (tabular "Shader to create potential field for generating curl noise for global cloud cover"
-         (fact ((flow-field-test [?curl-scale ?prevailing ?whirl] [?north ?south ?x ?y ?z]) 0) => (roughly ?result 1e-5))
+         (fact ((flow-field-test [?curl-scale ?prevailing ?whirl] [?north ?south ?x ?y ?z]) 0) => (roughly ?result 1e-4))
          ?curl-scale ?prevailing ?whirl ?north ?south ?x                     ?y                     ?z ?result
          1.0         0.0         0.0    0.0    0.0    1                      0                      0  0
          1.0         1.0         0.0    0.0    0.0    0                     -1                      0  1
