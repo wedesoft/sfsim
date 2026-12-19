@@ -59,7 +59,7 @@
                                       :scene-shadow-size 1024
                                       :scene-shadow-counts [0 1]
                                       :mix 0.6
-                                      :shadow-bias 1e-6}
+                                      :shadow-bias 1e-3}
 
  :sfsim.shockwave-config #:sfsim.shockwave{:shockwave-size 1024
                                            :shockwave-radius 60.0
