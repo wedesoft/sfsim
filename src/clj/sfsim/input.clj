@@ -521,7 +521,7 @@
 
 (defn disable-parking-brake-on-throttle
   [state]
-  (if (pos? (get-in state [::controls ::throttle]))
+  (if (pos? ^double (get-in state [::controls ::throttle]))
     (assoc-in state [::controls ::parking-brake] false)
     state))
 

@@ -29,7 +29,8 @@
       GL11
       GL12)
     (org.lwjgl.nuklear
-      Nuklear)))
+      Nuklear
+      NkImage)))
 
 
 (mi/collect! {:ns (all-ns)})
@@ -235,6 +236,24 @@
 (fact "Render radio button"
       (gui-control-test gui 160 40 1.0 (layout-row-dynamic gui 32.0 1) (option-label gui "Radio button" true))
       => (is-image "test/clj/sfsim/fixtures/gui/radio.png" 0.17))
+
+
+(fact "Render image button"
+      (gui-offscreen-render
+        160 160
+        (let [gui  (make-nuklear-gui-with-font 1.0)
+              img  (slurp-image "test/clj/sfsim/fixtures/gui/fubk.png")
+              tex  (make-rgb-texture :sfsim.texture/linear :sfsim.texture/repeat img)
+              icon (NkImage/create)]
+          (.id (.handle icon) (:sfsim.texture/texture tex))
+          (nuklear-dark-style gui)
+          (nuklear-window gui "control test window" 0 0 160 140 :widget
+                          (layout-row-dynamic gui 140.0 1)
+                          (Nuklear/nk_button_image (:sfsim.gui/context gui) icon))
+          (render-nuklear-gui gui 160 140)
+          (destroy-texture tex)
+          (destroy-nuklear-gui-with-font gui)))
+      => (is-image "test/clj/sfsim/fixtures/gui/image-button.png" 0.17))
 
 
 (facts "Convert number to formatted string"

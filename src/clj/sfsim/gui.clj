@@ -1746,11 +1746,9 @@
         indices         [0 1 2 3]
         vertices        [1.0 1.0 0.5, -1.0 1.0 0.5, -1.0 -1.0 0.5, 1.0 -1.0 0.5]
         vao             (make-vertex-array-object program indices vertices ["point" 3])
-        image           (NkImage/create)
-        handle          (NkHandle/create)]
+        image           (NkImage/create)]
     (generate-mipmap texture)
-    (.id handle (:sfsim.texture/texture framebuffer))
-    (.handle image handle)
+    (.id (.handle image) (:sfsim.texture/texture framebuffer))
     (assoc gui
            ::navball-texture texture
            ::navball-framebuffer framebuffer
