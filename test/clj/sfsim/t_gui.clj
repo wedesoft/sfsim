@@ -240,7 +240,7 @@
 
 (fact "Render image button"
       (gui-offscreen-render
-        160 160
+        160 140
         (let [gui  (make-nuklear-gui-with-font 1.0)
               img  (slurp-image "test/clj/sfsim/fixtures/gui/fubk.png")
               tex  (make-rgb-texture :sfsim.texture/linear :sfsim.texture/repeat img)
@@ -248,7 +248,7 @@
           (.id (.handle icon) (:sfsim.texture/texture tex))
           (nuklear-dark-style gui)
           (nuklear-window gui "control test window" 0 0 160 140 :widget
-                          (layout-row-dynamic gui 140.0 1)
+                          (layout-row-dynamic gui 132.0 1)
                           (Nuklear/nk_button_image (:sfsim.gui/context gui) icon))
           (render-nuklear-gui gui 160 140)
           (destroy-texture tex)
