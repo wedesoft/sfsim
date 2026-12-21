@@ -811,6 +811,13 @@
   (Nuklear/nk_option_label ^NkContext (::context gui) ^String text ^boolean on))
 
 
+(defn button-image
+  "Create a button with an image (texture) registered previously"
+  [gui identifier]
+  (let [image (get-in gui [:sfsim.gui/images identifier :sfsim.gui/image])]
+    (Nuklear/nk_button_image (:sfsim.gui/context gui) image)))
+
+
 (defn text-label
   "Create a text label"
   ([gui label]
