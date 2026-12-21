@@ -238,16 +238,21 @@
       => (is-image "test/clj/sfsim/fixtures/gui/radio.png" 0.17))
 
 
+(defn button-image
+  [gui identifier]
+  (let [image (get-in gui [:sfsim.gui/images identifier :sfsim.gui/image])]
+    (Nuklear/nk_button_image (:sfsim.gui/context gui) image)))
+
+
 (fact "Render image button"
       (gui-offscreen-render
         160 140
         (let [gui  (-> (make-nuklear-gui-with-font 1.0)
-                       (register-image :fubk "test/clj/sfsim/fixtures/gui/fubk.png"))
-              icon (get-in gui [:sfsim.gui/images :fubk :sfsim.gui/image])]
+                       (register-image :fubk "test/clj/sfsim/fixtures/gui/fubk.png"))]
           (nuklear-dark-style gui)
           (nuklear-window gui "control test window" 0 0 160 140 :widget
                           (layout-row-dynamic gui 132.0 1)
-                          (Nuklear/nk_button_image (:sfsim.gui/context gui) icon))
+                          (button-image gui :fubk))
           (render-nuklear-gui gui 160 140)
           (destroy-nuklear-gui-with-font gui)))
       => (is-image "test/clj/sfsim/fixtures/gui/image-button.png" 0.17))
