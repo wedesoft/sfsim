@@ -238,20 +238,27 @@
       => (is-image "test/clj/sfsim/fixtures/gui/radio.png" 0.17))
 
 
+(defn register-image
+  [gui identifier filename]
+  (let [img     (slurp-image filename false)
+        texture (make-rgb-texture :sfsim.texture/linear :sfsim.texture/clamp img)
+        image   (NkImage/create)]
+    (.id (.handle image) (:sfsim.texture/texture texture))
+    (update gui :sfsim.gui/images assoc identifier {:sfsim.gui/texture texture :sfsim.gui/image image})))
+
+
 (fact "Render image button"
       (gui-offscreen-render
         160 140
-        (let [gui  (make-nuklear-gui-with-font 1.0)
-              img  (slurp-image "test/clj/sfsim/fixtures/gui/fubk.png")
-              tex  (make-rgb-texture :sfsim.texture/linear :sfsim.texture/repeat img)
-              icon (NkImage/create)]
-          (.id (.handle icon) (:sfsim.texture/texture tex))
+        (let [gui  (-> (make-nuklear-gui-with-font 1.0)
+                       (register-image :fubk "test/clj/sfsim/fixtures/gui/fubk.png"))
+              icon (get-in gui [:sfsim.gui/images :fubk :sfsim.gui/image])]
           (nuklear-dark-style gui)
           (nuklear-window gui "control test window" 0 0 160 140 :widget
                           (layout-row-dynamic gui 132.0 1)
                           (Nuklear/nk_button_image (:sfsim.gui/context gui) icon))
           (render-nuklear-gui gui 160 140)
-          (destroy-texture tex)
+          (destroy-texture (get-in gui [:sfsim.gui/images :fubk :sfsim.gui/texture]))
           (destroy-nuklear-gui-with-font gui)))
       => (is-image "test/clj/sfsim/fixtures/gui/image-button.png" 0.17))
 
