@@ -286,10 +286,28 @@
     nil))
 
 
+(defn register-image
+  "Load image file into texture and set handle of a Nuklear image for later use"
+  [gui identifier filename]
+  (let [img     (slurp-image filename false)
+        texture (make-rgb-texture :sfsim.texture/linear :sfsim.texture/clamp img)
+        image   (NkImage/create)]
+    (.id (.handle image) (:sfsim.texture/texture texture))
+    (update gui ::images assoc identifier {::texture texture ::image image})))
+
+
+(defn destroy-registered-images
+  "Destroy custom textures used for Nuklear images in the GUI"
+  [images]
+  (doseq [[_ {::keys [texture]}] images]
+         (destroy-texture texture)))
+
+
 (defn destroy-nuklear-gui
   "Destruct GUI objects"
   {:malli/schema [:=> [:cat :some] :nil]}
   [gui]
+  (destroy-registered-images (::images gui))
   (destroy-gui-buffer (::cmds gui))
   (destroy-null-texture (::null-tex gui))
   (destroy-vertex-array-object (::vao gui))
