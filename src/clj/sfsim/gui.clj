@@ -1257,10 +1257,10 @@
                       (assoc-in state [:gui-state ::menu] main-dialog))))))
 
 
-(defn settings-dialog
+(defn auto-rudder-dialog
   [state gui {:keys [^long window-width ^long window-height]}]
   (nuklear-window
-    gui "Settings" (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 3)))) 2)
+    gui "Auto Rudder" (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 3)))) 2)
     (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 2))) :dialog
     (ignore-nil-> state state
                   (layout-row-dynamic gui (scale gui row-height) 1)
@@ -1499,8 +1499,8 @@
                     (assoc-in state [:gui-state ::menu] joystick-dialog))
                   (when (button-label gui "Keyboard")
                     (assoc-in state [:gui-state ::menu] keyboard-dialog))
-                  (when (button-label gui "Settings")
-                    (assoc-in state [:gui-state ::menu] settings-dialog))
+                  (when (button-label gui "Auto Rudder")
+                    (assoc-in state [:gui-state ::menu] auto-rudder-dialog))
                   (when (button-label gui "Sound")
                     (assoc-in state [:gui-state ::menu] sound-dialog))
                   (when (button-label gui "About")
