@@ -1056,7 +1056,7 @@
     (draw-text canvas (+ ^double x (* 0.5 (- ^double w ^double text-width))) y text-width h text font color)))
 
 
-(declare main-dialog about-dialog)
+(declare main-dialog settings-dialog about-dialog)
 
 
 (defn toggle-joystick-control
@@ -1155,11 +1155,11 @@
                   (layout-row-dynamic gui (scale gui row-height) 2)
                   (when (button-label gui "Save")
                     (config/write-user-config "joysticks.edn" (get-in state [:input :sfsim.input/mappings :sfsim.input/joysticks]))
-                    (assoc-in state [:gui-state ::menu] main-dialog))
+                    (assoc-in state [:gui-state ::menu] settings-dialog))
                   (when (button-label gui "Cancel")
                     (-> state
                         (update :input read-joystick-config)
-                        (assoc-in [:gui-state ::menu] main-dialog))))))
+                        (assoc-in [:gui-state ::menu] settings-dialog))))))
 
 
 (def control-reference-rows
@@ -1202,7 +1202,7 @@
                          (layout-row-push gui 0.14)
                          (text-label gui (control-reference-key mappings (first right) (nth right 2)))))
       (layout-row-dynamic gui (scale gui text-row-height) 1)
-      (text-label gui "All keys: Esc > Keyboard"))))
+      (text-label gui "All keys: Esc > Settings > Keyboard"))))
 
 
 (defn keyboard-dialog
@@ -1254,7 +1254,7 @@
                                   (text-label gui (if (keyword? control-key) (get-key-name (control-key mappings)) control-key))))
                     (layout-row-dynamic gui (scale gui row-height) 1)
                     (when (button-label gui "Close")
-                      (assoc-in state [:gui-state ::menu] main-dialog))))))
+                      (assoc-in state [:gui-state ::menu] settings-dialog))))))
 
 
 (defn auto-rudder-dialog
@@ -1269,11 +1269,11 @@
                   (layout-row-dynamic gui (scale gui row-height) 2)
                   (when (button-label gui "Save")
                     (config/write-user-config "settings.edn" (get-in state [:input :sfsim.input/settings]))
-                    (assoc-in state [:gui-state ::menu] main-dialog))
+                    (assoc-in state [:gui-state ::menu] settings-dialog))
                   (when (button-label gui "Cancel")
                     (-> state
                         (update :input read-settings-config)
-                        (assoc-in [:gui-state ::menu] main-dialog))))))
+                        (assoc-in [:gui-state ::menu] settings-dialog))))))
 
 
 (defn sound-dialog
@@ -1290,12 +1290,12 @@
                              (fn [off] (not (check-label gui "enable" (not off)))))
                   (when (button-label gui "Save")
                     (config/write-user-config "sound.edn" (get-in state [:audio :sfsim.audio/settings]))
-                    (assoc-in state [:gui-state ::menu] main-dialog))
+                    (assoc-in state [:gui-state ::menu] settings-dialog))
                   (when (button-label gui "Cancel")
                     (-> state
                         (assoc-in [:audio :sfsim.audio/settings]
                                   (config/read-user-config "sound.edn" {:sfsim.audio/volume 1.0 :sfsim.audio/no-music false}))
-                        (assoc-in [:gui-state ::menu] main-dialog))))))
+                        (assoc-in [:gui-state ::menu] settings-dialog))))))
 
 
 (defn license-dialog
@@ -1396,8 +1396,8 @@
                                   (update :physics physics/destroy-vehicle-constraint)
                                   (update :physics physics/set-geographic surface config/planet-config
                                           (:sfsim.model/elevation config/model-config) longitude latitude height heading))))
-                  (when (button-label gui "Cancel")
-                    (assoc-in state [:gui-state ::menu] main-dialog)))))
+                  (when (button-label gui "Close")
+                    (assoc-in state [:gui-state ::menu] settings-dialog)))))
 
 
 (def time-data
@@ -1477,16 +1477,15 @@
                     (when-let [datetime (datetime-dialog-get time-data)]
                               (update state :physics physics/set-julian-date-ut datetime)))
                   (when (button-label gui "Close")
-                    (assoc-in state [:gui-state ::menu] main-dialog)))))
+                    (assoc-in state [:gui-state ::menu] settings-dialog)))))
 
 
-(defn main-dialog
+(defn settings-dialog
   [state gui {:keys [^long window-width ^long window-height]}]
   (nuklear-window
-    gui (format "sfsim %s" version)
-    (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 9)))) 2)
-    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 9)))
-    :dialog
+    gui "Settings"
+    (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 7)))) 2)
+    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 7))) :dialog
     (ignore-nil-> state state
                   (layout-row-dynamic gui (scale gui row-height) 1)
                   (when (button-label gui "Location")
@@ -1503,6 +1502,21 @@
                     (assoc-in state [:gui-state ::menu] auto-rudder-dialog))
                   (when (button-label gui "Sound")
                     (assoc-in state [:gui-state ::menu] sound-dialog))
+                  (when (button-label gui "Close")
+                    (assoc-in state [:gui-state ::menu] main-dialog)))))
+
+
+(defn main-dialog
+  [state gui {:keys [^long window-width ^long window-height]}]
+  (nuklear-window
+    gui (format "sfsim %s" version)
+    (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 4)))) 2)
+    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 4)))
+    :dialog
+    (ignore-nil-> state state
+                  (layout-row-dynamic gui (scale gui row-height) 1)
+                  (when (button-label gui "Settings")
+                    (assoc-in state [:gui-state ::menu] settings-dialog))
                   (when (button-label gui "About")
                     (assoc-in state [:gui-state ::menu] about-dialog))
                   (when (button-label gui "Resume")
