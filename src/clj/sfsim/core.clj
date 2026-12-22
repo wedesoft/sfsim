@@ -389,10 +389,10 @@
     (jolt/jolt-init)
     (jolt/set-gravity (vec3 0 0 0))
 
-    (let [longitude           (to-radians -1.3747)
-          latitude            (to-radians 50.9672)
-          height              0.0
-          heading             (to-radians 90.0)
+    (let [{:sfsim.scenario/keys [longitude-degrees latitude-degrees height heading-degrees date]} config/runway-config
+          longitude           (to-radians longitude-degrees)
+          latitude            (to-radians latitude-degrees)
+          heading             (to-radians heading-degrees)
           runtime             (init-runtime longitude latitude)
           gltf-to-aerodynamic (rotation-matrix aerodynamics/gltf-to-aerodynamic)
           model               (first (:sfsim.graphics/scenes (:graphics runtime)))
@@ -402,7 +402,6 @@
       (register-input-callbacks! (:window runtime) (:event-buffer runtime))
 
       (let [frametime           (atom 0.25)
-            jd-ut               {:sfsim.astro/year 2026 :sfsim.astro/month 6 :sfsim.astro/day 22}
             input-state         (-> (make-initial-state) read-joystick-config read-settings-config)
             convex-hulls-join   (jolt/compound-of-convex-hulls-settings convex-hulls 0.1 (* 26.87036336765512 1.25))
             body                (jolt/create-and-add-dynamic-body convex-hulls-join (vec3 0 0 0) (q/->Quaternion 1 0 0 0))
@@ -414,7 +413,7 @@
                                     (physics/initialize-thrusters model)
                                     (physics/set-geographic (:surface runtime) config/planet-config elevation longitude latitude
                                                             height heading)
-                                    (physics/set-julian-date-ut (astro/julian-date jd-ut)))
+                                    (physics/set-julian-date-ut (astro/julian-date date)))
             camera-state        (camera/make-camera-state)
             window-width        (:sfsim.render/window-width config/render-config)
             window-height       (:sfsim.render/window-height config/render-config)

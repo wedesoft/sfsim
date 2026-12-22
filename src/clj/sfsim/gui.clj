@@ -1515,12 +1515,11 @@
 
 (defn scenario-runway
   [state surface]
-  (let [elevation (:sfsim.model/elevation config/model-config)
-        longitude (to-radians -1.3747)
-        latitude  (to-radians 50.9672)
-        height    0.0
-        heading   (to-radians 90.0)
-        jd-ut     {:sfsim.astro/year 2026 :sfsim.astro/month 6 :sfsim.astro/day 22}]
+  (let [{:sfsim.scenario/keys [longitude-degrees latitude-degrees height heading-degrees date]} config/runway-config
+        elevation (:sfsim.model/elevation config/model-config)
+        longitude (to-radians longitude-degrees)
+        latitude  (to-radians latitude-degrees)
+        heading   (to-radians heading-degrees)]
     (-> state
         (assoc-in [:input :sfsim.input/camera :sfsim.input/reset] true)
         (assoc-in [:input :sfsim.input/time-lapse] 1)
@@ -1542,7 +1541,7 @@
                     (-> physics-state
                         (physics/set-domain :sfsim.physics/surface)
                         (physics/set-geographic surface config/planet-config elevation longitude latitude height heading)
-                        (physics/set-julian-date-ut (astro/julian-date jd-ut))
+                        (physics/set-julian-date-ut (astro/julian-date date))
                         (physics/set-speed :sfsim.physics/surface (vec3 0 0 0) (vec3 0 0 0))
                         (assoc :sfsim.physics/throttle 0.0
                                :sfsim.physics/air-brake 0.0
