@@ -303,6 +303,13 @@
          (destroy-texture texture)))
 
 
+(defn make-thumbs
+  "Register thumbnails for scenario menu buttons"
+  [gui]
+  (-> gui
+      (register-image ::scenario-runway "data/texture/scenario-runway.jpg")))
+
+
 (defn destroy-nuklear-gui
   "Destruct GUI objects"
   {:malli/schema [:=> [:cat :some] :nil]}
@@ -1506,23 +1513,66 @@
                     (assoc-in state [:gui-state ::menu] main-dialog)))))
 
 
+(defn scenario-runway
+  [state surface]
+  (let [elevation (:sfsim.model/elevation config/model-config)
+        longitude (to-radians -1.3747)
+        latitude  (to-radians 50.9672)
+        height    0.0
+        heading   (to-radians 90.0)
+        jd-ut     {:sfsim.astro/year 2026 :sfsim.astro/month 6 :sfsim.astro/day 22}]
+    (-> state
+        (assoc-in [:input :sfsim.input/time-lapse] 1)
+        (assoc-in [:input :sfsim.input/controls]
+                  {:sfsim.input/brake         false
+                   :sfsim.input/parking-brake true
+                   :sfsim.input/gear-down     true
+                   :sfsim.input/aileron       0.0
+                   :sfsim.input/elevator      0.0
+                   :sfsim.input/rudder        0.0
+                   :sfsim.input/throttle      0.0
+                   :sfsim.input/air-brake     false
+                   :sfsim.input/rcs           false
+                   :sfsim.input/rcs-roll      0
+                   :sfsim.input/rcs-pitch     0
+                   :sfsim.input/rcs-yaw       0})
+        (update :physics
+                (fn [physics-state]
+                    (-> physics-state
+                        (physics/set-domain :sfsim.physics/surface)
+                        (physics/set-geographic surface config/planet-config elevation longitude latitude height heading)
+                        (physics/set-julian-date-ut (astro/julian-date jd-ut))
+                        (physics/set-speed :sfsim.physics/surface (vec3 0 0 0) (vec3 0 0 0))
+                        (assoc :sfsim.physics/throttle 0.0
+                               :sfsim.physics/air-brake 0.0
+                               :sfsim.physics/gear 1.0
+                               :sfsim.physics/rcs-thrust (vec3 0 0 0)
+                               :sfsim.physics/control-surfaces (vec3 0 0 0)
+                               :sfsim.physics/brake 0.0))))
+        (assoc-in [:input :sfsim.input/menu] nil))))
+
+
 (defn main-dialog
-  [state gui {:keys [^long window-width ^long window-height]}]
-  (nuklear-window
-    gui (format "sfsim %s" version)
-    (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 4)))) 2)
-    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 4)))
-    :dialog
-    (ignore-nil-> state state
-                  (layout-row-dynamic gui (scale gui row-height) 1)
-                  (when (button-label gui "Settings")
-                    (assoc-in state [:gui-state ::menu] settings-dialog))
-                  (when (button-label gui "About")
-                    (assoc-in state [:gui-state ::menu] about-dialog))
-                  (when (button-label gui "Resume")
-                    (assoc-in state [:input :sfsim.input/menu] nil))
-                  (when (button-label gui "Quit")
-                    (assoc-in state [:input :sfsim.input/quit] true)))))
+  [state gui {:keys [^long window-width ^long window-height surface]}]
+  (let [thumb-height 100]
+    (nuklear-window
+      gui (format "sfsim %s" version)
+      (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height thumb-height (* ^long widget-height 4)))) 2)
+      (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 4)))
+      :dialog
+      (ignore-nil-> state state
+                    (layout-row-dynamic gui (scale gui thumb-height) 2)
+                    (when (button-image gui ::scenario-runway)
+                      (scenario-runway state surface))
+                    (layout-row-dynamic gui (scale gui row-height) 4)
+                    (when (button-label gui "Settings")
+                      (assoc-in state [:gui-state ::menu] settings-dialog))
+                    (when (button-label gui "About")
+                      (assoc-in state [:gui-state ::menu] about-dialog))
+                    (when (button-label gui "Resume")
+                      (assoc-in state [:input :sfsim.input/menu] nil))
+                    (when (button-label gui "Quit")
+                      (assoc-in state [:input :sfsim.input/quit] true))))))
 
 
 (defn float-str

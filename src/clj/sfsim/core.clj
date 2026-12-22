@@ -89,7 +89,10 @@
 (defn make-gui
   "Set up GUI object with desired scale"
   [scale]
-  (let [gui (-> scale gui/make-nuklear-gui-with-font gui/make-navball)]
+  (let [gui (-> scale
+                gui/make-nuklear-gui-with-font
+                gui/make-navball
+                gui/make-thumbs)]
     (gui/nuklear-dark-style gui)
     gui))
 
