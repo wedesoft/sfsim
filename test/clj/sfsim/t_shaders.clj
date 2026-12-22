@@ -218,6 +218,31 @@ void main()
          0.25  0.5   0.75  0.4649)
 
 
+(def desaturate-probe
+  (template/fn [r g b amount]
+    "#version 450 core
+out vec3 fragColor;
+vec3 desaturate(vec3 rgb, float amount);
+void main()
+{
+  fragColor = desaturate(vec3(<%= r %>, <%= g %>, <%= b %>), <%= amount %>);
+}"))
+
+
+(def desaturate-test
+  (shader-test (fn [_program]) desaturate-probe desaturate))
+
+
+(tabular "Desaturate linear RGB values by a percentage"
+         (fact (desaturate-test [] [?r ?g ?b ?percentage])
+               => (roughly-vector (vec3 ?result-r ?result-g ?result-b) 1e-6))
+         ?r    ?g    ?b    ?amount ?result-r ?result-g ?result-b
+         0.25  0.5   0.75  0.0         0.25      0.5       0.75
+         0.25  0.5   0.75  0.25        0.303725  0.491225  0.678725
+         0.25  0.5   0.75  1.0         0.4649    0.4649    0.4649
+         0.5   0.5   0.5   0.5         0.5       0.5       0.5)
+
+
 (def convert-shadow-index-probe
   (template/fn [x y z]
     "#version 450 core
