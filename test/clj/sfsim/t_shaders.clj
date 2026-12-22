@@ -189,6 +189,35 @@ void main()
          +0.000  1.499 -1.5    0.0  1.0 -1.5)
 
 
+(def rgb-to-grayscale-probe
+  (template/fn [r g b]
+    "#version 450 core
+out vec3 fragColor;
+float rgb_to_grayscale(vec3 rgb);
+void main()
+{
+  float gray = rgb_to_grayscale(vec3(<%= r %>, <%= g %>, <%= b %>));
+  fragColor = vec3(gray);
+}"))
+
+
+(def rgb-to-grayscale-test
+  (shader-test (fn [_program]) rgb-to-grayscale-probe rgb-to-grayscale))
+
+
+(tabular "Convert linear RGB values to grayscale"
+         (fact (rgb-to-grayscale-test [] [?r ?g ?b])
+               => (roughly-vector (vec3 ?gray ?gray ?gray) 1e-6))
+         ?r    ?g    ?b    ?gray
+         0.0   0.0   0.0   0.0
+         1.0   1.0   1.0   1.0
+         0.5   0.5   0.5   0.5
+         1.0   0.0   0.0   0.2126
+         0.0   1.0   0.0   0.7152
+         0.0   0.0   1.0   0.0722
+         0.25  0.5   0.75  0.4649)
+
+
 (def convert-shadow-index-probe
   (template/fn [x y z]
     "#version 450 core
