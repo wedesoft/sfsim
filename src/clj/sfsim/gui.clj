@@ -1056,7 +1056,7 @@
     (draw-text canvas (+ ^double x (* 0.5 (- ^double w ^double text-width))) y text-width h text font color)))
 
 
-(declare main-dialog)
+(declare main-dialog about-dialog)
 
 
 (defn toggle-joystick-control
@@ -1312,7 +1312,7 @@
                     (text-label gui line)))
       (layout-row-dynamic gui (scale gui row-height) 1)
       (when (button-label gui "Close")
-        (assoc-in state [:gui-state ::menu] main-dialog)))))
+        (assoc-in state [:gui-state ::menu] about-dialog)))))
 
 
 (defn privacy-dialog
@@ -1328,6 +1328,22 @@
              (doseq [line (line-seq (io/reader "privacy.txt"))]
                     (text-label gui line)))
       (layout-row-dynamic gui (scale gui row-height) 1)
+      (when (button-label gui "Close")
+        (assoc-in state [:gui-state ::menu] about-dialog)))))
+
+
+(defn about-dialog
+  [state gui {:keys [^long window-width ^long window-height]}]
+  (nuklear-window
+    gui "About"
+    (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 3)))) 2)
+    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 3))) :dialog
+    (ignore-nil-> state state
+      (layout-row-dynamic gui (scale gui row-height) 1)
+      (when (button-label gui "License")
+        (assoc-in state [:gui-state ::menu] license-dialog))
+      (when (button-label gui "Privacy Policy")
+        (assoc-in state [:gui-state ::menu] privacy-dialog))
       (when (button-label gui "Close")
         (assoc-in state [:gui-state ::menu] main-dialog)))))
 
@@ -1468,8 +1484,8 @@
   [state gui {:keys [^long window-width ^long window-height]}]
   (nuklear-window
     gui (format "sfsim %s" version)
-    (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 10)))) 2)
-    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 10)))
+    (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 9)))) 2)
+    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 9)))
     :dialog
     (ignore-nil-> state state
                   (layout-row-dynamic gui (scale gui row-height) 1)
@@ -1487,10 +1503,8 @@
                     (assoc-in state [:gui-state ::menu] settings-dialog))
                   (when (button-label gui "Sound")
                     (assoc-in state [:gui-state ::menu] sound-dialog))
-                  (when (button-label gui "License")
-                    (assoc-in state [:gui-state ::menu] license-dialog))
-                  (when (button-label gui "Privacy Policy")
-                    (assoc-in state [:gui-state ::menu] privacy-dialog))
+                  (when (button-label gui "About")
+                    (assoc-in state [:gui-state ::menu] about-dialog))
                   (when (button-label gui "Resume")
                     (assoc-in state [:input :sfsim.input/menu] nil))
                   (when (button-label gui "Quit")
