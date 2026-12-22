@@ -233,14 +233,14 @@ void main()
   (shader-test (fn [_program]) desaturate-probe desaturate))
 
 
-(tabular "Desaturate linear RGB values by a percentage"
-         (fact (desaturate-test [] [?r ?g ?b ?percentage])
+(tabular "Desaturate linear RGB values by a specified amount"
+         (fact (desaturate-test [] [?r ?g ?b ?amount])
                => (roughly-vector (vec3 ?result-r ?result-g ?result-b) 1e-6))
          ?r    ?g    ?b    ?amount ?result-r ?result-g ?result-b
-         0.25  0.5   0.75  0.0         0.25      0.5       0.75
-         0.25  0.5   0.75  0.25        0.303725  0.491225  0.678725
-         0.25  0.5   0.75  1.0         0.4649    0.4649    0.4649
-         0.5   0.5   0.5   0.5         0.5       0.5       0.5)
+         0.25  0.5   0.75  0.0     0.25      0.5       0.75
+         0.25  0.5   0.75  0.25    0.303725  0.491225  0.678725
+         0.25  0.5   0.75  1.0     0.4649    0.4649    0.4649
+         0.5   0.5   0.5   0.5     0.5       0.5       0.5)
 
 
 (def convert-shadow-index-probe

@@ -45,6 +45,11 @@
   (slurp "resources/shaders/core/rgb-to-grayscale.glsl"))
 
 
+(def desaturate
+  "Desaturate linear RGB values by a specified amount"
+  [rgb-to-grayscale (slurp "resources/shaders/core/desaturate.glsl")])
+
+
 (def convert-shadow-index
   "Move shadow index out of clamping region"
   (slurp "resources/shaders/core/convert-shadow-index.glsl"))
