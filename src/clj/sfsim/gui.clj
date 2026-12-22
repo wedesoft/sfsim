@@ -1521,7 +1521,6 @@
         latitude  (to-radians latitude-degrees)
         heading   (to-radians heading-degrees)]
     (-> state
-        (assoc-in [:input :sfsim.input/camera :sfsim.input/reset] true)
         (assoc-in [:input :sfsim.input/time-lapse] 1)
         (assoc-in [:input :sfsim.input/controls]
                   {:sfsim.input/brake         false
@@ -1549,6 +1548,14 @@
                                :sfsim.physics/rcs-thrust (vec3 0 0 0)
                                :sfsim.physics/control-surfaces (vec3 0 0 0)
                                :sfsim.physics/brake 0.0))))
+        (update :camera
+                (fn [camera-state]
+                    (println camera-state)
+                    (assoc camera-state
+                           :sfsim.camera/target-yaw 0.0
+                           :sfsim.camera/target-pitch (to-radians -4.0)
+                           :sfsim.camera/target-roll 0.0
+                           :sfsim.camera/target-distance 100.0)))
         (assoc-in [:input :sfsim.input/menu] nil))))
 
 

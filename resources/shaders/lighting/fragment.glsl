@@ -17,6 +17,8 @@ uniform float z_far;
 uniform vec3 light_direction;
 uniform int width;
 uniform int height;
+uniform float tint;
+uniform float desaturation;
 
 out vec4 fragColor;
 
@@ -27,6 +29,7 @@ vec3 surface_radiance_function(vec3 point, vec3 light_direction);
 vec2 ray_sphere(vec3 centre, float radius, vec3 origin, vec3 direction);
 vec3 attenuation_outer(vec3 light_direction, vec3 origin, vec3 direction, float a, vec3 incoming);
 vec4 cloud_overlay(float depth);
+vec3 desaturate(vec3 rgb, float amount);
 
 void main()
 {
@@ -48,6 +51,7 @@ void main()
     vec3 incoming = attenuation_point(world_point, vec4(phong + emissive, 1.0)).rgb;
     vec4 cloud_scatter = cloud_overlay(length(point.xyz));
     incoming = incoming * (1 - cloud_scatter.a) + cloud_scatter.rgb;
+    incoming = desaturate(incoming, desaturation) * (1.0 - tint);
     fragColor = vec4(incoming, 1);
   } else {
     vec3 direction = (camera_to_world * point).xyz;
@@ -58,6 +62,7 @@ void main()
     };
     vec4 cloud_scatter = cloud_overlay(z_far);
     incoming = incoming * (1 - cloud_scatter.a) + cloud_scatter.rgb;
+    incoming = desaturate(incoming, desaturation) * (1.0 - tint);
     fragColor = vec4(incoming, 1);
   }
 }

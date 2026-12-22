@@ -316,7 +316,8 @@
                                                       [{:sfsim.graphics/object-position object-position
                                                         :sfsim.graphics/object-orientation (q/* object-orientation
                                                                                                 (matrix->quaternion aerodynamics/gltf-to-aerodynamic))}]
-                                                      model-vars)
+                                                      model-vars
+                                                      (-> @state :input :sfsim.input/menu))
                                  (graphics/render-shadows frame-graphics tree)
                                  (graphics/render-scene-shadows frame-graphics)
                                  (graphics/render-shockwave-geometry frame-graphics wind-from mach)

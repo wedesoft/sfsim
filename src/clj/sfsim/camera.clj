@@ -146,9 +146,9 @@
     (-> (if (:sfsim.input/reset camera-input)
           (assoc camera-state
                  ::target-yaw 0.0
-                 ::target-pitch (to-radians -10.0)
+                 ::target-pitch (to-radians -4.0)
                  ::target-roll 0.0
-                 ::target-distance 60.0)
+                 ::target-distance 100.0)
           camera-state)
         (wrap-angles ::target-yaw ::yaw)
         (wrap-angles ::target-pitch ::pitch)

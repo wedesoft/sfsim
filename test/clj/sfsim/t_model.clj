@@ -601,7 +601,7 @@ vec3 attenuation_outer(vec3 light_direction, vec3 origin, vec3 direction, float 
 (def lighting-fog-fragment-shaders
   [(lighting/fragment-lighting 0) shaders/phong cloud-overlay-mock (last (clouds/environmental-shading 3))
    (last (clouds/overall-shading 3 [])) (last atmosphere/attenuation-point) shaders/limit-interval ray-sphere-mock above-horizon-mock
-   planet-and-cloud-shadows-mock transmittance-point-mock surface-radiance-mock attenuation-mock])
+   shaders/desaturate planet-and-cloud-shadows-mock transmittance-point-mock surface-radiance-mock attenuation-mock])
 
 
 (defn set-lighting-uniforms
@@ -618,7 +618,9 @@ vec3 attenuation_outer(vec3 light_direction, vec3 origin, vec3 direction, float 
   (uniform-float program "attenuation" attenuation)
   (uniform-float program "radius" 1000.0)
   (uniform-float program "max_height" 100.0)
-  (uniform-int program "above" above))
+  (uniform-int program "above" above)
+  (uniform-float program "desaturation" 0.0)
+  (uniform-float program "tint" 0.0))
 
 
 (defn run-lighting-test
@@ -782,6 +784,7 @@ vec4 cloud_overlay(float depth)
    (last (clouds/overall-shading 3 [["average_scene_shadow" "shadow_map"]]))
    (last atmosphere/attenuation-point) shaders/limit-interval ray-sphere-mock above-horizon-mock
    planet-and-cloud-shadows-mock transmittance-point-mock surface-radiance-mock attenuation-mock
+   shaders/desaturate
    (shaders/shadow-lookup "scene_shadow_lookup" "scene_shadow_size")
    (shaders/percentage-closer-filtering "average_scene_shadow" "scene_shadow_lookup" "scene_shadow_size"
                                         [["sampler2DShadow" "shadow_map"]])
@@ -858,7 +861,7 @@ vec3 attenuation_outer(vec3 light_direction, vec3 origin, vec3 direction, float 
 (def lighting-fragment-shaders
   [(lighting/fragment-lighting 1) shaders/phong model-shadow-mocks
    (last (clouds/overall-shading 3 [["average_scene_shadow" "shadow_map"]])) shaders/limit-interval ray-sphere-mock
-   above-horizon-mock planet-and-cloud-shadows-mock transmittance-point-mock
+   above-horizon-mock planet-and-cloud-shadows-mock transmittance-point-mock shaders/desaturate
    (shaders/shadow-lookup "scene_shadow_lookup" "scene_shadow_size")
    (shaders/percentage-closer-filtering "average_scene_shadow" "scene_shadow_lookup" "scene_shadow_size"
                                         [["sampler2DShadow" "shadow_map"]])

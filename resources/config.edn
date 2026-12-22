@@ -16,6 +16,8 @@
                                      ; :window-width 720
                                      ; :window-height 1280
                                      ; :fov 0.5
+                                     :desaturation 0.7
+                                     :tint 0.35
                                      :cloud-subsampling 2
                                      :min-z-near 1.0}
 

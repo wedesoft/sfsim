@@ -65,7 +65,7 @@
                                                                                (:sfsim.graphics/planet-geometry-renderer graphics))])
                                               {} vfov height ?position level)
               frame           (-> (graphics/make-frame graphics width height ?position ?orientation light-direction []
-                                                       (model/make-model-vars 0.0 1.0 0.0))
+                                                       (model/make-model-vars 0.0 1.0 0.0) ?darken)
                                   (graphics/render-shadows graphics tree)
                                   (graphics/render-cloud-geometry graphics tree)
                                   (graphics/render-clouds graphics)
@@ -76,9 +76,10 @@
           (graphics/destroy-frame frame)
           (planet/unload-tiles-from-opengl (quadtree-extract tree (tiles-path-list tree)))
           (graphics/destroy-graphics2 graphics))))
-    ?position                      ?orientation                               ?result
-    (vec3 (+ 300.0 6378000.0) 0 0) (q/rotation (to-radians 270) (vec3 0 0 1)) "planet.png"
-    (vec3 0 0 (* 1.5 6378000.0))   (q/rotation (to-radians -20) (vec3 0 1 0)) "space.png"))
+    ?position                      ?orientation                               ?darken ?result
+    (vec3 (+ 300.0 6378000.0) 0 0) (q/rotation (to-radians 270) (vec3 0 0 1)) false   "planet.png"
+    (vec3 (+ 300.0 6378000.0) 0 0) (q/rotation (to-radians 270) (vec3 0 0 1)) true    "planet-dark.png"
+    (vec3 0 0 (* 1.5 6378000.0))   (q/rotation (to-radians -20) (vec3 0 1 0)) false   "space.png"))
 
 
 (when (.exists (io/file ".integration"))
@@ -108,7 +109,7 @@
               frame              (-> (graphics/make-frame graphics width height ?position ?orientation light-direction
                                                           [{:sfsim.graphics/object-position object-position
                                                             :sfsim.graphics/object-orientation object-orientation}]
-                                                          (model/make-model-vars 0.0 1.0 0.0))
+                                                          (model/make-model-vars 0.0 1.0 0.0) false)
                                      (graphics/render-shadows graphics tree)
                                      (graphics/render-cloud-geometry graphics tree)
                                      (graphics/render-clouds graphics)
@@ -153,7 +154,7 @@
             frame              (-> (graphics/make-frame graphics width height position orientation light-direction
                                                         [{:sfsim.graphics/object-position object-position
                                                           :sfsim.graphics/object-orientation object-orientation}]
-                                                        (model/make-model-vars 0.0 1.0 0.0))
+                                                        (model/make-model-vars 0.0 1.0 0.0) false)
                                    (graphics/render-shadows graphics tree)
                                    (graphics/render-scene-shadows graphics)
                                    (graphics/render-cloud-geometry graphics tree)
@@ -193,7 +194,7 @@
               frame              (-> (graphics/make-frame graphics width height ?position ?orientation light-direction
                                                           [{:sfsim.graphics/object-position object-position
                                                             :sfsim.graphics/object-orientation object-orientation}]
-                                                          (model/make-model-vars 0.0 1.0 0.0))
+                                                          (model/make-model-vars 0.0 1.0 0.0) false)
                                      (graphics/render-shadows graphics tree)
                                      (graphics/render-scene-shadows graphics)
                                      (graphics/render-cloud-geometry graphics tree)
@@ -285,7 +286,7 @@ void main()
             frame               (-> (graphics/make-frame graphics width height position orientation light-direction
                                                          [{:sfsim.graphics/object-position object-position
                                                            :sfsim.graphics/object-orientation object-orientation}]
-                                                         (model/make-model-vars 0.0 1.0 0.5))
+                                                         (model/make-model-vars 0.0 1.0 0.5) false)
                                     (graphics/render-shadows graphics tree)
                                     (graphics/render-scene-shadows graphics)
                                     (graphics/render-cloud-geometry graphics tree)
@@ -399,7 +400,7 @@ void main()
                 object               [{:sfsim.graphics/object-position (add origin (q/rotate-vector orientation (vec3 0 0 (- offset))))
                                        :sfsim.graphics/object-orientation object-orientation}]
                 frame                (-> (graphics/make-frame graphics width height origin orientation
-                                                              light object model-vars)
+                                                              light object model-vars false)
                                          (graphics/render-shadows graphics tree)
                                          (graphics/render-scene-shadows graphics)
                                          (graphics/render-shockwave-geometry graphics wind-from mach)
