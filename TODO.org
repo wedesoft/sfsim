@@ -13,11 +13,10 @@
 **** TODO Scenario dialog
 ***** TODO implement support for image buttons
 ***** TODO Show solid backdrop
-***** TODO Create Scenario 1: Final Approach & Landing (~3 min, Beginner)
-***** TODO Create Scenario 2: Free Flight / Suborbital Hop (~5 min, Beginner)
-***** TODO Create Scenario 3: Reentry & Glide to Spaceport (~10 min, Intermediate)
-***** TODO Create Scenario 4: Orbital Circularization & Maneuvers (~5 min, Intermediate)
-***** TODO Create Scenario 5: Full SSTO Mission - Runway to Orbit (15+ min, Full Mission)
+***** TODO Create Scenario 1: On Approach
+***** TODO Create Scenario 2: On runway
+***** TODO Create Scenario 3: In Orbit
+***** TODO Create Scenario 4: Before Reentry
 ***** TODO Settings, About (License/Privacy Policy), Quit
 ***** TODO Pause menu: Resume, Scenarios; location and time, settings/sound, quit
 **** TODO Display duration, difficulty, and focus tags on scenario cards
