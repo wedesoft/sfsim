@@ -1522,6 +1522,7 @@
         heading   (to-radians 90.0)
         jd-ut     {:sfsim.astro/year 2026 :sfsim.astro/month 6 :sfsim.astro/day 22}]
     (-> state
+        (assoc-in [:input :sfsim.input/camera :sfsim.input/reset] true)
         (assoc-in [:input :sfsim.input/time-lapse] 1)
         (assoc-in [:input :sfsim.input/controls]
                   {:sfsim.input/brake         false
@@ -1554,14 +1555,14 @@
 
 (defn main-dialog
   [state gui {:keys [^long window-width ^long window-height surface]}]
-  (let [thumb-height 100]
+  (let [thumb-height 150]
     (nuklear-window
       gui (format "sfsim %s" version)
-      (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height thumb-height (* ^long widget-height 4)))) 2)
-      (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 4)))
+      (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height thumb-height (* ^long widget-height 1) padding))) 2)
+      (scale gui 320) (scale gui (+ ^long title-height thumb-height (* ^long widget-height 1) padding))
       :dialog
       (ignore-nil-> state state
-                    (layout-row-dynamic gui (scale gui thumb-height) 2)
+                    (layout-row-dynamic gui (scale gui thumb-height) 1)
                     (when (button-image gui ::scenario-runway)
                       (scenario-runway state surface))
                     (layout-row-dynamic gui (scale gui row-height) 4)
