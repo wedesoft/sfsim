@@ -553,6 +553,7 @@
        (let [planet {:sfsim.planet/mass 5.9722e+24 :sfsim.planet/radius 6378000.0 :sfsim.planet/max-height 8000.0}]
          ; Stationary position
          (gravitational-parameter {:sfsim.planet/mass 5.9722e+24}) => (* 5.9722e+24 6.67430e-11)
+         (orbital-velocity {:sfsim.planet/mass 5.9722e+24} 6658000) => (roughly 7737.455 1e-3)
          (swap! state set-pose :sfsim.physics/orbit (vec3 6658000 0 0) (q/->Quaternion 1 0 0 0))
          (swap! state set-speed :sfsim.physics/orbit (vec3 0 0 0) (vec3 0 0 0))
          (:sfsim.physics/radius (orbital-parameters planet @state)) => 6378000.0

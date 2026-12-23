@@ -17,6 +17,7 @@
     [sfsim.physics :as physics]
     [sfsim.matrix :refer (quaternion->matrix)]
     [sfsim.astro :as astro]
+    [sfsim.quaternion :as q]
     [sfsim.util :refer (slurp-byte-buffer dissoc-in ignore-nil-> invert-map sqr)]
     [sfsim.units :as units]
     [sfsim.render :refer (make-program use-program uniform-matrix4 with-mapped-vertex-arrays with-overlay-blending
@@ -1513,10 +1514,23 @@
                   (when (button-label gui "Close")
                     (assoc-in state [:gui-state ::menu] main-dialog)))))
 
+(defn set-speed-state
+  [physics-state orbit]
+  (if orbit
+    (physics/set-speed physics-state
+                       :sfsim.physics/orbit
+                       (q/rotate-vector (physics/get-orientation :sfsim.physics/orbit physics-state)
+                                        (vec3 8000 0 0))
+                       (vec3 0 0 0))
+    (physics/set-speed physics-state
+                       :sfsim.physics/surface
+                       (vec3 0 0 0)
+                       (vec3 0 0 0))))
+
 
 (defn set-scenario
   [state surface scenario]
-  (let [{:keys [longitude-degrees latitude-degrees height heading-degrees date ground orbit]} scenario
+  (let [{:keys [longitude-degrees latitude-degrees height heading-degrees camera-pitch-degrees date ground orbit]} scenario
         elevation (:sfsim.model/elevation config/model-config)
         longitude (to-radians longitude-degrees)
         latitude  (to-radians latitude-degrees)
@@ -1539,10 +1553,10 @@
         (update :physics
                 (fn [physics-state]
                     (-> physics-state
-                        (physics/set-domain (if orbit :sfsim.physics/orbit :sfsim.physics/surface))
                         (physics/set-geographic surface config/planet-config elevation longitude latitude height heading)
+                        (physics/set-domain (if orbit :sfsim.physics/orbit :sfsim.physics/surface))
                         (physics/set-julian-date-ut (astro/julian-date date))
-                        (physics/set-speed :sfsim.physics/surface (vec3 0 0 0) (vec3 0 0 0))
+                        (set-speed-state orbit)
                         (assoc :sfsim.physics/throttle 0.0
                                :sfsim.physics/air-brake 0.0
                                :sfsim.physics/gear (if ground 1.0 0.0)
@@ -1553,7 +1567,7 @@
                 (fn [camera-state]
                     (assoc camera-state
                            :sfsim.camera/target-yaw 0.0
-                           :sfsim.camera/target-pitch (to-radians -4.0)
+                           :sfsim.camera/target-pitch (to-radians camera-pitch-degrees)
                            :sfsim.camera/target-roll 0.0
                            :sfsim.camera/target-distance 100.0)))
         (assoc-in [:input :sfsim.input/menu] nil))))

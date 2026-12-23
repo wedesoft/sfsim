@@ -13,9 +13,12 @@
     [malli.dev.pretty :as pretty]
     [malli.instrument :as mi]
     [midje.sweet :refer :all]
+    [sfsim.astro :as astro]
+    [sfsim.config :as config]
     [sfsim.conftest :refer (is-image roughly-vector)]
     [sfsim.gui :refer :all]
     [sfsim.image :refer :all]
+    [sfsim.physics :as physics]
     [sfsim.quaternion :as q]
     [sfsim.render :refer :all]
     [sfsim.texture :refer :all]
@@ -650,6 +653,82 @@
                  (render-nuklear-gui gui (quot 264 s) (quot 264 s))
                  (destroy-nuklear-gui-with-font gui)))
              => (is-image (format "test/clj/sfsim/fixtures/gui/aerodynamic-%d.png" s) 0.10)))
+
+
+(tabular "Set runway and orbit scenarios"
+         (fact
+           (let [scenario ?scenario
+                 calls    (atom {})
+                 state    {:input {:sfsim.input/time-lapse 3.0
+                                   :sfsim.input/menu :old-menu
+                                   :sfsim.input/controls {:sfsim.input/throttle 1.0}}
+                           :physics {:existing :physics-state}
+                           :camera {:existing :camera-state}}]
+             (with-redefs [physics/get-orientation
+                           (fn [domain physics-state]
+                               (q/->Quaternion 1 0 0 0))
+                           physics/set-domain
+                           (fn [physics-state domain]
+                             (swap! calls assoc :domain domain)
+                             physics-state)
+                           physics/set-geographic
+                           (fn [physics-state surface planet elevation longitude latitude height heading]
+                             (swap! calls assoc :geographic
+                                    [surface planet elevation longitude latitude height heading])
+                             physics-state)
+                           physics/set-julian-date-ut
+                           (fn [physics-state julian-date]
+                             (swap! calls assoc :julian-date julian-date)
+                             physics-state)
+                           physics/set-speed
+                           (fn [physics-state domain linear-speed angular-speed]
+                             (swap! calls assoc :speed [domain linear-speed angular-speed])
+                             physics-state)]
+               (let [result (set-scenario state :test-surface scenario)]
+                 (get-in result [:input :sfsim.input/time-lapse]) => 1
+                 (get-in result [:input :sfsim.input/menu]) => nil
+                 (get-in result [:input :sfsim.input/controls])
+                 => {:sfsim.input/brake false
+                     :sfsim.input/parking-brake ?ground
+                     :sfsim.input/gear-down ?ground
+                     :sfsim.input/aileron 0.0
+                     :sfsim.input/elevator 0.0
+                     :sfsim.input/rudder 0.0
+                     :sfsim.input/throttle 0.0
+                     :sfsim.input/air-brake false
+                     :sfsim.input/rcs false
+                     :sfsim.input/rcs-roll 0
+                     :sfsim.input/rcs-pitch 0
+                     :sfsim.input/rcs-yaw 0}
+                 (:camera result)
+                 => {:existing :camera-state
+                     :sfsim.camera/target-yaw 0.0
+                     :sfsim.camera/target-pitch (to-radians ?camera-pitch)
+                     :sfsim.camera/target-roll 0.0
+                     :sfsim.camera/target-distance 100.0}
+                 (get-in result [:physics :existing]) => :physics-state
+                 (get-in result [:physics :sfsim.physics/throttle]) => 0.0
+                 (get-in result [:physics :sfsim.physics/air-brake]) => 0.0
+                 (get-in result [:physics :sfsim.physics/gear]) => (if ?ground 1.0 0.0)
+                 (get-in result [:physics :sfsim.physics/rcs-thrust]) => (vec3 0 0 0)
+                 (get-in result [:physics :sfsim.physics/control-surfaces]) => (vec3 0 0 0)
+                 (get-in result [:physics :sfsim.physics/brake]) => 0.0
+                 @calls
+                 => {:domain ?domain
+                     :geographic [:test-surface
+                                  config/planet-config
+                                  (:sfsim.model/elevation config/model-config)
+                                  (to-radians (:longitude-degrees scenario))
+                                  (to-radians (:latitude-degrees scenario))
+                                  (:height scenario)
+                                  (to-radians (:heading-degrees scenario))]
+                     :julian-date (astro/julian-date (:date scenario))
+                     :speed (if ?orbit
+                              [:sfsim.physics/orbit (vec3 8000 0 0) (vec3 0 0 0)]
+                              [:sfsim.physics/surface (vec3 0 0 0) (vec3 0 0 0)])}))))
+         ?scenario                            ?domain                     ?camera-pitch ?ground ?orbit
+         (config/scenarios :sfsim.scenario/runway) :sfsim.physics/surface   -4.0         true    false
+         (config/scenarios :sfsim.scenario/orbit)  :sfsim.physics/orbit    -10.0        false    true)
 
 
 (facts "Display flash message"

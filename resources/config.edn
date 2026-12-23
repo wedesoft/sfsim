@@ -5,6 +5,7 @@
                                             :latitude-degrees 50.9672
                                             :height 0.0
                                             :heading-degrees 90.0
+                                            :camera-pitch-degrees -4
                                             :date #:sfsim.astro{:year 2026 :month 6 :day 22}
                                             :ground true
                                             :orbit false}
@@ -12,6 +13,7 @@
                                            :latitude-degrees 50.9672
                                            :height 260000.0
                                            :heading-degrees 90.0
+                                            :camera-pitch-degrees -10
                                            :date #:sfsim.astro{:year 2026 :month 6 :day 22}
                                            :ground false
                                            :orbit true}}
