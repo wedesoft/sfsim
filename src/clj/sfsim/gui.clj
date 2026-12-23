@@ -1546,7 +1546,7 @@
                    :sfsim.input/rudder        0.0
                    :sfsim.input/throttle      0.0
                    :sfsim.input/air-brake     false
-                   :sfsim.input/rcs           false
+                   :sfsim.input/rcs           orbit
                    :sfsim.input/rcs-roll      0
                    :sfsim.input/rcs-pitch     0
                    :sfsim.input/rcs-yaw       0})
@@ -1590,8 +1590,8 @@
                     (when (button-image gui ::scenario-orbit)
                       (set-scenario state surface (config/scenarios :sfsim.scenario/orbit)))
                     (layout-row-dynamic gui (scale gui row-height) 2)
-                    (text-label gui "Runway" Nuklear/NK_TEXT_CENTERED)
-                    (text-label gui "Orbit" Nuklear/NK_TEXT_CENTERED)
+                    (text-label gui "Start on Runway" Nuklear/NK_TEXT_CENTERED)
+                    (text-label gui "Start in Orbit" Nuklear/NK_TEXT_CENTERED)
                     (layout-row-dynamic gui (scale gui row-height) 4)
                     (when (button-label gui "Settings")
                       (assoc-in state [:gui-state ::menu] settings-dialog))

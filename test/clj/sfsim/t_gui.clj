@@ -696,7 +696,7 @@
                      :sfsim.input/rudder 0.0
                      :sfsim.input/throttle 0.0
                      :sfsim.input/air-brake false
-                     :sfsim.input/rcs false
+                     :sfsim.input/rcs ?orbit
                      :sfsim.input/rcs-roll 0
                      :sfsim.input/rcs-pitch 0
                      :sfsim.input/rcs-yaw 0}
