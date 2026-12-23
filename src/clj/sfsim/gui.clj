@@ -1566,6 +1566,7 @@
         (update :camera
                 (fn [camera-state]
                     (assoc camera-state
+                           :sfsim.camera/domain (if orbit :sfsim.camera/fast :sfsim.camera/slow)
                            :sfsim.camera/target-yaw 0.0
                            :sfsim.camera/target-pitch (to-radians camera-pitch-degrees)
                            :sfsim.camera/target-roll 0.0

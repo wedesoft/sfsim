@@ -702,6 +702,7 @@
                      :sfsim.input/rcs-yaw 0}
                  (:camera result)
                  => {:existing :camera-state
+                     :sfsim.camera/domain (if ?orbit :sfsim.camera/fast :sfsim.camera/slow)
                      :sfsim.camera/target-yaw 0.0
                      :sfsim.camera/target-pitch (to-radians ?camera-pitch)
                      :sfsim.camera/target-roll 0.0
