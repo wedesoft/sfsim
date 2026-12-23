@@ -11,13 +11,13 @@
 **** DONE release parking brake on throttle up
 *** TODO Scenarios selection at beginning (pose, fuel, objective text)
 **** TODO Scenario dialog
-***** TODO implement support for image buttons
-***** TODO Show solid backdrop
+***** DONE implement support for image buttons
+***** DONE Darken and desaturate background
 ***** TODO Create Scenario 1: On Approach
-***** TODO Create Scenario 2: On runway
+***** DONE Create Scenario 2: On runway
 ***** TODO Create Scenario 3: In Orbit
 ***** TODO Create Scenario 4: Before Reentry
-***** TODO Settings, About (License/Privacy Policy), Quit
+***** DONE Settings, About (License/Privacy Policy), Quit
 ***** TODO Pause menu: Resume, Scenarios; location and time, settings/sound, quit
 **** TODO Display duration, difficulty, and focus tags on scenario cards
 **** TODO Show 1-sentence objective banner upon scenario load
