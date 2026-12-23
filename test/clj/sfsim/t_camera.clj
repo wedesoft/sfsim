@@ -137,9 +137,9 @@
        (:sfsim.camera/distance @state) => (roughly 6.0 1e-3)
        (swap! state update-camera-pose 0.25 (assoc camera-input :sfsim.input/reset true))
        (:sfsim.camera/target-yaw @state) => 0.0
-       (:sfsim.camera/target-pitch @state) => (roughly (to-radians -10.0) 1e-6)
+       (:sfsim.camera/target-pitch @state) => (roughly (to-radians -4.0) 1e-6)
        (:sfsim.camera/target-roll @state) => 0.0
-       (:sfsim.camera/target-distance @state) => 60.0
+       (:sfsim.camera/target-distance @state) => 100.0
        (swap! state assoc :sfsim.camera/yaw 0.125)
        (swap! state assoc :sfsim.camera/pitch 0.25)
        (swap! state assoc :sfsim.camera/roll 0.5)

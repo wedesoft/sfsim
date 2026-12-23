@@ -1,6 +1,23 @@
 {
  :sfsim.max-height 35000.0
 
+ :sfsim.scenarios #:sfsim.scenario{:runway {:longitude-degrees -1.3747
+                                            :latitude-degrees 50.9672
+                                            :height 0.0
+                                            :heading-degrees 90.0
+                                            :camera-pitch-degrees -4
+                                            :date #:sfsim.astro{:year 2026 :month 6 :day 22}
+                                            :ground true
+                                            :orbit false}
+                                   :orbit {:longitude-degrees -1.3747
+                                           :latitude-degrees 50.9672
+                                           :height 260000.0
+                                           :heading-degrees 90.0
+                                            :camera-pitch-degrees -10
+                                           :date #:sfsim.astro{:year 2026 :month 6 :day 22}
+                                           :ground false
+                                           :orbit true}}
+
  :sfsim.render-config #:sfsim.render{:amplification 6.0
                                      :window-width 1280
                                      :window-height 720
@@ -10,6 +27,8 @@
                                      ; :window-width 720
                                      ; :window-height 1280
                                      ; :fov 0.5
+                                     :desaturation 0.7
+                                     :tint 0.35
                                      :cloud-subsampling 2
                                      :min-z-near 1.0}
 
@@ -59,7 +78,7 @@
                                       :scene-shadow-size 1024
                                       :scene-shadow-counts [0 1]
                                       :mix 0.6
-                                      :shadow-bias 1e-6}
+                                      :shadow-bias 1e-3}
 
  :sfsim.shockwave-config #:sfsim.shockwave{:shockwave-size 1024
                                            :shockwave-radius 60.0
@@ -67,7 +86,7 @@
                                            :minimum-mach 1.1}
 
  :sfsim.model-config #:sfsim.model{:object-radius 30.0  ; includes size of expanding plume
-                                   :elevation 9.0
+                                   :elevation 7.0
                                    :plume-nozzle 2.7549
                                    :plume-min-limit 1.2
                                    :plume-max-slope 0.7

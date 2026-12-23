@@ -123,7 +123,7 @@
 
 
 (defn make-frame
-  [graphics width height camera-position camera-orientation light-direction object-poses model-vars]
+  [graphics width height camera-position camera-orientation light-direction object-poses model-vars darken]
   (let [render-config          (:sfsim.render/config graphics)
         model-config           (:sfsim.model/data graphics)
         planet-config          (:sfsim.planet/config graphics)
@@ -154,6 +154,7 @@
      ::atmosphere-render-vars atmosphere-render-vars
      ::model-vars             model-vars
      ::object-poses           object-poses
+     ::darken                 darken
      ::object-shadows         []
      ::geometry-buffers       geometry-buffers}))
 
@@ -395,8 +396,9 @@
         geometry-buffers   (::geometry-buffers frame)
         width              (::width frame)
         height             (::height frame)
+        darken             (::darken frame)
         clouds             (::clouds frame)
         shadow-vars        (::shadow-vars frame)]
     (lighting/render-lighting lighting-renderer width height geometry-buffers shadow-config camera-position camera-orientation
                               light-direction planet-render-vars cloud-render-vars shadow-vars cloud-geometry clouds
-                              object-shadows)))
+                              object-shadows darken)))

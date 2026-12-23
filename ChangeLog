@@ -1,3 +1,9 @@
+sfsim (0.56-1)
+
+	* Added scenario buttons for runway and orbit
+
+-- Jan Wedekind <jan@wedesoft.de>  Wed, 23 Dec 2026 23:54:00 +0000
+
 sfsim (0.55-1)
 
 	* Bugfix for scene normals far away from runway

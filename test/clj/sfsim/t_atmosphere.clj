@@ -809,7 +809,7 @@ vec3 surface_radiance_function(vec3 point, vec3 light_direction)
   [cloud]
   (make-program :sfsim.render/vertex [shaders/vertex-passthrough]
                 :sfsim.render/fragment [(lighting/fragment-lighting 0) shaders/ray-sphere attenuation-outer
-                                        fragment-lighting-mocks (cloud-overlay-mock cloud)]))
+                                        fragment-lighting-mocks (cloud-overlay-mock cloud) shaders/desaturate]))
 
 
 (tabular "Render geometry and lighting of atmosphere"
@@ -857,6 +857,8 @@ vec3 surface_radiance_function(vec3 point, vec3 light_direction)
                                                  (uniform-int lighting-program "transmittance_height_size" size)
                                                  (uniform-int lighting-program "transmittance_elevation_size" size)
                                                  (uniform-float lighting-program "amplification" 5.0)
+                                                 (uniform-float lighting-program "desaturation" 0.0)
+                                                 (uniform-float lighting-program "tint" 0.0)
                                                  (use-textures lighting-textures)))
                => (is-image (str "test/clj/sfsim/fixtures/atmosphere/" ?result) 0.16)
                (destroy-texture mie-strength)

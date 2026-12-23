@@ -560,7 +560,9 @@ void main()
   (uniform-vector3 program "origin" (vec3 0 0 (+ radius dist)))
   (uniform-matrix4 program "camera_to_world" camera-to-world)
   (uniform-vector3 program "light_direction" (normalize (vec3 lx ly lz)))
-  (uniform-vector3 program "scatter" (vec3 scatter scatter scatter)))
+  (uniform-vector3 program "scatter" (vec3 scatter scatter scatter))
+  (uniform-float program "desaturation" 0.0)
+  (uniform-float program "tint" 0.0))
 
 
 (defn make-lighting-program
@@ -569,7 +571,8 @@ void main()
                 :sfsim.render/fragment [(lighting/fragment-lighting 0) shaders/phong shaders/ray-shell
                                         fake-attenuation fake-transmittance fake-ray-scatter planet-and-cloud-shadows-mock
                                         atmosphere/transmittance-point surface-radiance-function cloud-overlay-mock
-                                        shaders/is-above-horizon shaders/limit-interval (last atmosphere/attenuation-point)
+                                        shaders/is-above-horizon shaders/limit-interval shaders/desaturate
+                                        (last atmosphere/attenuation-point)
                                         (last atmosphere/attenuation-outer)
                                         (last (clouds/environmental-shading 3)) (last (clouds/overall-shading 3 []))
                                         (last atmosphere/attenuation-track)]))

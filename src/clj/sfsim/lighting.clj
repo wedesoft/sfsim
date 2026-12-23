@@ -33,7 +33,7 @@
                                         (shaders/shadow-lookup "scene_shadow_lookup" "scene_shadow_size")
                                         (shaders/percentage-closer-filtering "average_scene_shadow" "scene_shadow_lookup"
                                                                              "scene_shadow_size" [["sampler2DShadow" "shadow_map"]])
-                                        atmosphere/cloud-overlay]))
+                                        atmosphere/cloud-overlay shaders/desaturate]))
 
 
 (defn setup-scene-shadows
@@ -73,7 +73,8 @@
 
 (defn make-lighting-renderer
   [data]
-  (let [shadow-config       (:sfsim.opacity/data data)
+  (let [render-config       (:sfsim.render/config data)
+        shadow-config       (:sfsim.opacity/data data)
         atmosphere-luts     (:sfsim.atmosphere/luts data)
         num-steps           (:sfsim.opacity/num-steps shadow-config)
         scene-shadow-counts (:sfsim.opacity/scene-shadow-counts shadow-config)
@@ -81,6 +82,7 @@
     (doseq [[num-scene-shadows program] programs]
            (set-static-lighting-uniforms data program num-scene-shadows))
     {::programs programs
+     ::render-config render-config
      ::atmosphere-luts atmosphere-luts}))
 
 
@@ -92,7 +94,7 @@
 
 (defn set-dynamic-lighting-uniforms
   [lighting-renderer width height camera-position camera-orientation light-direction planet-render-vars
-   cloud-render-vars shadow-vars cloud-geometry clouds object-shadows]
+   cloud-render-vars shadow-vars cloud-geometry clouds object-shadows tint desaturation]
   (let [program           ((::programs lighting-renderer) (count object-shadows))
         atmosphere-luts   (::atmosphere-luts lighting-renderer)
         camera-to-world   (matrix/transformation-matrix (matrix/quaternion->matrix camera-orientation) camera-position)
@@ -112,6 +114,8 @@
     (uniform-int program "overlay_width" overlay-width)
     (uniform-int program "overlay_height" overlay-height)
     (uniform-float program "opacity_step" opacity-step)
+    (uniform-float program "tint" tint)
+    (uniform-float program "desaturation" desaturation)
     (doseq [i (range num-scene-shadows)]
            (let [matrices         (:sfsim.model/matrices (nth object-shadows i))
                  world-to-object  (:sfsim.matrix/world-to-object matrices)
@@ -133,12 +137,16 @@
 
 (defn render-lighting
   [lighting-renderer width height geometry-buffers shadow-config camera-position camera-orientation
-   light-direction planet-render-vars cloud-render-vars shadow-vars cloud-geometry clouds object-shadows]
+   light-direction planet-render-vars cloud-render-vars shadow-vars cloud-geometry clouds object-shadows
+   darken]
   (let [program           ((::programs lighting-renderer) (count object-shadows))
+        render-config     (::render-config lighting-renderer)
         num-steps         (:sfsim.opacity/num-steps shadow-config)
-        num-scene-shadows (count object-shadows)]
+        num-scene-shadows (count object-shadows)
+        tint              (if darken (:sfsim.render/tint render-config) 0.0)
+        desaturation      (if darken (:sfsim.render/desaturation render-config) 0.0)]
     (model/render-lighting geometry-buffers program (+ num-scene-shadows 4 2 (* 2 num-steps))
                            (set-dynamic-lighting-uniforms lighting-renderer width height camera-position
                                                           camera-orientation light-direction
                                                           planet-render-vars cloud-render-vars shadow-vars
-                                                          cloud-geometry clouds object-shadows))))
+                                                          cloud-geometry clouds object-shadows tint desaturation))))

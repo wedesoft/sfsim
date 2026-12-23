@@ -17,6 +17,7 @@
     [sfsim.physics :as physics]
     [sfsim.matrix :refer (quaternion->matrix)]
     [sfsim.astro :as astro]
+    [sfsim.quaternion :as q]
     [sfsim.util :refer (slurp-byte-buffer dissoc-in ignore-nil-> invert-map sqr)]
     [sfsim.units :as units]
     [sfsim.render :refer (make-program use-program uniform-matrix4 with-mapped-vertex-arrays with-overlay-blending
@@ -286,10 +287,36 @@
     nil))
 
 
+(defn register-image
+  "Load image file into texture and set handle of a Nuklear image for later use"
+  [gui identifier filename]
+  (let [img     (slurp-image filename false)
+        texture (make-rgb-texture :sfsim.texture/linear :sfsim.texture/clamp img)
+        image   (NkImage/create)]
+    (.id (.handle image) (:sfsim.texture/texture texture))
+    (update gui ::images assoc identifier {::texture texture ::image image})))
+
+
+(defn destroy-registered-images
+  "Destroy custom textures used for Nuklear images in the GUI"
+  [images]
+  (doseq [[_ {::keys [texture]}] images]
+         (destroy-texture texture)))
+
+
+(defn make-thumbs
+  "Register thumbnails for scenario menu buttons"
+  [gui]
+  (-> gui
+      (register-image ::scenario-runway "data/texture/scenario-runway.jpg")
+      (register-image ::scenario-orbit  "data/texture/scenario-orbit.jpg")))
+
+
 (defn destroy-nuklear-gui
   "Destruct GUI objects"
   {:malli/schema [:=> [:cat :some] :nil]}
   [gui]
+  (destroy-registered-images (::images gui))
   (destroy-gui-buffer (::cmds gui))
   (destroy-null-texture (::null-tex gui))
   (destroy-vertex-array-object (::vao gui))
@@ -793,6 +820,13 @@
   (Nuklear/nk_option_label ^NkContext (::context gui) ^String text ^boolean on))
 
 
+(defn button-image
+  "Create a button with an image (texture) registered previously"
+  [gui identifier]
+  (let [image (get-in gui [:sfsim.gui/images identifier :sfsim.gui/image])]
+    (Nuklear/nk_button_image (:sfsim.gui/context gui) image)))
+
+
 (defn text-label
   "Create a text label"
   ([gui label]
@@ -1031,7 +1065,7 @@
     (draw-text canvas (+ ^double x (* 0.5 (- ^double w ^double text-width))) y text-width h text font color)))
 
 
-(declare main-dialog)
+(declare main-dialog settings-dialog about-dialog)
 
 
 (defn toggle-joystick-control
@@ -1130,11 +1164,11 @@
                   (layout-row-dynamic gui (scale gui row-height) 2)
                   (when (button-label gui "Save")
                     (config/write-user-config "joysticks.edn" (get-in state [:input :sfsim.input/mappings :sfsim.input/joysticks]))
-                    (assoc-in state [:gui-state ::menu] main-dialog))
+                    (assoc-in state [:gui-state ::menu] settings-dialog))
                   (when (button-label gui "Cancel")
                     (-> state
                         (update :input read-joystick-config)
-                        (assoc-in [:gui-state ::menu] main-dialog))))))
+                        (assoc-in [:gui-state ::menu] settings-dialog))))))
 
 
 (def control-reference-rows
@@ -1177,7 +1211,7 @@
                          (layout-row-push gui 0.14)
                          (text-label gui (control-reference-key mappings (first right) (nth right 2)))))
       (layout-row-dynamic gui (scale gui text-row-height) 1)
-      (text-label gui "All keys: Esc > Keyboard"))))
+      (text-label gui "All keys: Esc > Settings > Keyboard"))))
 
 
 (defn keyboard-dialog
@@ -1229,13 +1263,13 @@
                                   (text-label gui (if (keyword? control-key) (get-key-name (control-key mappings)) control-key))))
                     (layout-row-dynamic gui (scale gui row-height) 1)
                     (when (button-label gui "Close")
-                      (assoc-in state [:gui-state ::menu] main-dialog))))))
+                      (assoc-in state [:gui-state ::menu] settings-dialog))))))
 
 
-(defn settings-dialog
+(defn auto-rudder-dialog
   [state gui {:keys [^long window-width ^long window-height]}]
   (nuklear-window
-    gui "Settings" (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 3)))) 2)
+    gui "Auto Rudder" (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 3)))) 2)
     (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 2))) :dialog
     (ignore-nil-> state state
                   (layout-row-dynamic gui (scale gui row-height) 1)
@@ -1244,11 +1278,11 @@
                   (layout-row-dynamic gui (scale gui row-height) 2)
                   (when (button-label gui "Save")
                     (config/write-user-config "settings.edn" (get-in state [:input :sfsim.input/settings]))
-                    (assoc-in state [:gui-state ::menu] main-dialog))
+                    (assoc-in state [:gui-state ::menu] settings-dialog))
                   (when (button-label gui "Cancel")
                     (-> state
                         (update :input read-settings-config)
-                        (assoc-in [:gui-state ::menu] main-dialog))))))
+                        (assoc-in [:gui-state ::menu] settings-dialog))))))
 
 
 (defn sound-dialog
@@ -1265,12 +1299,12 @@
                              (fn [off] (not (check-label gui "enable" (not off)))))
                   (when (button-label gui "Save")
                     (config/write-user-config "sound.edn" (get-in state [:audio :sfsim.audio/settings]))
-                    (assoc-in state [:gui-state ::menu] main-dialog))
+                    (assoc-in state [:gui-state ::menu] settings-dialog))
                   (when (button-label gui "Cancel")
                     (-> state
                         (assoc-in [:audio :sfsim.audio/settings]
                                   (config/read-user-config "sound.edn" {:sfsim.audio/volume 1.0 :sfsim.audio/no-music false}))
-                        (assoc-in [:gui-state ::menu] main-dialog))))))
+                        (assoc-in [:gui-state ::menu] settings-dialog))))))
 
 
 (defn license-dialog
@@ -1287,7 +1321,7 @@
                     (text-label gui line)))
       (layout-row-dynamic gui (scale gui row-height) 1)
       (when (button-label gui "Close")
-        (assoc-in state [:gui-state ::menu] main-dialog)))))
+        (assoc-in state [:gui-state ::menu] about-dialog)))))
 
 
 (defn privacy-dialog
@@ -1303,6 +1337,22 @@
              (doseq [line (line-seq (io/reader "privacy.txt"))]
                     (text-label gui line)))
       (layout-row-dynamic gui (scale gui row-height) 1)
+      (when (button-label gui "Close")
+        (assoc-in state [:gui-state ::menu] about-dialog)))))
+
+
+(defn about-dialog
+  [state gui {:keys [^long window-width ^long window-height]}]
+  (nuklear-window
+    gui "About"
+    (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 3)))) 2)
+    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 3))) :dialog
+    (ignore-nil-> state state
+      (layout-row-dynamic gui (scale gui row-height) 1)
+      (when (button-label gui "License")
+        (assoc-in state [:gui-state ::menu] license-dialog))
+      (when (button-label gui "Privacy Policy")
+        (assoc-in state [:gui-state ::menu] privacy-dialog))
       (when (button-label gui "Close")
         (assoc-in state [:gui-state ::menu] main-dialog)))))
 
@@ -1355,8 +1405,8 @@
                                   (update :physics physics/destroy-vehicle-constraint)
                                   (update :physics physics/set-geographic surface config/planet-config
                                           (:sfsim.model/elevation config/model-config) longitude latitude height heading))))
-                  (when (button-label gui "Cancel")
-                    (assoc-in state [:gui-state ::menu] main-dialog)))))
+                  (when (button-label gui "Close")
+                    (assoc-in state [:gui-state ::menu] settings-dialog)))))
 
 
 (def time-data
@@ -1436,16 +1486,15 @@
                     (when-let [datetime (datetime-dialog-get time-data)]
                               (update state :physics physics/set-julian-date-ut datetime)))
                   (when (button-label gui "Close")
-                    (assoc-in state [:gui-state ::menu] main-dialog)))))
+                    (assoc-in state [:gui-state ::menu] settings-dialog)))))
 
 
-(defn main-dialog
+(defn settings-dialog
   [state gui {:keys [^long window-width ^long window-height]}]
   (nuklear-window
-    gui (format "sfsim %s" version)
-    (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 10)))) 2)
-    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 10)))
-    :dialog
+    gui "Settings"
+    (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height (* ^long widget-height 7)))) 2)
+    (scale gui 320) (scale gui (+ ^long title-height (* ^long widget-height 7))) :dialog
     (ignore-nil-> state state
                   (layout-row-dynamic gui (scale gui row-height) 1)
                   (when (button-label gui "Location")
@@ -1458,18 +1507,100 @@
                     (assoc-in state [:gui-state ::menu] joystick-dialog))
                   (when (button-label gui "Keyboard")
                     (assoc-in state [:gui-state ::menu] keyboard-dialog))
-                  (when (button-label gui "Settings")
-                    (assoc-in state [:gui-state ::menu] settings-dialog))
+                  (when (button-label gui "Auto Rudder")
+                    (assoc-in state [:gui-state ::menu] auto-rudder-dialog))
                   (when (button-label gui "Sound")
                     (assoc-in state [:gui-state ::menu] sound-dialog))
-                  (when (button-label gui "License")
-                    (assoc-in state [:gui-state ::menu] license-dialog))
-                  (when (button-label gui "Privacy Policy")
-                    (assoc-in state [:gui-state ::menu] privacy-dialog))
-                  (when (button-label gui "Resume")
-                    (assoc-in state [:input :sfsim.input/menu] nil))
-                  (when (button-label gui "Quit")
-                    (assoc-in state [:input :sfsim.input/quit] true)))))
+                  (when (button-label gui "Close")
+                    (assoc-in state [:gui-state ::menu] main-dialog)))))
+
+(defn set-speed-state
+  [physics-state orbit]
+  (if orbit
+    (physics/set-speed physics-state
+                       :sfsim.physics/orbit
+                       (q/rotate-vector (physics/get-orientation :sfsim.physics/orbit physics-state)
+                                        (vec3 8000 0 0))
+                       (vec3 0 0 0))
+    (physics/set-speed physics-state
+                       :sfsim.physics/surface
+                       (vec3 0 0 0)
+                       (vec3 0 0 0))))
+
+
+(defn set-scenario
+  [state surface scenario]
+  (let [{:keys [longitude-degrees latitude-degrees height heading-degrees camera-pitch-degrees date ground orbit]} scenario
+        elevation (:sfsim.model/elevation config/model-config)
+        longitude (to-radians longitude-degrees)
+        latitude  (to-radians latitude-degrees)
+        heading   (to-radians heading-degrees)]
+    (-> state
+        (assoc-in [:input :sfsim.input/time-lapse] 1)
+        (assoc-in [:input :sfsim.input/controls]
+                  {:sfsim.input/brake         false
+                   :sfsim.input/parking-brake ground
+                   :sfsim.input/gear-down     ground
+                   :sfsim.input/aileron       0.0
+                   :sfsim.input/elevator      0.0
+                   :sfsim.input/rudder        0.0
+                   :sfsim.input/throttle      0.0
+                   :sfsim.input/air-brake     false
+                   :sfsim.input/rcs           orbit
+                   :sfsim.input/rcs-roll      0
+                   :sfsim.input/rcs-pitch     0
+                   :sfsim.input/rcs-yaw       0})
+        (update :physics
+                (fn [physics-state]
+                    (-> physics-state
+                        (physics/set-geographic surface config/planet-config elevation longitude latitude height heading)
+                        (physics/set-domain (if orbit :sfsim.physics/orbit :sfsim.physics/surface))
+                        (physics/set-julian-date-ut (astro/julian-date date))
+                        (set-speed-state orbit)
+                        (assoc :sfsim.physics/throttle 0.0
+                               :sfsim.physics/air-brake 0.0
+                               :sfsim.physics/gear (if ground 1.0 0.0)
+                               :sfsim.physics/rcs-thrust (vec3 0 0 0)
+                               :sfsim.physics/control-surfaces (vec3 0 0 0)
+                               :sfsim.physics/brake 0.0))))
+        (update :camera
+                (fn [camera-state]
+                    (assoc camera-state
+                           :sfsim.camera/domain (if orbit :sfsim.camera/fast :sfsim.camera/slow)
+                           :sfsim.camera/target-yaw 0.0
+                           :sfsim.camera/target-pitch (to-radians camera-pitch-degrees)
+                           :sfsim.camera/target-roll 0.0
+                           :sfsim.camera/target-distance 100.0)))
+        (assoc-in [:input :sfsim.input/menu] nil))))
+
+
+(defn main-dialog
+  [state gui {:keys [^long window-width ^long window-height surface]}]
+  (let [thumb-height 150]
+    (nuklear-window
+      gui (format "sfsim %s" version)
+      (quot (- window-width (scale gui 480)) 2)
+      (quot (- window-height (scale gui (+ ^long title-height ^long thumb-height (* 2 ^long widget-height) ^long padding))) 2)
+      (scale gui 480) (scale gui (+ ^long title-height ^long thumb-height (* 2 ^long widget-height) ^long padding))
+      :dialog
+      (ignore-nil-> state state
+                    (layout-row-dynamic gui (scale gui thumb-height) 2)
+                    (when (button-image gui ::scenario-runway)
+                      (set-scenario state surface (config/scenarios :sfsim.scenario/runway)))
+                    (when (button-image gui ::scenario-orbit)
+                      (set-scenario state surface (config/scenarios :sfsim.scenario/orbit)))
+                    (layout-row-dynamic gui (scale gui row-height) 2)
+                    (text-label gui "Start on Runway" Nuklear/NK_TEXT_CENTERED)
+                    (text-label gui "Start in Orbit" Nuklear/NK_TEXT_CENTERED)
+                    (layout-row-dynamic gui (scale gui row-height) 4)
+                    (when (button-label gui "Settings")
+                      (assoc-in state [:gui-state ::menu] settings-dialog))
+                    (when (button-label gui "About")
+                      (assoc-in state [:gui-state ::menu] about-dialog))
+                    (when (button-label gui "Resume")
+                      (assoc-in state [:input :sfsim.input/menu] nil))
+                    (when (button-label gui "Quit")
+                      (assoc-in state [:input :sfsim.input/quit] true))))))
 
 
 (defn float-str
@@ -1746,11 +1877,9 @@
         indices         [0 1 2 3]
         vertices        [1.0 1.0 0.5, -1.0 1.0 0.5, -1.0 -1.0 0.5, 1.0 -1.0 0.5]
         vao             (make-vertex-array-object program indices vertices ["point" 3])
-        image           (NkImage/create)
-        handle          (NkHandle/create)]
+        image           (NkImage/create)]
     (generate-mipmap texture)
-    (.id handle (:sfsim.texture/texture framebuffer))
-    (.handle image handle)
+    (.id (.handle image) (:sfsim.texture/texture framebuffer))
     (assoc gui
            ::navball-texture texture
            ::navball-framebuffer framebuffer

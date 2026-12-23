@@ -4,19 +4,24 @@
 * NOW [#A] Vertical slice: launch -> orbit -> reentry -> landing
 
 ** DONE normal vector creating shadow-acne like effects, e.g. Alpspitze 47.4294° N, 11.0482° E, or 0°N, 0°E
-** TODO is GTP's inverted shadow bias fix correct?
+** DONE is GTP's inverted shadow bias fix correct?
 ** TODO onboarding
 *** DONE start unpaused with parking brake
 **** DONE start unpaused
 **** DONE release parking brake on throttle up
 *** TODO Scenarios selection at beginning (pose, fuel, objective text)
-**** TODO Create Scenario 1: Final Approach & Landing (~3 min, Beginner)
-**** TODO Create Scenario 2: Free Flight / Suborbital Hop (~5 min, Beginner)
-**** TODO Create Scenario 3: Reentry & Glide to Spaceport (~10 min, Intermediate)
-**** TODO Create Scenario 4: Orbital Circularization & Maneuvers (~5 min, Intermediate)
-**** TODO Create Scenario 5: Full SSTO Mission - Runway to Orbit (15+ min, Full Mission)
+**** TODO Scenario dialog
+***** DONE implement support for image buttons
+***** DONE Darken and desaturate background
+***** TODO Create Scenario 1: On Approach
+***** DONE Create Scenario 2: On runway
+***** TODO Create Scenario 3: In Orbit
+***** TODO Create Scenario 4: Before Reentry
+***** DONE Settings, About (License/Privacy Policy), Quit
+***** TODO Pause menu: Resume, Scenarios; location and time, settings/sound, quit
 **** TODO Display duration, difficulty, and focus tags on scenario cards
 **** TODO Show 1-sentence objective banner upon scenario load
+**** TODO auto rudder (group with input bindings?)
 *** TODO post-crash summary (e.g., touchdown vertical speed, thermal/dynamic pressure limit)
 **** TODO display failure reason
 **** TODO reset back to scenario beginning
@@ -46,7 +51,7 @@
     adapt faster to brightness than darkness; retain fixed exposure for tuning
     and screenshots.
 ** DONE instruments should not extend beyond screen width
-** TODO random noise offsets for plume, shockwave, and clouds
+** TODO random blue noise offsets for plume, shockwave, and clouds
 ** TODO change to flat clouds at distance
 *** TODO high-res clouds with temporal averaging
 *** TODO option to disable volumetric clouds

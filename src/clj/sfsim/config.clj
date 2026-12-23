@@ -26,6 +26,7 @@
 
 
 (def max-height (immuconf/get config :sfsim.max-height))
+(def scenarios (immuconf/get config :sfsim.scenarios))
 (def render-config (immuconf/get config :sfsim.render-config))
 (def planet-config (immuconf/get config :sfsim.planet-config))
 (def cloud-config (immuconf/get config :sfsim.cloud-config))

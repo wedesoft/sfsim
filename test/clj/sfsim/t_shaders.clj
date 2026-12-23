@@ -189,6 +189,60 @@ void main()
          +0.000  1.499 -1.5    0.0  1.0 -1.5)
 
 
+(def rgb-to-grayscale-probe
+  (template/fn [r g b]
+    "#version 450 core
+out vec3 fragColor;
+float rgb_to_grayscale(vec3 rgb);
+void main()
+{
+  float gray = rgb_to_grayscale(vec3(<%= r %>, <%= g %>, <%= b %>));
+  fragColor = vec3(gray);
+}"))
+
+
+(def rgb-to-grayscale-test
+  (shader-test (fn [_program]) rgb-to-grayscale-probe rgb-to-grayscale))
+
+
+(tabular "Convert linear RGB values to grayscale"
+         (fact (rgb-to-grayscale-test [] [?r ?g ?b])
+               => (roughly-vector (vec3 ?gray ?gray ?gray) 1e-6))
+         ?r    ?g    ?b    ?gray
+         0.0   0.0   0.0   0.0
+         1.0   1.0   1.0   1.0
+         0.5   0.5   0.5   0.5
+         1.0   0.0   0.0   0.2126
+         0.0   1.0   0.0   0.7152
+         0.0   0.0   1.0   0.0722
+         0.25  0.5   0.75  0.4649)
+
+
+(def desaturate-probe
+  (template/fn [r g b amount]
+    "#version 450 core
+out vec3 fragColor;
+vec3 desaturate(vec3 rgb, float amount);
+void main()
+{
+  fragColor = desaturate(vec3(<%= r %>, <%= g %>, <%= b %>), <%= amount %>);
+}"))
+
+
+(def desaturate-test
+  (shader-test (fn [_program]) desaturate-probe desaturate))
+
+
+(tabular "Desaturate linear RGB values by a specified amount"
+         (fact (desaturate-test [] [?r ?g ?b ?amount])
+               => (roughly-vector (vec3 ?result-r ?result-g ?result-b) 1e-6))
+         ?r    ?g    ?b    ?amount ?result-r ?result-g ?result-b
+         0.25  0.5   0.75  0.0     0.25      0.5       0.75
+         0.25  0.5   0.75  0.25    0.303725  0.491225  0.678725
+         0.25  0.5   0.75  1.0     0.4649    0.4649    0.4649
+         0.5   0.5   0.5   0.5     0.5       0.5       0.5)
+
+
 (def convert-shadow-index-probe
   (template/fn [x y z]
     "#version 450 core
@@ -303,12 +357,13 @@ void main()
       (get-vector3 img 0 0))))
 
 
-(tabular "Shrink sampling index to cover full NDC space"
+(tabular "Apply shadow bias in reversed-Z depth space"
          (fact ((shadow-lookup-test ?depth ?z ?bias) 0) => (roughly ?result 1e-6))
-         ?depth ?z  ?bias ?result
-         0.5    1.0 0.0    1.0
-         0.5    0.0 0.0    0.0
-         0.5    0.6 0.2    0.0)
+         ?depth ?z   ?bias ?result
+         0.5    1.0  0.0   1.0
+         0.5    0.0  0.0   0.0
+         0.5    0.35 0.1   0.0
+         0.5    0.4  0.2   1.0)
 
 
 (def shadow-lookup-mock

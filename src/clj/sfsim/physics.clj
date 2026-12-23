@@ -828,6 +828,12 @@
   (* ^double (:sfsim.planet/mass planet) ^double gravitational-constant))
 
 
+(defn orbital-velocity
+  "Get velocity required for a circular orbit"
+  ^double [planet ^double radius]
+  (sqrt (/ (gravitational-parameter planet) radius)))
+
+
 (defn specific-mechanical-energy
   "Get specific mechanical energy of orbiting object"
   ^double [planet state]
