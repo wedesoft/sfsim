@@ -1564,8 +1564,9 @@
   (let [thumb-height 150]
     (nuklear-window
       gui (format "sfsim %s" version)
-      (quot (- window-width (scale gui 320)) 2) (quot (- window-height (scale gui (+ ^long title-height thumb-height (* ^long widget-height 1) padding))) 2)
-      (scale gui 320) (scale gui (+ ^long title-height thumb-height (* ^long widget-height 1) padding))
+      (quot (- window-width (scale gui 320)) 2)
+      (quot (- window-height (scale gui (+ ^long title-height ^long thumb-height ^long widget-height ^long padding))) 2)
+      (scale gui 320) (scale gui (+ ^long title-height ^long thumb-height ^long widget-height ^long padding))
       :dialog
       (ignore-nil-> state state
                     (layout-row-dynamic gui (scale gui thumb-height) 1)
