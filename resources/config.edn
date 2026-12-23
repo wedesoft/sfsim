@@ -1,11 +1,20 @@
 {
  :sfsim.max-height 35000.0
 
- :sfsim.runway-config #:sfsim.scenario{:longitude-degrees -1.3747
-                                       :latitude-degrees 50.9672
-                                       :height 0.0
-                                       :heading-degrees 90.0
-                                       :date #:sfsim.astro{:year 2026 :month 6 :day 22}}
+ :sfsim.scenarios #:sfsim.scenario{:runway {:longitude-degrees -1.3747
+                                            :latitude-degrees 50.9672
+                                            :height 0.0
+                                            :heading-degrees 90.0
+                                            :date #:sfsim.astro{:year 2026 :month 6 :day 22}
+                                            :ground true
+                                            :orbit false}
+                                   :orbit {:longitude-degrees -1.3747
+                                           :latitude-degrees 50.9672
+                                           :height 260000.0
+                                           :heading-degrees 90.0
+                                           :date #:sfsim.astro{:year 2026 :month 6 :day 22}
+                                           :ground false
+                                           :orbit true}}
 
  :sfsim.render-config #:sfsim.render{:amplification 6.0
                                      :window-width 1280

@@ -307,7 +307,8 @@
   "Register thumbnails for scenario menu buttons"
   [gui]
   (-> gui
-      (register-image ::scenario-runway "data/texture/scenario-runway.jpg")))
+      (register-image ::scenario-runway "data/texture/scenario-runway.jpg")
+      (register-image ::scenario-orbit  "data/texture/scenario-orbit.jpg")))
 
 
 (defn destroy-nuklear-gui
@@ -1513,9 +1514,9 @@
                     (assoc-in state [:gui-state ::menu] main-dialog)))))
 
 
-(defn scenario-runway
-  [state surface]
-  (let [{:sfsim.scenario/keys [longitude-degrees latitude-degrees height heading-degrees date]} config/runway-config
+(defn set-scenario
+  [state surface scenario]
+  (let [{:keys [longitude-degrees latitude-degrees height heading-degrees date ground orbit]} scenario
         elevation (:sfsim.model/elevation config/model-config)
         longitude (to-radians longitude-degrees)
         latitude  (to-radians latitude-degrees)
@@ -1524,8 +1525,8 @@
         (assoc-in [:input :sfsim.input/time-lapse] 1)
         (assoc-in [:input :sfsim.input/controls]
                   {:sfsim.input/brake         false
-                   :sfsim.input/parking-brake true
-                   :sfsim.input/gear-down     true
+                   :sfsim.input/parking-brake ground
+                   :sfsim.input/gear-down     ground
                    :sfsim.input/aileron       0.0
                    :sfsim.input/elevator      0.0
                    :sfsim.input/rudder        0.0
@@ -1538,19 +1539,18 @@
         (update :physics
                 (fn [physics-state]
                     (-> physics-state
-                        (physics/set-domain :sfsim.physics/surface)
+                        (physics/set-domain (if orbit :sfsim.physics/orbit :sfsim.physics/surface))
                         (physics/set-geographic surface config/planet-config elevation longitude latitude height heading)
                         (physics/set-julian-date-ut (astro/julian-date date))
                         (physics/set-speed :sfsim.physics/surface (vec3 0 0 0) (vec3 0 0 0))
                         (assoc :sfsim.physics/throttle 0.0
                                :sfsim.physics/air-brake 0.0
-                               :sfsim.physics/gear 1.0
+                               :sfsim.physics/gear (if ground 1.0 0.0)
                                :sfsim.physics/rcs-thrust (vec3 0 0 0)
                                :sfsim.physics/control-surfaces (vec3 0 0 0)
                                :sfsim.physics/brake 0.0))))
         (update :camera
                 (fn [camera-state]
-                    (println camera-state)
                     (assoc camera-state
                            :sfsim.camera/target-yaw 0.0
                            :sfsim.camera/target-pitch (to-radians -4.0)
@@ -1564,14 +1564,16 @@
   (let [thumb-height 150]
     (nuklear-window
       gui (format "sfsim %s" version)
-      (quot (- window-width (scale gui 320)) 2)
+      (quot (- window-width (scale gui 480)) 2)
       (quot (- window-height (scale gui (+ ^long title-height ^long thumb-height ^long widget-height ^long padding))) 2)
-      (scale gui 320) (scale gui (+ ^long title-height ^long thumb-height ^long widget-height ^long padding))
+      (scale gui 480) (scale gui (+ ^long title-height ^long thumb-height ^long widget-height ^long padding))
       :dialog
       (ignore-nil-> state state
-                    (layout-row-dynamic gui (scale gui thumb-height) 1)
+                    (layout-row-dynamic gui (scale gui thumb-height) 2)
                     (when (button-image gui ::scenario-runway)
-                      (scenario-runway state surface))
+                      (set-scenario state surface (config/scenarios :sfsim.scenario/runway)))
+                    (when (button-image gui ::scenario-orbit)
+                      (set-scenario state surface (config/scenarios :sfsim.scenario/orbit)))
                     (layout-row-dynamic gui (scale gui row-height) 4)
                     (when (button-label gui "Settings")
                       (assoc-in state [:gui-state ::menu] settings-dialog))

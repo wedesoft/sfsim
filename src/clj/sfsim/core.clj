@@ -390,7 +390,8 @@
     (jolt/jolt-init)
     (jolt/set-gravity (vec3 0 0 0))
 
-    (let [{:sfsim.scenario/keys [longitude-degrees latitude-degrees height heading-degrees date]} config/runway-config
+    (let [{:keys [longitude-degrees latitude-degrees height heading-degrees date]}
+          (config/scenarios :sfsim.scenario/runway)
           longitude           (to-radians longitude-degrees)
           latitude            (to-radians latitude-degrees)
           heading             (to-radians heading-degrees)
