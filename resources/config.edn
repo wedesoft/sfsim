@@ -75,7 +75,7 @@
                                            :minimum-mach 1.1}
 
  :sfsim.model-config #:sfsim.model{:object-radius 30.0  ; includes size of expanding plume
-                                   :elevation 9.0
+                                   :elevation 7.0
                                    :plume-nozzle 2.7549
                                    :plume-min-limit 1.2
                                    :plume-max-slope 0.7
