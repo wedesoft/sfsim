@@ -61,8 +61,6 @@
 
 (defn gravitation
   "Determine gravitation from planetary object"
-  {:malli/schema [:=> [:cat fvec3 number?]
-                  [:=> [:cat fvec3 fvec3] fvec3]]}
   [^Vec3 center ^double mass]
   (fn [position _speed]
       (let [radial-vector (sub position center)
@@ -238,7 +236,6 @@
 
 (defn set-control-inputs
   "Apply inputs to space craft"
-  {:malli/schema [:=> [:cat :map :map number?] :map]}
   [state inputs ^double dt]
   (-> state
       (assoc ::throttle (:sfsim.input/throttle inputs))
@@ -884,21 +881,18 @@
 
 (defn gravitational-parameter
   "Get gravitational parameter of planet"
-  {:malli/schema [:=> [:cat :map] number?]}
   ^double [planet]
   (* ^double (:sfsim.planet/mass planet) ^double gravitational-constant))
 
 
 (defn orbital-velocity
   "Get velocity required for a circular orbit"
-  {:malli/schema [:=> [:cat :map number?] number?]}
   ^double [planet ^double radius]
   (sqrt (/ (gravitational-parameter planet) radius)))
 
 
 (defn specific-mechanical-energy
   "Get specific mechanical energy of orbiting object"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [speed (mag (get-linear-speed ::orbit state))]
     (- (* 0.5 speed speed)
@@ -916,7 +910,6 @@
 
 (defn semi-major-axis
   "Get semi-major axis of orbit"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [mu      (gravitational-parameter planet)
         epsilon (specific-mechanical-energy planet state)]
@@ -925,7 +918,6 @@
 
 (defn semi-minor-axis
   "Get semi-minor axis of orbit"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [epsilon (specific-mechanical-energy planet state)
         h       (specific-angular-momentum state)]
@@ -945,14 +937,12 @@
 
 (defn eccentricity
   "Get eccentricity of orbit"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (mag (eccentricity-vector planet state)))
 
 
 (defn periapsis
   "Get periapsis (lowest radius) of orbit"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [mu (gravitational-parameter planet)
         h  (specific-angular-momentum state)
@@ -962,7 +952,6 @@
 
 (defn apoapsis
   "Get apoapsis (highest radius) of orbit"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [a (semi-major-axis planet state)
         e (eccentricity planet state)]
@@ -971,7 +960,6 @@
 
 (defn true-anomaly
   "Get angle between periapsis and current position"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [mu     (gravitational-parameter planet)
         e      (eccentricity planet state)
@@ -985,7 +973,6 @@
 
 (defn eccentric-anomaly
   "Get angle between periapsis and current position for elliptical orbit"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [f (true-anomaly planet state)
         e (eccentricity planet state)]
@@ -994,14 +981,12 @@
 
 (defn atanh
   "atanh(x) = 0.5 * log(1 + (2x / 1-x)"
-  {:malli/schema [:=> [:cat number?] number?]}
   ^double [^double x]
   (* 0.5 (log1p (* 2.0 (/ x (- 1.0 x))))))
 
 
 (defn hyperbolic-anomaly
   "Get angle between periapsis and current position for hyperbolic orbit"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [f (true-anomaly planet state)
         e (eccentricity planet state)]
@@ -1010,7 +995,6 @@
 
 (defn mean-motion
   "Get mean motion of orbit in radians per second"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [mu     (gravitational-parameter planet)
         a      (abs (semi-major-axis planet state))]
@@ -1019,14 +1003,12 @@
 
 (defn orbital-period
   "Get time to complete one orbit in seconds"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (/ (* 2.0 PI) (mean-motion planet state)))
 
 
 (defn mean-anomaly
   "Get mean anomaly of orbit"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [e (eccentricity planet state)]
     (if (<= e 1.0)
@@ -1038,7 +1020,6 @@
 
 (defn time-since-periapsis
   "Get time since periapsis"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [M (mean-anomaly planet state)
         n (mean-motion planet state)]
@@ -1047,7 +1028,6 @@
 
 (defn time-since-apoapsis
   "Get time since apoapsis"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [t (time-since-periapsis planet state)
         T (orbital-period planet state)]
@@ -1058,7 +1038,6 @@
 
 (defn inclination
   "Get inclination of orbit"
-  {:malli/schema [:=> [:cat :map] number?]}
   ^double [state]
   (let [momentum (specific-angular-momentum state)]
     (- (/ PI 2) (atan2 (.z ^Vec3 momentum) (hypot (.x ^Vec3 momentum) (.y ^Vec3 momentum))))))
@@ -1075,7 +1054,6 @@
 
 (defn longitude-ascending-node
   "Get longitude of ascending node of orbit"
-  {:malli/schema [:=> [:cat :map] number?]}
   ^double [state]
   (let [ascending-node   (ascending-node state)
         signed-longitude (atan2 (.y ascending-node) (.x ascending-node))]
@@ -1086,7 +1064,6 @@
 
 (defn argument-of-periapsis
   "Get argument of periapsis of orbit"
-  {:malli/schema [:=> [:cat :map :map] number?]}
   ^double [planet state]
   (let [h   (specific-angular-momentum state)
         n   (ascending-node state)
@@ -1156,28 +1133,24 @@
 
 (defn exp-time-lapse
   "Exponentiate time lapse"
-  {:malli/schema [:=> [:cat :int] :int]}
   ^long [^long exponent]
   (long (pow 2 exponent)))
 
 
 (defn time-lapse-limit-throttle
   "Time lapse limit due to active main engine"
-  {:malli/schema [:=> [:cat number?] :int]}
   ^long [^double throttle]
   (* 2 (exp-time-lapse (if (zero? throttle) 5 1))))
 
 
 (defn time-lapse-limit-height
   "Time lapse limit due to atmospheric pressure"
-  {:malli/schema [:=> [:cat number?] :int]}
   ^long [^double height]
   (* 2 (exp-time-lapse (min 5 (long (floor (/ height 10000)))))))
 
 
 (defn time-lapse-limit-rcs
   "Time lapse limit due to active RCS thruster"
-  {:malli/schema [:=> [:cat :map] :int]}
   ^long [controls]
   (let [^long rcs-roll  (:sfsim.input/rcs-roll controls)
         ^long rcs-pitch (:sfsim.input/rcs-pitch controls)
@@ -1186,7 +1159,6 @@
 
 
 (defn time-lapse-limit-rotation
-  {:malli/schema [:=> [:cat fvec3] :int]}
   ^long [angular-velocity]
   (let [factor (min 64.0 (/ (to-radians 360.0) (mag angular-velocity)))]
     (exp-time-lapse
