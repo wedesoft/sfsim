@@ -85,8 +85,11 @@
 
 (defn state-add
   "Add two state hashmaps"
-  {:malli/schema [:=> [:cat [:map-of :keyword fvec3] [:map-of :keyword fvec3]]
-                  [:map-of :keyword fvec3]]}
+  {:malli/schema [:=> [:cat [:map [:t {:optional true} number?]
+                                  [:malli.core/default [:map-of :keyword fvec3]]]
+                       [:map-of :keyword fvec3]]
+                  [:map [:t {:optional true} number?]
+                        [:malli.core/default [:map-of :keyword fvec3]]]]}
   [state1 state2]
   (merge-with add state1 state2))
 
