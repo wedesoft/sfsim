@@ -323,7 +323,7 @@
 (defn make-initial-state
   "Create initial state of game and space craft."
   []
-  {::menu       false
+  {::menu       true
    ::focus      0
    ::fullscreen true
    ::pause      false

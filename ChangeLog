@@ -1,3 +1,9 @@
+sfsim (0.57-1)
+
+	* Show main menu with scenario selection on startup
+
+-- Jan Wedekind <jan@wedesoft.de>  Thu, 24 Dec 2026 22:20:00 +0000
+
 sfsim (0.56-1)
 
 	* Added scenario buttons for runway and orbit

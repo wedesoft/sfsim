@@ -65,11 +65,11 @@
          (@state :sfsim.input/focus-new) => 1
          (swap! state menu-key GLFW/GLFW_KEY_TAB gui GLFW/GLFW_PRESS GLFW/GLFW_MOD_SHIFT)
          (@state :sfsim.input/focus-new) => -1
-         (@state :sfsim.input/menu) => false
-         (swap! state menu-key GLFW/GLFW_KEY_ESCAPE gui GLFW/GLFW_PRESS 0)
          (@state :sfsim.input/menu) => true
          (swap! state menu-key GLFW/GLFW_KEY_ESCAPE gui GLFW/GLFW_PRESS 0)
-         (@state :sfsim.input/menu) => false))
+         (@state :sfsim.input/menu) => false
+         (swap! state menu-key GLFW/GLFW_KEY_ESCAPE gui GLFW/GLFW_PRESS 0)
+         (@state :sfsim.input/menu) => true))
 
 
 (facts "Toggle the flight-control reference"
@@ -98,10 +98,15 @@
     state))
 
 
+(defn make-hide-menu-state
+  []
+  (assoc (make-initial-state) :sfsim.input/menu false))
+
+
 (facts "Test the integrated behaviour of some keys"
        (with-redefs [input/menu-key menu-key-mock]
          (let [event-buffer (make-event-buffer)
-               state        (atom (make-initial-state))
+               state        (atom (make-hide-menu-state))
                gui          {:sfsim.gui/context :ctx}
                handler      (->InputHandler gui)]
            ; Test gear up
@@ -490,7 +495,7 @@
              mock-handler             (reify InputHandlerProtocol
                                              (process-joystick-axis [_this state device axis value _moved]
                                                (conj state {:device device :axis axis :value value})))
-             state                    (atom (make-initial-state))
+             state                    (atom (make-hide-menu-state))
              gui                      {:sfsim.gui/context :ctx}
              axis-state               (atom {})
              mappings                 {:sfsim.input/joysticks {:sfsim.input/devices
@@ -623,7 +628,7 @@
                                                                             10 :sfsim.input/camera-rotate-z-positive
                                                                             11 :sfsim.input/camera-rotate-z-negative
                                                                             12 :sfsim.input/camera-reset}}}}}
-             state                    (atom (assoc (make-initial-state) :sfsim.input/mappings mappings))
+             state                    (atom (assoc (make-hide-menu-state) :sfsim.input/mappings mappings))
              gui                      {:sfsim.gui/context :ctx}
              handler                  (->InputHandler gui)]
          (process-events [] (add-joystick-button-state event-buffer button-state "Gamepad" []) mock-handler)

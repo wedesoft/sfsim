@@ -9,7 +9,8 @@
 *** DONE start unpaused with parking brake
 **** DONE start unpaused
 **** DONE release parking brake on throttle up
-*** TODO Scenarios selection at beginning (pose, fuel, objective text)
+*** DONE Scenarios selection at beginning (pose, fuel, objective text)
+*** TODO Music at the beginning
 **** TODO Scenario dialog
 ***** DONE implement support for image buttons
 ***** DONE Darken and desaturate background

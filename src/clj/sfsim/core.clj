@@ -328,6 +328,8 @@
       (render/onscreen-render (:window runtime)
                               (graphics/render-lighting frame frame-graphics)
                               (render/with-culling :sfsim.render/noculling
+                                (gui/information-display @(:gui runtime) window-width window-height @state @frametime
+                                                         (:sfsim.physics/time-lapse time-lapse-info))
                                 (let [menu (-> @state :gui-state :sfsim.gui/menu)]
                                   (GLFW/glfwSetInputMode (:window runtime) GLFW/GLFW_CURSOR
                                                          (if menu GLFW/GLFW_CURSOR_NORMAL GLFW/GLFW_CURSOR_HIDDEN))
@@ -335,8 +337,6 @@
                                                     {:window-width window-width
                                                      :window-height window-height
                                                      :surface (:surface runtime)})))
-                                (gui/information-display @(:gui runtime) window-width window-height @state @frametime
-                                                         (:sfsim.physics/time-lapse time-lapse-info))
                                 (when (and (-> @state :input :sfsim.input/control-reference-visible)
                                            (not (-> @state :input :sfsim.input/menu)))
                                   (gui/control-reference @state @(:gui runtime)

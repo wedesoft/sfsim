@@ -12,7 +12,7 @@
     [fastmath.matrix :refer (mulv mulm inverse mat3x3)]
     [fastmath.vector :refer (vec3 mag normalize mult add sub cross dot div)]
     [malli.core :as m]
-    [sfsim.quaternion :as q]
+    [sfsim.quaternion :refer (fvec3) :as q]
     [sfsim.matrix :refer (matrix->quaternion get-translation rotation-matrix)]
     [sfsim.model :as model]
     [sfsim.util :refer (sqr clamp)]
@@ -49,6 +49,7 @@
 
 (defn matching-scheme
   "Use two custom speed changes to make semi-implicit Euler result match a ground truth after the integration step"
+  {:malli/schema [:=> [:cat :map number? :map fn? fn?] [:tuple :any :any]]}
   [y0 dt y1 scale subtract]
   (if (zero? ^double dt)
     (let [delta-speed (subtract (::speed y1) (::speed y0))]
@@ -71,6 +72,12 @@
 
 (defn state-change
   "State change from position and speed dependent acceleration"
+  {:malli/schema [:=> [:cat [:=> [:cat fvec3 fvec3] fvec3]]
+                  [:=> [:cat [:map [:sfsim.physics/position fvec3]
+                                  [:sfsim.physics/speed fvec3]]
+                         number?]
+                   [:map [:sfsim.physics/position fvec3]
+                         [:sfsim.physics/speed fvec3]]]]}
   [acceleration]
   (fn [{::keys [position speed]} _dt]
     {::position speed ::speed (acceleration position speed)}))
@@ -78,30 +85,40 @@
 
 (defn state-add
   "Add two state hashmaps"
+  {:malli/schema [:=> [:cat [:map [:t {:optional true} number?]
+                                  [:malli.core/default [:map-of :keyword fvec3]]]
+                       [:map-of :keyword fvec3]]
+                  [:map [:t {:optional true} number?]
+                        [:malli.core/default [:map-of :keyword fvec3]]]]}
   [state1 state2]
   (merge-with add state1 state2))
 
 
 (defn state-scale
   "Scale a state hashmap"
+  {:malli/schema [:=> [:cat [:map-of :keyword fvec3] number?]
+                  [:map-of :keyword fvec3]]}
   [state scale]
   (into {} (for [[k v] state] [k (mult v scale)])))
 
 
 (defn centrifugal-acceleration
   "Determine centrifugal acceleration in a rotating coordinate system"
+  {:malli/schema [:=> [:cat fvec3 fvec3] fvec3]}
   [omega position]
   (sub (cross omega (cross omega position))))
 
 
 (defn coriolis-acceleration
   "Determine coriolis acceleration for a moving particle in a rotating coordinate system"
+  {:malli/schema [:=> [:cat fvec3 fvec3] fvec3]}
   [omega speed]
   (sub (mult (cross omega speed) 2.0)))
 
 
 (defn make-physics-state
   "Create initial physics state"
+  {:malli/schema [:=> [:cat :any] :map]}
   [body]
   {::body body
    ::start-julian-date astro/T0
@@ -148,6 +165,7 @@
 
 (defn initialize-wheels
   "Get wheel positions from model and set up wheel parameters"
+  {:malli/schema [:=> [:cat :map :any] :map]}
   [state model]
   (let [gltf-to-aerodynamic  (rotation-matrix aerodynamics/gltf-to-aerodynamic)
         main-wheel-left-pos  (get-translation (mulm gltf-to-aerodynamic (model/get-node-transform model "Main Wheel Left")))
@@ -170,24 +188,28 @@
 
 (defn rcs-set
   "Get list of names for RCS thruster triplet given a location string"
+  {:malli/schema [:=> [:cat :string] [:vector :string]]}
   [location]
   [(str "RCS " location "1") (str "RCS " location "2") (str "RCS " location "3")])
 
 
 (defn rcs-sets
   "Get set with names for RCS thruster triplets given a list of location strings"
+  {:malli/schema [:=> [:cat [:* :string]] [:set :string]]}
   [& locations]
   (set (mapcat rcs-set locations)))
 
 
 (defn all-rcs
   "Get list of all thruster names"
+  {:malli/schema [:=> [:cat] [:set :string]]}
   []
   (into #{"Plume"} (mapcat rcs-set ["FF" "FU" "L" "LA" "LD" "LU" "R" "RA" "RD" "RU" "LF" "RF" "LFD" "RFD"])))
 
 
 (defn initialize-thrusters
   "Get thruster transforms from model"
+  {:malli/schema [:=> [:cat :map :any] :map]}
   [state model]
   (let [gltf-to-aerodynamic (rotation-matrix aerodynamics/gltf-to-aerodynamic)]
     (assoc state ::thrusters
@@ -201,12 +223,14 @@
 
 (defn get-julian-date-ut
   "Get universal time Julian date"
+  {:malli/schema [:=> [:cat :map] number?]}
   [state]
   (+ ^double (::start-julian-date state) (/ ^double (::offset-seconds state) 86400.0)))
 
 
 (defn set-julian-date-ut
   "Set universal time Julian date"
+  {:malli/schema [:=> [:cat :map number?] :map]}
   [state jd-ut]
   (-> state
       (assoc ::start-julian-date jd-ut)
@@ -230,6 +254,7 @@
 (defmulti set-pose
   "Set position and orientation of space craft"
   (fn [_state domain _position _orientation] domain))
+(m/=> set-pose [:=> [:cat :map :keyword fvec3 q/quaternion] :map])
 
 
 (defmethod set-pose ::surface
@@ -253,6 +278,7 @@
 (defmulti get-position
   "Get position of space craft"
   (fn [domain state] [(::domain state) domain]))
+(m/=> get-position [:=> [:cat :keyword :map] fvec3])
 
 
 (defmethod get-position [::surface ::surface]
@@ -282,6 +308,7 @@
 (defmulti get-orientation
   "Get orientation of space craft"
   (fn [domain state] [(::domain state) domain]))
+(m/=> get-orientation [:=> [:cat :keyword :map] q/quaternion])
 
 
 (defmethod get-orientation [::surface ::surface]
@@ -312,12 +339,15 @@
 
 (defn geographic->vector
   "Convert geographic coordinates to unit vector"
+  {:malli/schema [:=> [:cat number? number?] fvec3]}
   [longitude latitude]
   (vec3 (* (cos longitude) (cos latitude)) (* (sin longitude) (cos latitude)) (sin latitude)))
 
 
 (defn set-geographic
   "Set position by specifying longitude, latitude, and height"
+  {:malli/schema [:=> [:cat :map [:=> [:cat fvec3] number?] :map
+                       number? number? number? number? number?] :map]}
   [state surface planet elevation longitude latitude height heading]
   (let [point       (geographic->vector longitude latitude)
         radius      (:sfsim.planet/radius planet)
@@ -333,6 +363,7 @@
 
 (defn get-geographic
   "Get longitude, latitude, heading, and height of spacecraft."
+  {:malli/schema [:=> [:cat :map :map] :map]}
   [state planet]
   (let [^Vec3 position (get-position ::surface state)
         x              (.x position)
@@ -358,6 +389,7 @@
 
 (defn get-height
   "Get height of space craft"
+  {:malli/schema [:=> [:cat :map :map] number?]}
   [state planet]
   (let [position  (get-position ::surface state)]
     (- (mag position) ^double (:sfsim.planet/radius planet))))
@@ -366,6 +398,7 @@
 (defmulti set-speed
   "Set speed vector of space craft"
   (fn [_state domain _linear-velocity _angular-velocity] domain))
+(m/=> set-speed [:=> [:cat :map :keyword fvec3 fvec3] :map])
 
 
 (defmethod set-speed ::surface
@@ -385,6 +418,7 @@
 (defmulti get-linear-speed
   "Get speed vector of space craft"
   (fn [domain state] [(::domain state) domain]))
+(m/=> get-linear-speed [:=> [:cat :keyword :map] fvec3])
 
 
 (defmethod get-linear-speed [::surface ::surface]
@@ -404,6 +438,7 @@
 
 
 (defn orbit-velocity->surface-velocity
+  {:malli/schema [:=> [:cat :map fvec3] fvec3]}
   [state velocity]
   (let [jd-ut                  (get-julian-date-ut state)
         icrs-to-earth          (inverse (astro/earth-to-icrs jd-ut))
@@ -431,6 +466,7 @@
 (defmulti get-angular-speed
   "Get angular velocity vector of space craft"
   (fn [domain state] [(::domain state) domain]))
+(m/=> get-angular-speed [:=> [:cat :keyword :map] fvec3])
 
 
 (defmethod get-angular-speed [::surface ::surface]
@@ -464,6 +500,7 @@
 (defmulti set-domain
   "Switch reference system of space craft"
   (fn [state target] [(::domain state) target]))
+(m/=> set-domain [:=> [:cat :map :keyword] :map])
 
 
 (defmethod set-domain :default
@@ -496,6 +533,7 @@
 
 (defn update-domain
   "Switch domain of space craft depending on height"
+  {:malli/schema [:=> [:cat :map :map] :map]}
   [state {:sfsim.planet/keys [radius space-boundary]}]
   (let [height (- (mag (get-position ::surface state)) ^double radius)]
     (set-domain state (if (>= height ^double space-boundary) ::orbit ::surface))))
@@ -503,12 +541,14 @@
 
 (defn get-display-speed
   "Get absolute speed in current domain"
+  {:malli/schema [:=> [:cat :map] number?]}
   [state]
   (mag (::display-speed state)))
 
 
 (defn get-display-vertical-speed
   "Get vertical speed in current domain"
+  {:malli/schema [:=> [:cat :map] number?]}
   [state]
   (let [domain   (::domain state)
         position (get-position domain state)
@@ -519,6 +559,7 @@
 (defmulti get-display-surface-speed
   "Get surface speed"
   (fn [state] (::domain state)))
+(m/=> get-display-surface-speed [:=> [:cat :map] fvec3])
 
 
 (defmethod get-display-surface-speed ::surface
@@ -533,6 +574,7 @@
 
 (defn get-display-angle-of-attack
   "Get angle of attack if moving relative to Earth"
+  {:malli/schema [:=> [:cat :map] number?]}
   [state]
   (let [body-speed (aerodynamics/linear-speed-in-body-system
                      (get-orientation ::surface state)
@@ -545,6 +587,7 @@
 
 (defn get-display-dynamic-pressure
   "Get dynamic pressure"
+  {:malli/schema [:=> [:cat :map :map] number?]}
   [state planet]
   (let [height  (get-height state planet)
         density (atmosphere/density-at-height height)
@@ -554,6 +597,7 @@
 
 (defn get-display-acceleration
   "Get acceleration of spacecraft"
+  {:malli/schema [:=> [:cat :map] fvec3]}
   [state]
   (::display-acceleration state))
 
@@ -561,6 +605,7 @@
 (defmulti update-state
   "Perform simulation step"
   (fn [state _dt _acceleration] (::domain state)))
+(m/=> update-state [:=> [:cat :map number? [:=> [:cat fvec3 fvec3] fvec3]] :map])
 
 
 (defmethod update-state ::surface
@@ -621,6 +666,7 @@
 (defmulti add-force
   "Add force affecting space craft"
   (fn [domain state _force_] [domain (::domain state)]))
+(m/=> add-force [:=> [:cat :keyword :map fvec3] :any])
 
 
 (defmethod add-force [::surface ::surface]
@@ -650,6 +696,7 @@
 (defmulti add-torque
   "Add torque affecting space craft"
   (fn [domain state _torque_] [domain (::domain state)]))
+(m/=> add-torque [:=> [:cat :keyword :map fvec3] :any])
 
 
 (defmethod add-torque [::surface ::surface]
@@ -678,6 +725,7 @@
 
 (defn active-rcs
   "Return set of names of active RCS thruster triplets"
+  {:malli/schema [:=> [:cat :map] [:set :string]]}
   [state]
   (-> #{}
       (union (when (not (zero? ^double (::throttle state))) #{"Plume"}))
@@ -691,6 +739,7 @@
 
 (defn set-thruster-forces
   "Set forces and torques of main thruster and RCS thrusters"
+  {:malli/schema [:=> [:cat :map number?] :map]}
   [state thrust]
   (let [orientation (get-orientation ::orbit state)
         throttle    (::throttle state)
@@ -702,6 +751,7 @@
 
 (defn set-aerodynamic-forces
   "Set forces and torques caused by aerodynamics"
+  {:malli/schema [:=> [:cat :map :map] :map]}
   [state planet]
   (let [radius           (:sfsim.planet/radius planet)
         height           (- (mag (get-position ::surface state)) ^double radius)
@@ -717,6 +767,7 @@
 
 (defn create-vehicle-constraint
   "Create vehicle constraint if it does not exist"
+  {:malli/schema [:=> [:cat :map [:vector :any]] :map]}
   [state wheels]
   (if (not (::vehicle state))
     (let [body     (::body state)
@@ -728,6 +779,7 @@
 
 (defn destroy-vehicle-constraint
   "Destroy vehicle constraint if it exists"
+  {:malli/schema [:=> [:cat :map] :map]}
   [state]
   (if-let [vehicle (::vehicle state)]
           (do
@@ -738,6 +790,7 @@
 
 (defn update-gear-status
   "Create or destroy vehicle constraint depending on whether gear is down or not"
+  {:malli/schema [:=> [:cat :map] :map]}
   [state]
   (let [wheels (::wheels state)
         gear   (::gear state)]
@@ -748,6 +801,7 @@
 
 (defn update-brakes
   "Update vehicle constraint with brake settings"
+  {:malli/schema [:=> [:cat :map] :map]}
   [state]
   (when-let [vehicle (::vehicle state)]
             (jolt/set-brake-input vehicle (::brake state)))
@@ -756,6 +810,7 @@
 
 (defn set-wheel-angles
   "Set wheel rotation angles in radians"
+  {:malli/schema [:=> [:cat :map [:vector number?]] :any]}
   [state wheel-angles]
   (when-let [vehicle (::vehicle state)]
     (jolt/set-wheel-rotation-angle vehicle 0 (nth wheel-angles 0))
@@ -765,6 +820,7 @@
 
 (defn get-wheel-angles
   "Get wheel rotation angles in radians"
+  {:malli/schema [:=> [:cat :map] [:vector number?]]}
   [state]
   (if-let [vehicle (::vehicle state)]
           [(jolt/get-wheel-rotation-angle vehicle 0)
@@ -775,6 +831,7 @@
 
 (defn set-suspension
   "Set suspension lengths in meters"
+  {:malli/schema [:=> [:cat :map [:vector number?]] :any]}
   [state suspension]
   (when-let [vehicle (::vehicle state)]
     (jolt/set-suspension-length vehicle 0 (nth suspension 0))
@@ -784,6 +841,7 @@
 
 (defn get-suspension
   "Get suspension lengths in meters"
+  {:malli/schema [:=> [:cat :map] [:vector number?]]}
   [state]
   (if-let [vehicle (::vehicle state)]
           [(jolt/get-suspension-length vehicle 0)
@@ -794,6 +852,7 @@
 
 (defn save-state
   "Convert most of physics state to a serializable representation"
+  {:malli/schema [:=> [:cat :map] :map]}
   [state]
   (let [domain (::domain state)]
     {::start-julian-date (::start-julian-date state)
@@ -810,6 +869,7 @@
 
 (defn simulation-step
   "Method with all physics updates"
+  {:malli/schema [:=> [:cat :map :map number? :map :any number?] :map]}
   [state controls dt planet-config split-orientations thrust]
   (-> state
       (update-domain planet-config)
@@ -844,6 +904,7 @@
 
 (defn specific-angular-momentum
   "Get specific angular momentum of orbiting object"
+  {:malli/schema [:=> [:cat :map] fvec3]}
   ^Vec3 [state]
   (let [position (get-position ::orbit state)
         speed    (get-linear-speed ::orbit state)]
@@ -868,6 +929,7 @@
 
 (defn eccentricity-vector
   "Get eccentricity vector of orbit"
+  {:malli/schema [:=> [:cat :map :map] fvec3]}
   ^Vec3 [planet state]
   (let [position (get-position ::orbit state)
         speed    (get-linear-speed ::orbit state)
@@ -986,6 +1048,7 @@
 
 (defn ascending-node
   "Compute vector pointing to ascending node"
+  {:malli/schema [:=> [:cat :map] fvec3]}
   ^Vec3 [state]
   (let [pole (vec3 0 0 1)
         h    (specific-angular-momentum state)]
@@ -1020,6 +1083,7 @@
 
 (defn orbital-parameters
   "Get hash-map of orbital parameters"
+  {:malli/schema [:=> [:cat :map :map] :map]}
   [planet state]
   (let [radius   (:sfsim.planet/radius planet)
         position (get-position ::orbit state)
@@ -1044,6 +1108,7 @@
 
 (defn orbit-orientation
   "Get orientation of orbit relative to space craft (x: radial, y: along-track, z: cross-track)"
+  {:malli/schema [:=> [:cat :map] q/quaternion]}
   [state]
   (let [position     (get-position ::orbit state)
         orientation  (get-orientation ::orbit state)
@@ -1059,6 +1124,7 @@
 
 (defn rotation-rates
   "Get roll, pitch, yaw rates in body system"
+  {:malli/schema [:=> [:cat :map] :map]}
   [state]
   (let [orientation           (get-orientation ::orbit state)
         angular-speed         (get-angular-speed ::orbit state)
@@ -1104,6 +1170,8 @@
 
 (defn time-lapse-limit
   "Determine limited time lapse and information message"
+  {:malli/schema [:=> [:cat :int :map :map :map]
+                  [:map-of :keyword :any]]}
   [desired-time-lapse state planet controls]
   (let [height             (get-height state planet)
         limit-for-throttle (time-lapse-limit-throttle (:sfsim.input/throttle controls))
