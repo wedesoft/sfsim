@@ -12,7 +12,7 @@
     [fastmath.matrix :refer (mulv mulm inverse mat3x3)]
     [fastmath.vector :refer (vec3 mag normalize mult add sub cross dot div)]
     [malli.core :as m]
-    [sfsim.quaternion :as q]
+    [sfsim.quaternion :refer (fvec3) :as q]
     [sfsim.matrix :refer (matrix->quaternion get-translation rotation-matrix)]
     [sfsim.model :as model]
     [sfsim.util :refer (sqr clamp)]
@@ -61,7 +61,8 @@
 
 (defn gravitation
   "Determine gravitation from planetary object"
-  {:malli/schema [:=> [:cat :any number?] fn?]}
+  {:malli/schema [:=> [:cat fvec3 number?]
+                  [:=> [:cat fvec3 fvec3] fvec3]]}
   [^Vec3 center ^double mass]
   (fn [position _speed]
       (let [radial-vector (sub position center)
@@ -73,7 +74,12 @@
 
 (defn state-change
   "State change from position and speed dependent acceleration"
-  {:malli/schema [:=> [:cat fn?] fn?]}
+  {:malli/schema [:=> [:cat [:=> [:cat fvec3 fvec3] fvec3]]
+                  [:=> [:cat [:map [:sfsim.physics/position fvec3]
+                                  [:sfsim.physics/speed fvec3]]
+                         number?]
+                   [:map [:sfsim.physics/position fvec3]
+                         [:sfsim.physics/speed fvec3]]]]}
   [acceleration]
   (fn [{::keys [position speed]} _dt]
     {::position speed ::speed (acceleration position speed)}))
@@ -81,28 +87,30 @@
 
 (defn state-add
   "Add two state hashmaps"
-  {:malli/schema [:=> [:cat :map :map] :map]}
+  {:malli/schema [:=> [:cat [:map-of :keyword fvec3] [:map-of :keyword fvec3]]
+                  [:map-of :keyword fvec3]]}
   [state1 state2]
   (merge-with add state1 state2))
 
 
 (defn state-scale
   "Scale a state hashmap"
-  {:malli/schema [:=> [:cat :map number?] :map]}
+  {:malli/schema [:=> [:cat [:map-of :keyword fvec3] number?]
+                  [:map-of :keyword fvec3]]}
   [state scale]
   (into {} (for [[k v] state] [k (mult v scale)])))
 
 
 (defn centrifugal-acceleration
   "Determine centrifugal acceleration in a rotating coordinate system"
-  {:malli/schema [:=> [:cat :any :any] :any]}
+  {:malli/schema [:=> [:cat fvec3 fvec3] fvec3]}
   [omega position]
   (sub (cross omega (cross omega position))))
 
 
 (defn coriolis-acceleration
   "Determine coriolis acceleration for a moving particle in a rotating coordinate system"
-  {:malli/schema [:=> [:cat :any :any] :any]}
+  {:malli/schema [:=> [:cat fvec3 fvec3] fvec3]}
   [omega speed]
   (sub (mult (cross omega speed) 2.0)))
 
@@ -246,7 +254,7 @@
 (defmulti set-pose
   "Set position and orientation of space craft"
   (fn [_state domain _position _orientation] domain))
-(m/=> set-pose [:=> [:cat :map :keyword :any :any] :map])
+(m/=> set-pose [:=> [:cat :map :keyword fvec3 q/quaternion] :map])
 
 
 (defmethod set-pose ::surface
@@ -270,7 +278,7 @@
 (defmulti get-position
   "Get position of space craft"
   (fn [domain state] [(::domain state) domain]))
-(m/=> get-position [:=> [:cat :keyword :map] :any])
+(m/=> get-position [:=> [:cat :keyword :map] fvec3])
 
 
 (defmethod get-position [::surface ::surface]
@@ -300,7 +308,7 @@
 (defmulti get-orientation
   "Get orientation of space craft"
   (fn [domain state] [(::domain state) domain]))
-(m/=> get-orientation [:=> [:cat :keyword :map] :any])
+(m/=> get-orientation [:=> [:cat :keyword :map] q/quaternion])
 
 
 (defmethod get-orientation [::surface ::surface]
@@ -331,14 +339,15 @@
 
 (defn geographic->vector
   "Convert geographic coordinates to unit vector"
-  {:malli/schema [:=> [:cat number? number?] :any]}
+  {:malli/schema [:=> [:cat number? number?] fvec3]}
   [longitude latitude]
   (vec3 (* (cos longitude) (cos latitude)) (* (sin longitude) (cos latitude)) (sin latitude)))
 
 
 (defn set-geographic
   "Set position by specifying longitude, latitude, and height"
-  {:malli/schema [:=> [:cat :map fn? :map number? number? number? number? number?] :map]}
+  {:malli/schema [:=> [:cat :map [:=> [:cat fvec3] number?] :map
+                       number? number? number? number? number?] :map]}
   [state surface planet elevation longitude latitude height heading]
   (let [point       (geographic->vector longitude latitude)
         radius      (:sfsim.planet/radius planet)
@@ -389,7 +398,7 @@
 (defmulti set-speed
   "Set speed vector of space craft"
   (fn [_state domain _linear-velocity _angular-velocity] domain))
-(m/=> set-speed [:=> [:cat :map :keyword :any :any] :map])
+(m/=> set-speed [:=> [:cat :map :keyword fvec3 fvec3] :map])
 
 
 (defmethod set-speed ::surface
@@ -409,7 +418,7 @@
 (defmulti get-linear-speed
   "Get speed vector of space craft"
   (fn [domain state] [(::domain state) domain]))
-(m/=> get-linear-speed [:=> [:cat :keyword :map] :any])
+(m/=> get-linear-speed [:=> [:cat :keyword :map] fvec3])
 
 
 (defmethod get-linear-speed [::surface ::surface]
@@ -429,7 +438,7 @@
 
 
 (defn orbit-velocity->surface-velocity
-  {:malli/schema [:=> [:cat :map :any] :any]}
+  {:malli/schema [:=> [:cat :map fvec3] fvec3]}
   [state velocity]
   (let [jd-ut                  (get-julian-date-ut state)
         icrs-to-earth          (inverse (astro/earth-to-icrs jd-ut))
@@ -457,7 +466,7 @@
 (defmulti get-angular-speed
   "Get angular velocity vector of space craft"
   (fn [domain state] [(::domain state) domain]))
-(m/=> get-angular-speed [:=> [:cat :keyword :map] :any])
+(m/=> get-angular-speed [:=> [:cat :keyword :map] fvec3])
 
 
 (defmethod get-angular-speed [::surface ::surface]
@@ -550,7 +559,7 @@
 (defmulti get-display-surface-speed
   "Get surface speed"
   (fn [state] (::domain state)))
-(m/=> get-display-surface-speed [:=> [:cat :map] :any])
+(m/=> get-display-surface-speed [:=> [:cat :map] fvec3])
 
 
 (defmethod get-display-surface-speed ::surface
@@ -588,7 +597,7 @@
 
 (defn get-display-acceleration
   "Get acceleration of spacecraft"
-  {:malli/schema [:=> [:cat :map] :any]}
+  {:malli/schema [:=> [:cat :map] fvec3]}
   [state]
   (::display-acceleration state))
 
@@ -596,7 +605,7 @@
 (defmulti update-state
   "Perform simulation step"
   (fn [state _dt _acceleration] (::domain state)))
-(m/=> update-state [:=> [:cat :map number? fn?] :map])
+(m/=> update-state [:=> [:cat :map number? [:=> [:cat fvec3 fvec3] fvec3]] :map])
 
 
 (defmethod update-state ::surface
@@ -657,7 +666,7 @@
 (defmulti add-force
   "Add force affecting space craft"
   (fn [domain state _force_] [domain (::domain state)]))
-(m/=> add-force [:=> [:cat :keyword :map :any] :any])
+(m/=> add-force [:=> [:cat :keyword :map fvec3] :any])
 
 
 (defmethod add-force [::surface ::surface]
@@ -687,7 +696,7 @@
 (defmulti add-torque
   "Add torque affecting space craft"
   (fn [domain state _torque_] [domain (::domain state)]))
-(m/=> add-torque [:=> [:cat :keyword :map :any] :any])
+(m/=> add-torque [:=> [:cat :keyword :map fvec3] :any])
 
 
 (defmethod add-torque [::surface ::surface]
@@ -898,7 +907,7 @@
 
 (defn specific-angular-momentum
   "Get specific angular momentum of orbiting object"
-  {:malli/schema [:=> [:cat :map] :any]}
+  {:malli/schema [:=> [:cat :map] fvec3]}
   ^Vec3 [state]
   (let [position (get-position ::orbit state)
         speed    (get-linear-speed ::orbit state)]
@@ -925,7 +934,7 @@
 
 (defn eccentricity-vector
   "Get eccentricity vector of orbit"
-  {:malli/schema [:=> [:cat :map :map] :any]}
+  {:malli/schema [:=> [:cat :map :map] fvec3]}
   ^Vec3 [planet state]
   (let [position (get-position ::orbit state)
         speed    (get-linear-speed ::orbit state)
@@ -1057,7 +1066,7 @@
 
 (defn ascending-node
   "Compute vector pointing to ascending node"
-  {:malli/schema [:=> [:cat :map] :any]}
+  {:malli/schema [:=> [:cat :map] fvec3]}
   ^Vec3 [state]
   (let [pole (vec3 0 0 1)
         h    (specific-angular-momentum state)]
@@ -1119,7 +1128,7 @@
 
 (defn orbit-orientation
   "Get orientation of orbit relative to space craft (x: radial, y: along-track, z: cross-track)"
-  {:malli/schema [:=> [:cat :map] :any]}
+  {:malli/schema [:=> [:cat :map] q/quaternion]}
   [state]
   (let [position     (get-position ::orbit state)
         orientation  (get-orientation ::orbit state)
@@ -1177,7 +1186,7 @@
 
 
 (defn time-lapse-limit-rotation
-  {:malli/schema [:=> [:cat :any] :int]}
+  {:malli/schema [:=> [:cat fvec3] :int]}
   ^long [angular-velocity]
   (let [factor (min 64.0 (/ (to-radians 360.0) (mag angular-velocity)))]
     (exp-time-lapse
