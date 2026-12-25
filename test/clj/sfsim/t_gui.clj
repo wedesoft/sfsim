@@ -655,6 +655,27 @@
              => (is-image (format "test/clj/sfsim/fixtures/gui/aerodynamic-%d.png" s) 0.10)))
 
 
+(def test-scenarios
+  {:runway {:longitude-degrees -1.3747
+            :latitude-degrees 50.9672
+            :height 0.0
+            :heading-degrees 90.0
+            :speed 0.0
+            :camera-pitch-degrees -4
+            :date #:sfsim.astro{:year 2026 :month 6 :day 22}
+            :ground true
+            :orbit false}
+   :orbit {:longitude-degrees -1.3747
+           :latitude-degrees 50.9672
+           :height 260000.0
+           :heading-degrees 90.0
+           :speed 8000.0
+           :camera-pitch-degrees -10
+           :date #:sfsim.astro{:year 2026 :month 6 :day 22}
+           :ground false
+           :orbit true}})
+
+
 (tabular "Set runway and orbit scenarios"
          (fact
            (let [scenario ?scenario
@@ -728,8 +749,8 @@
                               [:sfsim.physics/orbit (vec3 8000 0 0) (vec3 0 0 0)]
                               [:sfsim.physics/surface (vec3 0 0 0) (vec3 0 0 0)])}))))
          ?scenario                            ?domain                     ?camera-pitch ?ground ?orbit
-         (config/scenarios :sfsim.scenario/runway) :sfsim.physics/surface   -4.0         true    false
-         (config/scenarios :sfsim.scenario/orbit)  :sfsim.physics/orbit    -10.0        false    true)
+         (test-scenarios :runway) :sfsim.physics/surface   -4.0         true    false
+         (test-scenarios :orbit)  :sfsim.physics/orbit    -10.0        false    true)
 
 
 (facts "Display flash message"

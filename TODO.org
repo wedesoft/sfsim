@@ -10,6 +10,8 @@
 **** DONE start unpaused
 **** DONE release parking brake on throttle up
 *** DONE Scenarios selection at beginning (pose, fuel, objective text)
+*** TODO add Esc key to key descriptions
+*** TODO move all other keys to quick help
 *** TODO Music at the beginning
 **** TODO Scenario dialog
 ***** DONE implement support for image buttons
@@ -20,7 +22,8 @@
 ***** TODO Create Scenario 4: Before Reentry
 ***** DONE Settings, About (License/Privacy Policy), Quit
 ***** TODO Pause menu: Resume, Scenarios; location and time, settings/sound, quit
-**** TODO Display duration, difficulty, and focus tags on scenario cards
+**** TODO Display duration, difficulty, and focus tags on scenario card
+**** TODO statistics page (total distance, max speed, ...), steam achievements
 **** TODO Show 1-sentence objective banner upon scenario load
 **** TODO auto rudder (group with input bindings?)
 *** TODO post-crash summary (e.g., touchdown vertical speed, thermal/dynamic pressure limit)

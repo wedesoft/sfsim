@@ -309,7 +309,8 @@
   [gui]
   (-> gui
       (register-image ::scenario-runway "data/texture/scenario-runway.jpg")
-      (register-image ::scenario-orbit  "data/texture/scenario-orbit.jpg")))
+      (register-image ::scenario-orbit  "data/texture/scenario-orbit.jpg")
+      (register-image ::scenario-approach  "data/texture/scenario-approach.jpg")))
 
 
 (defn destroy-nuklear-gui
@@ -1515,62 +1516,75 @@
                     (assoc-in state [:gui-state ::menu] main-dialog)))))
 
 (defn set-speed-state
-  [physics-state orbit]
+  [physics-state orbit speed]
   (if orbit
     (physics/set-speed physics-state
                        :sfsim.physics/orbit
                        (q/rotate-vector (physics/get-orientation :sfsim.physics/orbit physics-state)
-                                        (vec3 8000 0 0))
+                                        (vec3 speed 0 0))
                        (vec3 0 0 0))
     (physics/set-speed physics-state
                        :sfsim.physics/surface
-                       (vec3 0 0 0)
+                       (q/rotate-vector (physics/get-orientation :sfsim.physics/surface physics-state)
+                                        (vec3 speed 0 0))
                        (vec3 0 0 0))))
 
 
-(defn set-scenario
-  [state surface scenario]
-  (let [{:keys [longitude-degrees latitude-degrees height heading-degrees camera-pitch-degrees date ground orbit]} scenario
+(defn set-controls
+  [state-controls ground orbit]
+  (assoc state-controls
+         :sfsim.input/brake         false
+         :sfsim.input/parking-brake ground
+         :sfsim.input/gear-down     ground
+         :sfsim.input/aileron       0.0
+         :sfsim.input/elevator      0.0
+         :sfsim.input/rudder        0.0
+         :sfsim.input/throttle      0.0
+         :sfsim.input/air-brake     false
+         :sfsim.input/rcs           orbit
+         :sfsim.input/rcs-roll      0
+         :sfsim.input/rcs-pitch     0
+         :sfsim.input/rcs-yaw       0))
+
+
+(defn set-camera
+  [camera-state orbit camera-pitch-degrees]
+  (assoc camera-state
+         :sfsim.camera/domain (if orbit :sfsim.camera/fast :sfsim.camera/slow)
+         :sfsim.camera/target-yaw 0.0
+         :sfsim.camera/target-pitch (to-radians camera-pitch-degrees)
+         :sfsim.camera/target-roll 0.0
+         :sfsim.camera/target-distance 100.0))
+
+
+(defn set-physics
+  [physics-state surface scenario]
+  (let [{:keys [longitude-degrees latitude-degrees height heading-degrees date ground orbit speed]} scenario
         elevation (:sfsim.model/elevation config/model-config)
         longitude (to-radians longitude-degrees)
         latitude  (to-radians latitude-degrees)
         heading   (to-radians heading-degrees)]
+    (-> physics-state
+        (physics/set-geographic surface config/planet-config elevation longitude latitude height heading)
+        (physics/set-domain (if orbit :sfsim.physics/orbit :sfsim.physics/surface))
+        (physics/set-julian-date-ut (astro/julian-date date))
+        (set-speed-state orbit speed)
+        (assoc :sfsim.physics/throttle 0.0
+               :sfsim.physics/air-brake 0.0
+               :sfsim.physics/gear (if ground 1.0 0.0)
+               :sfsim.physics/rcs-thrust (vec3 0 0 0)
+               :sfsim.physics/control-surfaces (vec3 0 0 0)
+               :sfsim.physics/brake 0.0))))
+
+
+(defn set-scenario
+  [state surface scenario]
+  (let [{:keys [camera-pitch-degrees ground orbit]} scenario]
     (-> state
         (assoc-in [:input :sfsim.input/time-lapse] 1)
-        (assoc-in [:input :sfsim.input/controls]
-                  {:sfsim.input/brake         false
-                   :sfsim.input/parking-brake ground
-                   :sfsim.input/gear-down     ground
-                   :sfsim.input/aileron       0.0
-                   :sfsim.input/elevator      0.0
-                   :sfsim.input/rudder        0.0
-                   :sfsim.input/throttle      0.0
-                   :sfsim.input/air-brake     false
-                   :sfsim.input/rcs           orbit
-                   :sfsim.input/rcs-roll      0
-                   :sfsim.input/rcs-pitch     0
-                   :sfsim.input/rcs-yaw       0})
-        (update :physics
-                (fn [physics-state]
-                    (-> physics-state
-                        (physics/set-geographic surface config/planet-config elevation longitude latitude height heading)
-                        (physics/set-domain (if orbit :sfsim.physics/orbit :sfsim.physics/surface))
-                        (physics/set-julian-date-ut (astro/julian-date date))
-                        (set-speed-state orbit)
-                        (assoc :sfsim.physics/throttle 0.0
-                               :sfsim.physics/air-brake 0.0
-                               :sfsim.physics/gear (if ground 1.0 0.0)
-                               :sfsim.physics/rcs-thrust (vec3 0 0 0)
-                               :sfsim.physics/control-surfaces (vec3 0 0 0)
-                               :sfsim.physics/brake 0.0))))
-        (update :camera
-                (fn [camera-state]
-                    (assoc camera-state
-                           :sfsim.camera/domain (if orbit :sfsim.camera/fast :sfsim.camera/slow)
-                           :sfsim.camera/target-yaw 0.0
-                           :sfsim.camera/target-pitch (to-radians camera-pitch-degrees)
-                           :sfsim.camera/target-roll 0.0
-                           :sfsim.camera/target-distance 100.0)))
+        (update-in [:input :sfsim.input/controls] set-controls ground orbit)
+        (update :physics set-physics surface scenario)
+        (update :camera set-camera orbit camera-pitch-degrees)
         (assoc-in [:input :sfsim.input/menu] nil))))
 
 
@@ -1579,19 +1593,22 @@
   (let [thumb-height 150]
     (nuklear-window
       gui (format "sfsim %s" version)
-      (quot (- window-width (scale gui 480)) 2)
+      (quot (- window-width (scale gui (* 240 3))) 2)
       (quot (- window-height (scale gui (+ ^long title-height ^long thumb-height (* 2 ^long widget-height) ^long padding))) 2)
-      (scale gui 480) (scale gui (+ ^long title-height ^long thumb-height (* 2 ^long widget-height) ^long padding))
+      (scale gui (* 240 3)) (scale gui (+ ^long title-height ^long thumb-height (* 2 ^long widget-height) ^long padding))
       :dialog
       (ignore-nil-> state state
-                    (layout-row-dynamic gui (scale gui thumb-height) 2)
+                    (layout-row-dynamic gui (scale gui thumb-height) 3)
                     (when (button-image gui ::scenario-runway)
                       (set-scenario state surface (config/scenarios :sfsim.scenario/runway)))
                     (when (button-image gui ::scenario-orbit)
                       (set-scenario state surface (config/scenarios :sfsim.scenario/orbit)))
-                    (layout-row-dynamic gui (scale gui row-height) 2)
+                    (when (button-image gui ::scenario-approach)
+                      (set-scenario state surface (config/scenarios :sfsim.scenario/approach)))
+                    (layout-row-dynamic gui (scale gui row-height) 3)
                     (text-label gui "Start on Runway" Nuklear/NK_TEXT_CENTERED)
                     (text-label gui "Start in Orbit" Nuklear/NK_TEXT_CENTERED)
+                    (text-label gui "Start with Approach" Nuklear/NK_TEXT_CENTERED)
                     (layout-row-dynamic gui (scale gui row-height) 4)
                     (when (button-label gui "Settings")
                       (assoc-in state [:gui-state ::menu] settings-dialog))

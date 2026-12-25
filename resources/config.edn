@@ -5,6 +5,7 @@
                                             :latitude-degrees 50.9672
                                             :height 0.0
                                             :heading-degrees 90.0
+                                            :speed 0.0
                                             :camera-pitch-degrees -4
                                             :date #:sfsim.astro{:year 2026 :month 6 :day 22}
                                             :ground true
@@ -12,11 +13,22 @@
                                    :orbit {:longitude-degrees -1.3747
                                            :latitude-degrees 50.9672
                                            :height 260000.0
+                                           :speed 0.0
                                            :heading-degrees 90.0
                                             :camera-pitch-degrees -10
                                            :date #:sfsim.astro{:year 2026 :month 6 :day 22}
                                            :ground false
-                                           :orbit true}}
+                                           :orbit true}
+                                   :approach {:longitude-degrees -1.5184
+                                              :latitude-degrees 50.98
+                                              :height 2350.0
+                                              :speed 100.0
+                                              :heading-degrees 110.0
+                                              :camera-pitch-degrees -13
+                                              :date #:sfsim.astro{:year 2026 :month 6 :day 22}
+                                              :ground false
+                                              :orbit false}}
+
 
  :sfsim.render-config #:sfsim.render{:amplification 6.0
                                      :window-width 1280
