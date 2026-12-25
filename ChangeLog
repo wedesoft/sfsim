@@ -1,3 +1,9 @@
+sfsim (0.58-1)
+
+	* Add approach scenario
+
+-- Jan Wedekind <jan@wedesoft.de>  Fri, 25 Dec 2026 23:39:00 +0000
+
 sfsim (0.57-1)
 
 	* Show main menu with scenario selection on startup
