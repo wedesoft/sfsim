@@ -309,7 +309,8 @@
   [gui]
   (-> gui
       (register-image ::scenario-runway "data/texture/scenario-runway.jpg")
-      (register-image ::scenario-orbit  "data/texture/scenario-orbit.jpg")))
+      (register-image ::scenario-orbit  "data/texture/scenario-orbit.jpg")
+      (register-image ::scenario-approach  "data/texture/scenario-approach.jpg")))
 
 
 (defn destroy-nuklear-gui
@@ -1515,16 +1516,17 @@
                     (assoc-in state [:gui-state ::menu] main-dialog)))))
 
 (defn set-speed-state
-  [physics-state orbit]
+  [physics-state orbit speed]
   (if orbit
     (physics/set-speed physics-state
                        :sfsim.physics/orbit
                        (q/rotate-vector (physics/get-orientation :sfsim.physics/orbit physics-state)
-                                        (vec3 8000 0 0))
+                                        (vec3 speed 0 0))
                        (vec3 0 0 0))
     (physics/set-speed physics-state
                        :sfsim.physics/surface
-                       (vec3 0 0 0)
+                       (q/rotate-vector (physics/get-orientation :sfsim.physics/surface physics-state)
+                                        (vec3 speed 0 0))
                        (vec3 0 0 0))))
 
 
@@ -1557,7 +1559,7 @@
 
 (defn set-physics
   [physics-state surface scenario]
-  (let [{:keys [longitude-degrees latitude-degrees height heading-degrees date ground orbit]} scenario
+  (let [{:keys [longitude-degrees latitude-degrees height heading-degrees date ground orbit speed]} scenario
         elevation (:sfsim.model/elevation config/model-config)
         longitude (to-radians longitude-degrees)
         latitude  (to-radians latitude-degrees)
@@ -1566,7 +1568,7 @@
         (physics/set-geographic surface config/planet-config elevation longitude latitude height heading)
         (physics/set-domain (if orbit :sfsim.physics/orbit :sfsim.physics/surface))
         (physics/set-julian-date-ut (astro/julian-date date))
-        (set-speed-state orbit)
+        (set-speed-state orbit speed)
         (assoc :sfsim.physics/throttle 0.0
                :sfsim.physics/air-brake 0.0
                :sfsim.physics/gear (if ground 1.0 0.0)
@@ -1591,19 +1593,22 @@
   (let [thumb-height 150]
     (nuklear-window
       gui (format "sfsim %s" version)
-      (quot (- window-width (scale gui 480)) 2)
+      (quot (- window-width (scale gui (* 240 3))) 2)
       (quot (- window-height (scale gui (+ ^long title-height ^long thumb-height (* 2 ^long widget-height) ^long padding))) 2)
-      (scale gui 480) (scale gui (+ ^long title-height ^long thumb-height (* 2 ^long widget-height) ^long padding))
+      (scale gui (* 240 3)) (scale gui (+ ^long title-height ^long thumb-height (* 2 ^long widget-height) ^long padding))
       :dialog
       (ignore-nil-> state state
-                    (layout-row-dynamic gui (scale gui thumb-height) 2)
+                    (layout-row-dynamic gui (scale gui thumb-height) 3)
                     (when (button-image gui ::scenario-runway)
                       (set-scenario state surface (config/scenarios :sfsim.scenario/runway)))
                     (when (button-image gui ::scenario-orbit)
                       (set-scenario state surface (config/scenarios :sfsim.scenario/orbit)))
-                    (layout-row-dynamic gui (scale gui row-height) 2)
+                    (when (button-image gui ::scenario-approach)
+                      (set-scenario state surface (config/scenarios :sfsim.scenario/approach)))
+                    (layout-row-dynamic gui (scale gui row-height) 3)
                     (text-label gui "Start on Runway" Nuklear/NK_TEXT_CENTERED)
                     (text-label gui "Start in Orbit" Nuklear/NK_TEXT_CENTERED)
+                    (text-label gui "Start with Approach" Nuklear/NK_TEXT_CENTERED)
                     (layout-row-dynamic gui (scale gui row-height) 4)
                     (when (button-label gui "Settings")
                       (assoc-in state [:gui-state ::menu] settings-dialog))

@@ -10,6 +10,8 @@
 **** DONE start unpaused
 **** DONE release parking brake on throttle up
 *** DONE Scenarios selection at beginning (pose, fuel, objective text)
+*** TODO add Esc key to key descriptions
+*** TODO move all other keys to quick help
 *** TODO Music at the beginning
 **** TODO Scenario dialog
 ***** DONE implement support for image buttons
