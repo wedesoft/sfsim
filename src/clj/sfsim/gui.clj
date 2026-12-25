@@ -1528,49 +1528,61 @@
                        (vec3 0 0 0))))
 
 
-(defn set-scenario
-  [state surface scenario]
-  (let [{:keys [longitude-degrees latitude-degrees height heading-degrees camera-pitch-degrees date ground orbit]} scenario
+(defn set-controls
+  [state-controls ground orbit]
+  (assoc state-controls
+         :sfsim.input/brake         false
+         :sfsim.input/parking-brake ground
+         :sfsim.input/gear-down     ground
+         :sfsim.input/aileron       0.0
+         :sfsim.input/elevator      0.0
+         :sfsim.input/rudder        0.0
+         :sfsim.input/throttle      0.0
+         :sfsim.input/air-brake     false
+         :sfsim.input/rcs           orbit
+         :sfsim.input/rcs-roll      0
+         :sfsim.input/rcs-pitch     0
+         :sfsim.input/rcs-yaw       0))
+
+
+(defn set-camera
+  [camera-state orbit camera-pitch-degrees]
+  (assoc camera-state
+         :sfsim.camera/domain (if orbit :sfsim.camera/fast :sfsim.camera/slow)
+         :sfsim.camera/target-yaw 0.0
+         :sfsim.camera/target-pitch (to-radians camera-pitch-degrees)
+         :sfsim.camera/target-roll 0.0
+         :sfsim.camera/target-distance 100.0))
+
+
+(defn set-physics
+  [physics-state surface scenario]
+  (let [{:keys [longitude-degrees latitude-degrees height heading-degrees date ground orbit]} scenario
         elevation (:sfsim.model/elevation config/model-config)
         longitude (to-radians longitude-degrees)
         latitude  (to-radians latitude-degrees)
         heading   (to-radians heading-degrees)]
+    (-> physics-state
+        (physics/set-geographic surface config/planet-config elevation longitude latitude height heading)
+        (physics/set-domain (if orbit :sfsim.physics/orbit :sfsim.physics/surface))
+        (physics/set-julian-date-ut (astro/julian-date date))
+        (set-speed-state orbit)
+        (assoc :sfsim.physics/throttle 0.0
+               :sfsim.physics/air-brake 0.0
+               :sfsim.physics/gear (if ground 1.0 0.0)
+               :sfsim.physics/rcs-thrust (vec3 0 0 0)
+               :sfsim.physics/control-surfaces (vec3 0 0 0)
+               :sfsim.physics/brake 0.0))))
+
+
+(defn set-scenario
+  [state surface scenario]
+  (let [{:keys [camera-pitch-degrees ground orbit]} scenario]
     (-> state
         (assoc-in [:input :sfsim.input/time-lapse] 1)
-        (assoc-in [:input :sfsim.input/controls]
-                  {:sfsim.input/brake         false
-                   :sfsim.input/parking-brake ground
-                   :sfsim.input/gear-down     ground
-                   :sfsim.input/aileron       0.0
-                   :sfsim.input/elevator      0.0
-                   :sfsim.input/rudder        0.0
-                   :sfsim.input/throttle      0.0
-                   :sfsim.input/air-brake     false
-                   :sfsim.input/rcs           orbit
-                   :sfsim.input/rcs-roll      0
-                   :sfsim.input/rcs-pitch     0
-                   :sfsim.input/rcs-yaw       0})
-        (update :physics
-                (fn [physics-state]
-                    (-> physics-state
-                        (physics/set-geographic surface config/planet-config elevation longitude latitude height heading)
-                        (physics/set-domain (if orbit :sfsim.physics/orbit :sfsim.physics/surface))
-                        (physics/set-julian-date-ut (astro/julian-date date))
-                        (set-speed-state orbit)
-                        (assoc :sfsim.physics/throttle 0.0
-                               :sfsim.physics/air-brake 0.0
-                               :sfsim.physics/gear (if ground 1.0 0.0)
-                               :sfsim.physics/rcs-thrust (vec3 0 0 0)
-                               :sfsim.physics/control-surfaces (vec3 0 0 0)
-                               :sfsim.physics/brake 0.0))))
-        (update :camera
-                (fn [camera-state]
-                    (assoc camera-state
-                           :sfsim.camera/domain (if orbit :sfsim.camera/fast :sfsim.camera/slow)
-                           :sfsim.camera/target-yaw 0.0
-                           :sfsim.camera/target-pitch (to-radians camera-pitch-degrees)
-                           :sfsim.camera/target-roll 0.0
-                           :sfsim.camera/target-distance 100.0)))
+        (update-in [:input :sfsim.input/controls] set-controls ground orbit)
+        (update :physics set-physics surface scenario)
+        (update :camera set-camera orbit camera-pitch-degrees)
         (assoc-in [:input :sfsim.input/menu] nil))))
 
 
