@@ -220,6 +220,7 @@
   (let [audio (initialize-audio)
         surrealism-mix-buffer (-> "data/audio/andrew-kn-surrealism-ambient-mix.ogg" load-vorbis make-audio-buffer)
         edge-of-space-buffer (-> "data/audio/andrew-kn-at-the-edge-of-space.ogg" load-vorbis make-audio-buffer)
+        listen-buffer (-> "data/audio/andrew-kn-listen.ogg" load-vorbis make-audio-buffer)
         gear-deploy-buffer (-> "data/audio/gear-deploy.ogg" load-vorbis make-audio-buffer)
         gear-retract-buffer (-> "data/audio/gear-retract.ogg" load-vorbis make-audio-buffer)
         tyre-skid-buffer (-> "data/audio/tyre-skid.ogg" load-vorbis make-audio-buffer)
@@ -230,6 +231,7 @@
         sonic-boom-buffer (-> "data/audio/sonic-boom.ogg" load-vorbis make-audio-buffer)
         surrealism-mix-source (make-source surrealism-mix-buffer false false)
         edge-of-space-source (make-source edge-of-space-buffer false false)
+        listen-source (make-source listen-buffer false false)
         gear-deploy-source (make-source gear-deploy-buffer false true)
         gear-retract-source (make-source gear-retract-buffer false true)
         tyre-skid-source-0 (make-source tyre-skid-buffer false true)
@@ -243,6 +245,7 @@
     {::audio audio
      ::buffers [surrealism-mix-buffer
                 edge-of-space-buffer
+                listen-buffer
                 gear-deploy-buffer
                 gear-retract-buffer
                 tyre-skid-buffer
@@ -253,6 +256,7 @@
                 sonic-boom-buffer]
      ::sources {::surrealism-mix surrealism-mix-source
                 ::edge-of-space edge-of-space-source
+                ::listen listen-source
                 ::gear-deploy gear-deploy-source
                 ::gear-retract gear-retract-source
                 ::tyre-skid-0 tyre-skid-source-0
@@ -304,12 +308,14 @@
         radius       (:sfsim.planet/radius config/planet-config)
         leo          (:sfsim.planet/low-orbit config/planet-config)
         music         (when (not (-> state ::settings ::no-music))
-                        (when (>= ^double height ^double (:sfsim.planet/karman-line config/planet-config))
+                        (if (>= ^double height ^double (:sfsim.planet/karman-line config/planet-config))
                           (if (and (>= (periapsis config/planet-config physics) (+ ^double radius ^double leo))
                                    (or (>= (eccentricity config/planet-config physics) 1.0)
                                        (>= (apoapsis config/planet-config physics) (+ ^double radius ^double leo))))
                             ::surrealism-mix
-                            ::edge-of-space)))
+                            ::edge-of-space)
+                          (when (<= ^double height ^double (:sfsim.planet/troposphere config/planet-config))
+                            ::listen)))
         source         (get-in audio-runtime [::sources music])
         current-source (get-in audio-runtime [::sources (::music state)])]
     (when-not (= (::music state) music)
