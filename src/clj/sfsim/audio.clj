@@ -314,7 +314,7 @@
                                        (>= (apoapsis config/planet-config physics) (+ ^double radius ^double leo))))
                             ::surrealism-mix
                             ::edge-of-space)
-                          (when (<= ^double height ^double (:sfsim.planet/troposphere config/planet-config))
+                          (when (<= ^double height ^double (:sfsim.planet/reentry config/planet-config))
                             ::in-silence)))
         source         (get-in audio-runtime [::sources music])
         current-source (get-in audio-runtime [::sources (::music state)])]

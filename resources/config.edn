@@ -15,7 +15,7 @@
                                            :height 260000.0
                                            :speed 0.0
                                            :heading-degrees 90.0
-                                            :camera-pitch-degrees -10
+                                           :camera-pitch-degrees -10
                                            :date #:sfsim.astro{:year 2026 :month 6 :day 22}
                                            :ground false
                                            :orbit true}
@@ -48,7 +48,7 @@
                                      :mass 5.9722e+24
                                      :max-height 8000.0
                                      :space-boundary 80467.2
-                                     :troposphere 20000.0
+                                     :reentry 65000.0
                                      :karman-line 100000.0
                                      :low-orbit 160000.0
                                      :albedo 0.9
