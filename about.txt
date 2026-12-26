@@ -17,9 +17,9 @@ Name: At the Edge of Space
 Author: Andrew Kn
 License: CC0 1.0
 
-Name: Listen
+Name: In Silence
 Author: Andrew Kn
-License: CC0 1.0
+License: CC BY 4.0
 
 ================================================================================
 THIRD-PARTY DEPENDENCY LICENSES & ATTRIBUTIONS (also see CREDITS file)

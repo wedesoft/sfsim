@@ -361,7 +361,7 @@
   [& _]
   (doseq [filename ["andrew-kn-at-the-edge-of-space.ogg"
                     "andrew-kn-surrealism-ambient-mix.ogg"
-                    "andrew-kn-listen.ogg"
+                    "andrew-kn-in-silence.ogg"
                     "gear-deploy.ogg"
                     "gear-retract.ogg"
                     "main-engine.ogg"

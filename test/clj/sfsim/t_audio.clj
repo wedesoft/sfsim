@@ -35,7 +35,7 @@
        (let [calls         (atom [])
              audio-runtime {::audio/sources {::audio/surrealism-mix 1
                                              ::audio/edge-of-space 2
-                                             ::audio/listen 3}}
+                                             ::audio/in-silence 3}}
              state         {::audio/settings {::audio/no-music true}
                             ::audio/music ::audio/edge-of-space}]
          (with-redefs [physics/get-height (double-mock 200000.0)
@@ -47,7 +47,7 @@
        (let [calls         (atom [])
              audio-runtime {::audio/sources {::audio/surrealism-mix 1
                                              ::audio/edge-of-space 2
-                                             ::audio/listen 3}}
+                                             ::audio/in-silence 3}}
              state         {::audio/settings {::audio/no-music false}
                             ::audio/music nil}]
          (with-redefs [physics/get-height (double-mock 99999.0)
@@ -59,7 +59,7 @@
        (let [calls         (atom [])
              audio-runtime {::audio/sources {::audio/surrealism-mix 1
                                              ::audio/edge-of-space 2
-                                             ::audio/listen 3}}
+                                             ::audio/in-silence 3}}
              state         {::audio/settings {::audio/no-music false}
                             ::audio/music nil}]
          (with-redefs [physics/get-height (double-mock 10000.0)
@@ -67,14 +67,14 @@
                        audio/set-source-gain (fn [source gain] (swap! calls conj [:gain source gain]))
                        audio/source-play (fn [source] (swap! calls conj [:play source]))]
            (let [new-state (trigger-music state audio-runtime {} nil)]
-             (::audio/music new-state) => ::audio/listen
+             (::audio/music new-state) => ::audio/in-silence
              @calls => [[:gain 3 0.5] [:play 3]]
              (trigger-music new-state audio-runtime {} nil) => new-state
              @calls => [[:gain 3 0.5] [:play 3]])))
        (let [calls         (atom [])
              audio-runtime {::audio/sources {::audio/surrealism-mix 1
                                              ::audio/edge-of-space 2
-                                             ::audio/listen 3}}
+                                             ::audio/in-silence 3}}
              state         {::audio/settings {::audio/no-music false}
                             ::audio/music nil}]
          (with-redefs [physics/get-height (double-mock 100000.0)
@@ -90,7 +90,7 @@
        (let [calls         (atom [])
              audio-runtime {::audio/sources {::audio/surrealism-mix 1
                                              ::audio/edge-of-space 2
-                                             ::audio/listen 3}}
+                                             ::audio/in-silence 3}}
              state         {::audio/settings {::audio/no-music false}
                             ::audio/music ::audio/edge-of-space}]
          (with-redefs [physics/get-height (double-mock 200000.0)
