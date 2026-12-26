@@ -10,15 +10,13 @@
 **** DONE start unpaused
 **** DONE release parking brake on throttle up
 *** DONE Scenarios selection at beginning (pose, fuel, objective text)
-*** TODO add Esc key to key descriptions
-*** TODO move all other keys to quick help
 *** TODO Music at the beginning
 **** TODO Scenario dialog
 ***** DONE implement support for image buttons
 ***** DONE Darken and desaturate background
-***** TODO Create Scenario 1: On Approach
+***** DONE Create Scenario 1: On Approach
 ***** DONE Create Scenario 2: On runway
-***** TODO Create Scenario 3: In Orbit
+***** DONE Create Scenario 3: In Orbit
 ***** TODO Create Scenario 4: Before Reentry
 ***** DONE Settings, About (License/Privacy Policy), Quit
 ***** TODO Pause menu: Resume, Scenarios; location and time, settings/sound, quit
