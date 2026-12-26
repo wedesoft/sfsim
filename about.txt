@@ -6,6 +6,22 @@ Author: Jan Wedekind
 License: Eclipse Public License 1.0 (EPL-1.0)
 
 ================================================================================
+MUSIC LICENSES & ATTRIBUTIONS
+================================================================================
+
+Name: Surrealism Ambient Mix
+Author: Andrew Kn
+License: CC0 1.0
+
+Name: At the Edge of Space
+Author: Andrew Kn
+License: CC0 1.0
+
+Name: In Silence
+Author: Andrew Kn
+License: CC BY 4.0
+
+================================================================================
 THIRD-PARTY DEPENDENCY LICENSES & ATTRIBUTIONS (also see CREDITS file)
 ================================================================================
 

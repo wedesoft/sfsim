@@ -6,37 +6,26 @@
 ** DONE normal vector creating shadow-acne like effects, e.g. Alpspitze 47.4294° N, 11.0482° E, or 0°N, 0°E
 ** DONE is GTP's inverted shadow bias fix correct?
 ** TODO onboarding
-*** DONE start unpaused with parking brake
-**** DONE start unpaused
-**** DONE release parking brake on throttle up
-*** DONE Scenarios selection at beginning (pose, fuel, objective text)
-*** TODO add Esc key to key descriptions
-*** TODO move all other keys to quick help
-*** TODO Music at the beginning
-**** TODO Scenario dialog
-***** DONE implement support for image buttons
-***** DONE Darken and desaturate background
-***** TODO Create Scenario 1: On Approach
-***** DONE Create Scenario 2: On runway
-***** TODO Create Scenario 3: In Orbit
-***** TODO Create Scenario 4: Before Reentry
-***** DONE Settings, About (License/Privacy Policy), Quit
-***** TODO Pause menu: Resume, Scenarios; location and time, settings/sound, quit
-**** TODO Display duration, difficulty, and focus tags on scenario card
-**** TODO statistics page (total distance, max speed, ...), steam achievements
-**** TODO Show 1-sentence objective banner upon scenario load
-**** TODO auto rudder (group with input bindings?)
-*** TODO post-crash summary (e.g., touchdown vertical speed, thermal/dynamic pressure limit)
-**** TODO display failure reason
-**** TODO reset back to scenario beginning
-*** TODO guidance neeedles for launch
-*** TODO guidance needles for reentry
-*** TODO pause menu with quickstart guide on how to fly
 *** TODO switch between aerofoil and RCS thruster display and remove status text in the top-left
 **** TODO nicer aerofoil surfaces display [[https://pilotpulse360.com/a320-flight-controls/]], add air-brake
 **** TODO RCS status overview page
 **** TODO main engine display
-*** TODO restarting using one click or keypress
+*** TODO guidance neeedles for launch
+*** TODO guidance needles for reentry
+*** TODO pause menu with quickstart guide on how to fly
+*** TODO Scenario dialog
+**** DONE implement support for image buttons
+**** DONE Darken and desaturate background
+**** DONE Create Scenario 1: On Approach
+**** DONE Create Scenario 2: On runway
+**** DONE Create Scenario 3: In Orbit
+**** TODO Create Scenario 4: Before Reentry
+**** TODO Display duration, difficulty, and focus tags on scenario card
+*** TODO post-crash or success page
+**** TODO statistics page (total distance, max speed, ...), steam achievements
+**** TODO post-crash summary (e.g., touchdown vertical speed, thermal/dynamic pressure limit)
+**** TODO restarting using one click or keypress
+**** TODO display failure reason
 ** TODO displays
 *** TODO vertical acceleration (second derivative of height)
 *** TODO manual surface mode / orbit mode / docking mode switch
@@ -54,7 +43,6 @@
     average so the small solar disc does not drive exposure. Clamp exposure and
     adapt faster to brightness than darkness; retain fixed exposure for tuning
     and screenshots.
-** DONE instruments should not extend beyond screen width
 ** TODO random blue noise offsets for plume, shockwave, and clouds
 ** TODO change to flat clouds at distance
 *** TODO high-res clouds with temporal averaging
@@ -81,10 +69,6 @@
 ** TODO Reentry MFD
 ** TODO restart button
 ** TODO improve monitoring
-*** DONE implement opt-out
-    Add option in Steam dialog to launch without APM:
-    * Play sfsim
-    * Play without Diagnostic Tracking
 *** TODO button to report problem (log an error)
 *** TODO funnel for first session (tutorial steps)
 *** TODO frame time histogram
@@ -228,7 +212,7 @@
 
 ** TODO [#B] Audio and immersion                                          :audio:immersion:
 *** DONE Play different game music depending on situation
-*** TODO More music [[https://freesound.org/search/?q=andrewkn&f=&s=Date+added+(newest+first)]]
+*** DONE More music [[https://freesound.org/search/?q=andrewkn&f=&s=Date+added+(newest+first)]]
 *** TODO Wheel-brake sound
 *** TODO Beep/chime sound
 *** TODO Generate voice messages using espeak-ng

@@ -48,6 +48,7 @@
                                      :mass 5.9722e+24
                                      :max-height 8000.0
                                      :space-boundary 80467.2
+                                     :troposphere 20000.0
                                      :karman-line 100000.0
                                      :low-orbit 160000.0
                                      :albedo 0.9

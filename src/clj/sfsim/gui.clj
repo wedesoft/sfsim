@@ -2763,16 +2763,15 @@
 
 
 (defn information-display
-  [gui w h state frametime time-lapse]
+  [gui w h state time-lapse]
   (let [controls  (-> state :input :sfsim.input/controls)
         font      (::bitmap-font gui)
         cx        (quot ^long w 2)
-        text      (format "%s%s%s, fps = %5.1f, time x = %2d"
+        text      (format "%s%s%s, time x = %2d"
                           (if (:sfsim.input/rcs controls) "RCS" "aerofoil")
                           (if (:sfsim.input/brake controls) ", brake"
                             (if (:sfsim.input/parking-brake controls) ", parking brake" ""))
                           (if (:sfsim.input/air-brake controls) ", air brake" "")
-                          (/ 1.0 ^double frametime)
                           time-lapse)
         help      "F1: controls"]
     (without-window-padding gui

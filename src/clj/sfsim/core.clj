@@ -260,7 +260,7 @@
 
 (defn- frame-step!
   "Run one simulation, render, and input frame"
-  [runtime state model thrust frametime recording initial-window-width initial-window-height]
+  [runtime state model thrust recording initial-window-width initial-window-height]
   (update-fullscreen! state (:gui runtime) (:window runtime) initial-window-width initial-window-height)
   (swap! state update-window-size (:window runtime))
   (let [dt              (elapsed-time)
@@ -328,7 +328,7 @@
       (render/onscreen-render (:window runtime)
                               (graphics/render-lighting frame frame-graphics)
                               (render/with-culling :sfsim.render/noculling
-                                (gui/information-display @(:gui runtime) window-width window-height @state @frametime
+                                (gui/information-display @(:gui runtime) window-width window-height @state
                                                          (:sfsim.physics/time-lapse time-lapse-info))
                                 (let [menu (-> @state :gui-state :sfsim.gui/menu)]
                                   (GLFW/glfwSetInputMode (:window runtime) GLFW/GLFW_CURSOR
@@ -354,7 +354,6 @@
       (steam/run-callbacks))
     (when (-> @state :input :sfsim.input/quit)
       (GLFW/glfwSetWindowShouldClose (:window runtime) true))
-    (swap! frametime (fn [^double x] (+ (* 0.95 x) (* 0.05 ^double dt))))
     (swap! uptime + ^double dt)
     (swap! frame-counter inc)))
 
@@ -403,8 +402,7 @@
       ;; Register GLFW callbacks
       (register-input-callbacks! (:window runtime) (:event-buffer runtime))
 
-      (let [frametime           (atom 0.25)
-            input-state         (-> (make-initial-state) read-joystick-config read-settings-config)
+      (let [input-state         (-> (make-initial-state) read-joystick-config read-settings-config)
             convex-hulls-join   (jolt/compound-of-convex-hulls-settings convex-hulls 0.1 (* 26.87036336765512 1.25))
             body                (jolt/create-and-add-dynamic-body convex-hulls-join (vec3 0 0 0) (q/->Quaternion 1 0 0 0))
             mass                (jolt/get-mass body)
@@ -438,13 +436,14 @@
         (jolt/set-restitution body 0.25)
         (jolt/optimize-broad-phase)
         (while (not (GLFW/glfwWindowShouldClose (:window runtime)))
-               (frame-step! runtime state model thrust frametime recording window-width window-height))
+               (frame-step! runtime state model thrust recording window-width window-height))
         (destroy-runtime runtime)
         (jolt/jolt-destroy)
         (GLFW/glfwTerminate)))
     (catch Throwable e
            (log/error e "Throwable in main function")
            (System/exit 1)))
+  (log/info (format "runtime was %.2f minutes" (/ @uptime 60.0)))
   (log/info (format "average fps was %.2f" (if (zero? ^double @uptime) 0.0 (/ ^double @frame-counter ^double @uptime))))
   (log/info "terminating sfsim" version)
   (System/exit 0))
