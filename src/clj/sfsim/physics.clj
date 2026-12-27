@@ -116,9 +116,21 @@
   (sub (mult (cross omega speed) 2.0)))
 
 
+(def physics-state
+  (m/schema [:map [:sfsim.physics/body :any] [:sfsim.physics/start-julian-date :double]
+              [:sfsim.physics/offset-seconds :double] [:sfsim.physics/position fvec3]
+              [:sfsim.physics/speed fvec3] [:sfsim.physics/domain :keyword]
+              [:sfsim.physics/display-acceleration fvec3] [:sfsim.physics/display-speed fvec3]
+              [:sfsim.physics/throttle :double] [:sfsim.physics/air-brake :double]
+              [:sfsim.physics/gear :double] [:sfsim.physics/rcs-thrust fvec3]
+              [:sfsim.physics/control-surfaces fvec3] [:sfsim.physics/brake :double]
+              [:sfsim.physics/vehicle :any] [:sfsim.physics/shockwave-strength :double]
+              [:sfsim.physics/local-mesh :map]]))
+
+
 (defn make-physics-state
   "Create initial physics state"
-  {:malli/schema [:=> [:cat :any] :map]}
+  {:malli/schema [:=> [:cat :any] physics-state]}
   [body]
   {::body body
    ::start-julian-date astro/T0
@@ -165,7 +177,7 @@
 
 (defn initialize-wheels
   "Get wheel positions from model and set up wheel parameters"
-  {:malli/schema [:=> [:cat :map :any] :map]}
+  {:malli/schema [:=> [:cat :map model/scene] :map]}
   [state model]
   (let [gltf-to-aerodynamic  (rotation-matrix aerodynamics/gltf-to-aerodynamic)
         main-wheel-left-pos  (get-translation (mulm gltf-to-aerodynamic (model/get-node-transform model "Main Wheel Left")))
@@ -209,7 +221,7 @@
 
 (defn initialize-thrusters
   "Get thruster transforms from model"
-  {:malli/schema [:=> [:cat :map :any] :map]}
+  {:malli/schema [:=> [:cat :map model/scene] :map]}
   [state model]
   (let [gltf-to-aerodynamic (rotation-matrix aerodynamics/gltf-to-aerodynamic)]
     (assoc state ::thrusters

@@ -97,7 +97,7 @@
 (defn shuffle-samples
   "Random shuffle of samples"
   {:malli/schema [:function [:=> [:cat tensor-samples] tensor-samples]
-                  [:=> [:cat tensor-samples [:sequential :int]] tensor-samples]]}
+                  [:=> [:cat tensor-samples :any] tensor-samples]]}
   ([samples]
    (shuffle-samples samples (random-order (python/len (first (vals samples))))))
   ([samples indices]
@@ -157,9 +157,19 @@
         (reverse (map vector deltas dones truncates)))))))
 
 
+;; Subset of sample keys actually needed by deltas/advantages (partial batches in tests omit the rest).
+(def partial-samples
+  (m/schema [:map [:observations [:sequential [:sequential number?]]]
+             [:next-observations [:sequential [:sequential number?]]]
+             [:rewards [:sequential number?]]
+             [:dones [:sequential :boolean]]
+             [:truncates [:sequential :boolean]]]))
+
+
 (defn assoc-advantages
   "Associate advantages with batch of samples"
-  {:malli/schema [:=> [:cat fn? number? number? samples] advantaged-samples]}
+  {:malli/schema [:=> [:cat fn? number? number? partial-samples]
+                      [:and partial-samples [:map [:advantages [:sequential number?]]]]]}
   [critic gamma lambda batch]
   (let [deltas     (deltas batch critic gamma)
         advantages (advantages batch deltas gamma lambda)]

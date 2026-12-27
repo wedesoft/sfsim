@@ -43,6 +43,14 @@
 (set! *warn-on-reflection* true)
 
 
+;; Clojure core only provides bytes? for primitive arrays; define the rest as schemas,
+;; like N/N0 below, so they can be referenced by symbol in other schemas.
+(def shorts? (m/schema [:fn (fn [x] (instance? (Class/forName "[S") x))]))
+(def ints? (m/schema [:fn (fn [x] (instance? (Class/forName "[I") x))]))
+(def floats? (m/schema [:fn (fn [x] (instance? (Class/forName "[F") x))]))
+(def doubles? (m/schema [:fn (fn [x] (instance? (Class/forName "[D") x))]))
+
+
 (def face->index
   {:sfsim.cubemap/face0 0 :sfsim.cubemap/face1 1 :sfsim.cubemap/face2 2
    :sfsim.cubemap/face3 3 :sfsim.cubemap/face4 4 :sfsim.cubemap/face5 5})
@@ -164,7 +172,7 @@
 
 (defn slurp-shorts
   "Read short integers from a file"
-  {:malli/schema [:=> [:cat non-empty-string] seqable?]}
+  {:malli/schema [:=> [:cat non-empty-string] shorts?]}
   ^shorts [^String file-name]
   (let [byte-data    (slurp-bytes file-name)
         n            (.count (seq byte-data))
@@ -176,7 +184,7 @@
 
 (defn spit-shorts
   "Write short integers to a file"
-  {:malli/schema [:=> [:cat non-empty-string seqable?] :nil]}
+  {:malli/schema [:=> [:cat non-empty-string shorts?] :nil]}
   [^String file-name ^shorts short-data]
   (let [n           (count short-data)
         byte-buffer (.order (ByteBuffer/allocate (* n 2)) ByteOrder/LITTLE_ENDIAN)]
@@ -186,7 +194,7 @@
 
 (defn bytes->floats
   "Convert bytes to floating point numbers"
-  {:malli/schema [:=> [:cat bytes?] seqable?]}
+  {:malli/schema [:=> [:cat bytes?] floats?]}
   ^floats [^bytes byte-data]
   (let [n            (.count (seq byte-data))
         float-buffer (-> byte-data ByteBuffer/wrap (.order ByteOrder/LITTLE_ENDIAN) .asFloatBuffer)
@@ -197,34 +205,35 @@
 
 (defn slurp-floats
   "Read floating point numbers from a file"
-  {:malli/schema [:=> [:cat non-empty-string] seqable?]}
+  {:malli/schema [:=> [:cat non-empty-string] floats?]}
   ^floats [^String file-name]
   (-> file-name slurp-bytes bytes->floats))
 
 
 (defn slurp-floats-gz
   "Read floating point numbers from a compressed file"
-  {:malli/schema [:=> [:cat non-empty-string] seqable?]}
+  {:malli/schema [:=> [:cat non-empty-string] floats?]}
   ^floats [^String file-name]
   (-> file-name slurp-bytes-gz bytes->floats))
 
 
 (defn slurp-floats-tar
   "Read floating point numbers from a file in a tar archive"
-  {:malli/schema [:=> [:cat tarfile non-empty-string] seqable?]}
+  {:malli/schema [:=> [:cat tarfile non-empty-string] floats?]}
   ^floats [tar ^String file-name]
   (->> file-name (slurp-bytes-tar tar) bytes->floats))
 
 
 (defn slurp-floats-gz-tar
   "Read compressed floating point numbers from a file in a tar archive"
-  {:malli/schema [:=> [:cat tarfile non-empty-string] seqable?]}
+  {:malli/schema [:=> [:cat tarfile non-empty-string] floats?]}
   ^floats [tar ^String file-name]
   (->> file-name (slurp-bytes-gz-tar tar) bytes->floats))
 
 
 (defn floats->bytes
   "Convert float array to byte buffer"
+  {:malli/schema [:=> [:cat floats?] bytes?]}
   [^floats float-data]
   (let [n           (count float-data)
         byte-buffer (.order (ByteBuffer/allocate (* n 4)) ByteOrder/LITTLE_ENDIAN)]
@@ -234,14 +243,14 @@
 
 (defn spit-floats
   "Write floating point numbers to a file"
-  {:malli/schema [:=> [:cat non-empty-string seqable?] :nil]}
+  {:malli/schema [:=> [:cat non-empty-string floats?] :nil]}
   [^String file-name ^floats float-data]
   (spit-bytes file-name (floats->bytes float-data)))
 
 
 (defn spit-floats-gz
   "Write floating point numbers to a compressed file"
-  {:malli/schema [:=> [:cat non-empty-string seqable?] :nil]}
+  {:malli/schema [:=> [:cat non-empty-string floats?] :nil]}
   [^String file-name ^floats float-data]
   (spit-bytes-gz file-name (floats->bytes float-data)))
 
@@ -267,6 +276,7 @@
 
 
 (defn slurp-byte-buffer
+  {:malli/schema [:=> [:cat non-empty-string] [:fn #(instance? java.nio.ByteBuffer %)]]}
   [filename]
   (let [option-read (into-array StandardOpenOption [StandardOpenOption/READ])
         path        (Paths/get filename (make-array String 0))
@@ -279,7 +289,7 @@
 
 (def N0 (m/schema [:int {:min 0}]))
 (def N (m/schema [:int {:min 1}]))
-(def face (m/schema :keyword))
+(def face (m/schema [:enum :sfsim.cubemap/face0 :sfsim.cubemap/face1 :sfsim.cubemap/face2 :sfsim.cubemap/face3 :sfsim.cubemap/face4 :sfsim.cubemap/face5]))
 
 
 (defn tile-path
@@ -483,6 +493,7 @@
 
 
 (defn byte-buffer->byte-array
+  {:malli/schema [:=> [:cat [:maybe [:fn #(instance? java.nio.ByteBuffer %)]]] bytes?]}
   [buffer]
   (if buffer
     (let [array (byte-array (.limit ^java.nio.DirectByteBuffer buffer))]
@@ -492,6 +503,7 @@
 
 
 (defn float-buffer->float-array
+  {:malli/schema [:=> [:cat [:maybe [:fn #(instance? java.nio.FloatBuffer %)]]] floats?]}
   [buffer]
   (if buffer
     (let [array (float-array (.limit ^java.nio.DirectFloatBufferU buffer))]

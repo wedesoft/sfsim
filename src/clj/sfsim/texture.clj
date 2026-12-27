@@ -8,7 +8,7 @@
   (:require
     [malli.core :as m]
     [sfsim.image :refer (image byte-image float-image-2d float-image-3d float-image-4d)]
-    [sfsim.util :refer (N)])
+    [sfsim.util :refer (N N0 floats? ints?)])
   (:import
     (java.nio
       ByteBuffer)
@@ -30,16 +30,16 @@
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
 
-(def texture (m/schema [:map [::target :int] [::texture :int]]))
-(def texture-1d (m/schema [:map [::width N] [::target :int] [::texture :int]]))
-(def texture-2d (m/schema [:map [::width N] [::height N] [::target :int] [::texture :int]]))
-(def texture-3d (m/schema [:map [::width N] [::height N] [::depth N] [::target :int] [::texture :int]]))
-(def texture-4d (m/schema [:map [::width N] [::height N] [::depth N] [::hyperdepth N] [::target :int] [::texture :int]]))
+(def texture (m/schema [:map [::target :int] [::texture N0]]))
+(def texture-1d (m/schema [:map [::width N] [::target :int] [::texture N0]]))
+(def texture-2d (m/schema [:map [::width N] [::height N] [::target :int] [::texture N0]]))
+(def texture-3d (m/schema [:map [::width N] [::height N] [::depth N] [::target :int] [::texture N0]]))
+(def texture-4d (m/schema [:map [::width N] [::height N] [::depth N] [::hyperdepth N] [::target :int] [::texture N0]]))
 
 
 (defn make-float-buffer
   "Create a floating-point buffer object"
-  {:malli/schema [:=> [:cat seqable?] :some]}
+  {:malli/schema [:=> [:cat floats?] [:fn #(instance? java.nio.FloatBuffer %)]]}
   [data]
   (doto (BufferUtils/createFloatBuffer (count data))
     (.put ^floats data)
@@ -48,7 +48,7 @@
 
 (defn make-int-buffer
   "Create a integer buffer object"
-  {:malli/schema [:=> [:cat seqable?] :some]}
+  {:malli/schema [:=> [:cat ints?] [:fn #(instance? java.nio.IntBuffer %)]]}
   [data]
   (doto (BufferUtils/createIntBuffer (count data))
     (.put ^ints data)
@@ -57,7 +57,7 @@
 
 (defn make-byte-buffer
   "Create a byte buffer object"
-  {:malli/schema [:=> [:cat bytes?] :some]}
+  {:malli/schema [:=> [:cat bytes?] [:fn #(instance? java.nio.ByteBuffer %)]]}
   [data]
   (doto (BufferUtils/createByteBuffer (count data))
     (.put ^bytes data)
@@ -264,7 +264,7 @@
 
 (defn make-float-texture-2d-base
   "Initialise a 2D texture"
-  {:malli/schema [:=> [:cat image interpolation boundary :int :int :int] texture-2d]}
+  {:malli/schema [:=> [:cat float-image-2d interpolation boundary :int :int :int] texture-2d]}
   [image interpolation boundary internalformat format_ type_]
   (let [buffer (make-float-buffer (:sfsim.image/data image))]
     (create-texture-2d interpolation boundary (:sfsim.image/width image) (:sfsim.image/height image)

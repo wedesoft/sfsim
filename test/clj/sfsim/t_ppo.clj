@@ -1,10 +1,16 @@
 (ns sfsim.t-ppo
     (:require
+      [malli.dev.pretty :as pretty]
+      [malli.instrument :as mi]
       [midje.sweet :refer :all]
       [libpython-clj2.python :refer (py.) :as py]
       [sfsim.environment :refer (Environment)]
       [sfsim.mlp :refer (tensor tolist Actor Critic indeterministic-act adam-optimizer)]
       [sfsim.ppo :refer :all]))
+
+
+(mi/collect! {:ns (all-ns)})
+(mi/instrument! {:report (pretty/thrower)})
 
 
 (defrecord TestEnvironment [state]
