@@ -13,7 +13,7 @@
                                    :orbit {:longitude-degrees -1.3747
                                            :latitude-degrees 50.9672
                                            :height 260000.0
-                                           :speed 0.0
+                                           :speed 8000.0
                                            :heading-degrees 90.0
                                            :camera-pitch-degrees -10
                                            :date #:sfsim.astro{:year 2026 :month 6 :day 22}
