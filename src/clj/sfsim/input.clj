@@ -190,6 +190,7 @@
 
 (defn joystick-poll
   "Get joystick state of a single joystick and add it to the event buffer"
+  {:malli/schema [:=> [:cat [:sequential :map] :int] [:sequential :map]]}
   [event-buffer joystick-id]
   (if (GLFW/glfwJoystickPresent joystick-id)
     (let [device         (GLFW/glfwGetJoystickName joystick-id)
