@@ -92,13 +92,16 @@
   (ALC10/alcCloseDevice (::device audio)))
 
 
+(def decoded-audio
+  (m/schema [:map [::channels :int]
+                  [::sample-rate :int]
+                  [::samples :int]
+                  [::pcm [:fn (fn [buffer] (instance? java.nio.ShortBuffer buffer))]]]))
+
+
 (defn load-vorbis
   "Load Ogg Vorbis file"
-  {:malli/schema [:=> [:cat :string]
-                   [:map [::channels :int]
-                         [::sample-rate :int]
-                         [::samples :int]
-                         [::pcm [:fn (fn [buffer] (instance? java.nio.ShortBuffer buffer))]]]]}
+  {:malli/schema [:=> [:cat :string] decoded-audio]}
   [path]
   (let [error  (int-array 1)
         vorbis (STBVorbis/stb_vorbis_open_filename ^String path ^ints error nil)
@@ -130,6 +133,7 @@
 
 (defn make-audio-buffer
   "Create audio buffer from PCM data"
+  {:malli/schema [:=> [:cat decoded-audio] :int]}
   [sound]
   (let [buffer (AL10/alGenBuffers)]
     (AL10/alBufferData buffer (audio-format (::channels sound)) ^java.nio.DirectShortBufferU (::pcm sound) ^long (::sample-rate sound))
@@ -156,6 +160,7 @@
 
 (defn make-source
   "Create audio source"
+  {:malli/schema [:=> [:cat :int :boolean :boolean] :int]}
   [buffer looping attenuation]
   (let [source (AL10/alGenSources)]
     (AL10/alSourcei source AL10/AL_BUFFER buffer)
@@ -169,48 +174,56 @@
 
 (defn source-play
   "Play audio source"
+  {:malli/schema [:=> [:cat :int] :nil]}
   [source]
   (AL10/alSourcePlay source))
 
 
 (defn source-pause
   "Pause audio source"
+  {:malli/schema [:=> [:cat :int] :nil]}
   [source]
   (AL10/alSourcePause source))
 
 
 (defn source-state
   "Get state of audio source"
+  {:malli/schema [:=> [:cat :int] :int]}
   [source]
   (AL10/alGetSourcei source AL10/AL_SOURCE_STATE))
 
 
 (defn source-playing?
   "Determine whether an audio source is playing"
+  {:malli/schema [:=> [:cat :int] :boolean]}
   [source]
   (= (source-state source) AL10/AL_PLAYING))
 
 
 (defn source-paused?
   "Determine whether an audio source is paused"
+  {:malli/schema [:=> [:cat :int] :boolean]}
   [source]
   (= (source-state source) AL10/AL_PAUSED))
 
 
 (defn source-stop
   "Stop playing audio source"
+  {:malli/schema [:=> [:cat :int] :nil]}
   [source]
   (AL10/alSourceStop source))
 
 
 (defn get-source-offset
   "Get current time of audio track"
+  {:malli/schema [:=> [:cat :int] number?]}
   [source]
   (AL10/alGetSourcef source AL11/AL_SEC_OFFSET))
 
 
 (defn set-source-offset
   "Seek to specified time in audio track"
+  {:malli/schema [:=> [:cat :int number?] :nil]}
   [source offset]
   (AL10/alSourcef source AL11/AL_SEC_OFFSET offset))
 
