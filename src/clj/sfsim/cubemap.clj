@@ -11,9 +11,10 @@
     [clojure.math :refer (cos sin sqrt floor atan2 round PI)]
     [fastmath.matrix :refer (mulv rotation-matrix-3d-y rotation-matrix-3d-z)]
     [fastmath.vector :refer (vec3 add mult div cross mag normalize)]
+    [malli.core :as m]
     [sfsim.image :refer (slurp-image get-pixel get-short)]
     [sfsim.matrix :refer (fvec3)]
-    [sfsim.util :refer (slurp-shorts tile-path sqr)])
+    [sfsim.util :refer (N N0 slurp-shorts tile-path sqr)])
   (:import
     [clojure.lang
      Keyword]
@@ -25,8 +26,12 @@
 (set! *warn-on-reflection* true)
 
 
+(def face (m/schema [:enum ::face0 ::face1 ::face2 ::face3 ::face4 ::face5]))
+
+
 (defn cube-map-x
   "x-coordinate of point on cube face"
+  {:malli/schema [:=> [:cat face :double :double] :double]}
   ^double [^Keyword face ^double _j ^double i]
   (case face
     ::face0 (+ -1.0 (* 2.0 i))
@@ -39,6 +44,7 @@
 
 (defn cube-map-y
   "y-coordinate of point on cube face"
+  {:malli/schema [:=> [:cat face :double :double] :double]}
   ^double [^Keyword face ^double j ^double i]
   (case face
     ::face0 (-  1.0 (* 2.0 j))
@@ -51,6 +57,7 @@
 
 (defn cube-map-z
   "z-coordinate of point on cube face"
+  {:malli/schema [:=> [:cat face :double :double] :double]}
   ^double [^Keyword face ^double j ^double _i]
   (case face
     ::face0  1.0
@@ -63,13 +70,14 @@
 
 (defn cube-map
   "Get 3D vector to point on cube face"
+  {:malli/schema [:=> [:cat face :double :double] fvec3]}
   ^Vec3 [^Keyword face ^double j ^double i]
   (vec3 (cube-map-x face j i) (cube-map-y face j i) (cube-map-z face j i)))
 
 
 (defn determine-face
   "Determine which face a point gets projected on when projecting onto a cube"
-  {:malli/schema [:=> [:cat fvec3] :keyword]}
+  {:malli/schema [:=> [:cat fvec3] face]}
   ^Keyword [^Vec3 point]
   (let [[^double x ^double y ^double z] point]
     (cond
@@ -80,6 +88,7 @@
 
 (defn cube-i
   "Determine cube face coordinate i given face and a point on the cube surface"
+  {:malli/schema [:=> [:cat face fvec3] :double]}
   ^double [^Keyword face ^Vec3 point]
   (case face
     ::face0 (* 0.5 (+ ^double (point 0) 1.0))
@@ -92,6 +101,7 @@
 
 (defn cube-j
   "Determine cube face coordinate j given face and a point on the cube surface"
+  {:malli/schema [:=> [:cat face fvec3] :double]}
   ^double [^Keyword face ^Vec3 point]
   (case face
     ::face0 (* 0.5 (- 1.0 ^double (point 1)))
@@ -104,6 +114,7 @@
 
 (defn cube-coordinate
   "Determine coordinate of a pixel on a tile of a given level"
+  {:malli/schema [:=> [:cat N0 N N0 :double] :double]}
   ^double [^long level ^long tilesize ^long tile ^double pixel]
   (let [tiles (bit-shift-left 1 level)]
     (/ (+ tile (double (/ pixel (dec tilesize)))) tiles)))
@@ -111,12 +122,14 @@
 
 (defn longitude
   "Longitude of 3D point (East is positive)"
+  {:malli/schema [:=> [:cat fvec3] :double]}
   ^double [^Vec3 point]
   (atan2 (point 1) (point 0)))
 
 
 (defn latitude
   "Latitude of 3D point"
+  {:malli/schema [:=> [:cat fvec3] :double]}
   ^double [^Vec3 point]
   (let [p (sqrt (+ (sqr (point 0)) (sqr (point 1))))]
     (atan2 (point 2) p)))
@@ -125,6 +138,7 @@
 ;; https://en.wikipedia.org/wiki/Geographic_coordinate_conversion
 (defn geodetic->cartesian
   "Convert latitude and longitude to cartesian coordinates assuming a spherical Earth"
+  {:malli/schema [:=> [:cat :double :double :double :double] fvec3]}
   ^Vec3 [^double longitude ^double latitude ^double height ^double radius]
   (let [distance        (+ height radius)
         cos-lat         (cos latitude)
@@ -134,6 +148,7 @@
 
 (defn project-onto-sphere
   "Project a 3D vector onto a sphere"
+  {:malli/schema [:=> [:cat fvec3 :double] fvec3]}
   ^Vec3 [^Vec3 point ^double radius]
   (mult (normalize point) radius))
 
@@ -151,6 +166,7 @@
 
 (defn cartesian->geodetic
   "Convert cartesian coordinates to latitude, longitude and height assuming a spherical Earth"
+  {:malli/schema [:=> [:cat fvec3 :double] [:tuple :double :double :double]]}
   [^Vec3 point ^double radius]
   (let [height    (- (mag point) radius)
         longitude (atan2 (point 1) (point 0))
@@ -161,6 +177,7 @@
 
 (defn map-x
   "Compute x-coordinate on raster map"
+  {:malli/schema [:=> [:cat :double N N0] :double]}
   ^double [^double longitude ^long tilesize ^long level]
   (let [n (bit-shift-left 1 level)]
     (* (+ PI longitude) (/ (* 4 n tilesize) (* 2 PI)))))
@@ -168,6 +185,7 @@
 
 (defn map-y
   "Compute y-coordinate on raster map"
+  {:malli/schema [:=> [:cat :double N N0] :double]}
   ^double [^double latitude ^long tilesize ^long level]
   (let [n (bit-shift-left 1 level)]
     (* (- (/ PI 2) latitude) (/ (* 2 n tilesize) PI))))
@@ -175,6 +193,7 @@
 
 (defn map-pixels-x
   "Determine x-coordinates and fractions for interpolation"
+  {:malli/schema [:=> [:cat :double N N0] [:tuple :int :int :double :double]]}
   [^double longitude ^long tilesize ^long level]
   (let [n     (bit-shift-left 1 level)
         size  (* 4 n tilesize)
@@ -188,6 +207,7 @@
 
 (defn map-pixels-y
   "Determine y-coordinates and fractions for interpolation"
+  {:malli/schema [:=> [:cat :double N N0] [:tuple :int :int :double :double]]}
   [^double latitude ^long tilesize ^long level]
   (let [n    (bit-shift-left 1 level)
         size (* 2 n tilesize)
@@ -201,6 +221,7 @@
 
 (defn offset-longitude
   "Determine longitudinal offset for computing normal vector"
+  {:malli/schema [:=> [:cat fvec3 N0 N] fvec3]}
   ^Vec3 [^Vec3 p ^long level ^long tilesize]
   (let [lon  (longitude p)
         norm (mag p)]
@@ -209,6 +230,7 @@
 
 (defn offset-latitude
   "Determine latitudinal offset for computing normal vector"
+  {:malli/schema [:=> [:cat fvec3 N0 N] fvec3]}
   ^Vec3 [^Vec3 p ^long level ^long tilesize]
   (let [lon  (longitude p)
         lat  (latitude p)
@@ -258,6 +280,7 @@
 
 (defn elevation-pixel
   "Get elevation value for given pixel coordinates"
+  {:malli/schema [:=> [:cat N0 N0 N0 N] :int]}
   ^long [^long dy ^long dx ^long in-level ^long width]
   (let [ty  (quot dy width)
         tx  (quot dx width)
@@ -282,7 +305,7 @@
 
 (defn tile-center
   "Determine the 3D center of a cube map tile"
-  {:malli/schema [:=> [:cat :keyword :int :int :int :double] fvec3]}
+  {:malli/schema [:=> [:cat face N0 N0 N0 :double] fvec3]}
   [face level row column radius]
   (let [j (cube-coordinate level 3 row 1.0)
         i (cube-coordinate level 3 column 1.0)]
@@ -291,24 +314,28 @@
 
 (defn color-geodetic-day
   "Compute interpolated daytime RGB value for a point on the world"
+  {:malli/schema [:=> [:cat N0 N :double :double] fvec3]}
   ^Vec3 [^long in-level ^long width ^double lon ^double lat]
   (map-interpolation in-level width lon lat world-map-pixel-day add mult))
 
 
 (defn color-geodetic-night
   "Compute interpolated nighttime RGB value for a point on the world"
+  {:malli/schema [:=> [:cat N0 N :double :double] fvec3]}
   ^Vec3 [^long in-level ^long width ^double lon ^double lat]
   (map-interpolation in-level width lon lat world-map-pixel-night add mult))
 
 
 (defn elevation-geodetic
   "Compute interpolated elevation value for a point on the world (-500 for water)"
+  {:malli/schema [:=> [:cat N0 N :double :double] :double]}
   ^double [^long in-level ^long width ^double lon ^double lat]
   (map-interpolation in-level width lon lat elevation-pixel + *))
 
 
 (defn water-geodetic
   "Decide whether point is on land (0) or on water (255)"
+  {:malli/schema [:=> [:cat N0 N :double :double] :int]}
   ^long [^long in-level ^long width ^double lon ^double lat]
   (let [height (elevation-geodetic in-level width lon lat)]
     (if (< height 0) (int (/ (* height 255) -500)) 0)))
@@ -316,6 +343,7 @@
 
 (defn project-onto-globe
   "Project point onto the globe with heightmap applied"
+  {:malli/schema [:=> [:cat fvec3 N0 N :double] fvec3]}
   ^Vec3 [^Vec3 point ^long in-level ^long width ^double radius]
   (let [surface-point (project-onto-sphere point radius)
         [lon lat _]   (cartesian->geodetic surface-point radius)
