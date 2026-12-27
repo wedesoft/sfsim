@@ -8,6 +8,7 @@
     "OpenAL method calls for sound output"
     (:require [fastmath.vector :refer (vec3 mag)]
               [fastmath.matrix :refer (mulm mulv inverse eye)]
+              [malli.core :as m]
               [sfsim.config :as config]
               [sfsim.matrix :refer (transformation-matrix quaternion->matrix get-translation get-rotation)]
               [sfsim.physics :refer (get-height get-linear-speed get-position get-orientation periapsis apoapsis eccentricity)]
@@ -275,17 +276,20 @@
      ::tyre-skid-sources [tyre-skid-source-0 tyre-skid-source-1 tyre-skid-source-2]}))
 
 
+(def audio-state
+  (m/schema [:map [::settings :map]
+                  [::music [:maybe :keyword]]
+                  [::gear-down :boolean]
+                  [::wheel-contact [:vector :boolean]]
+                  [::wheel-radius [:vector :double]]
+                  [::wheel-speed [:vector :double]]
+                  [::throttle :double]
+                  [::rcs-count :int]
+                  [::supersonic :boolean]]))
+
+
 (defn make-audio-state
-  {:malli/schema [:=> [:cat]
-                   [:map [::settings :map]
-                         [::music [:maybe :keyword]]
-                         [::gear-down :boolean]
-                         [::wheel-contact [:vector :boolean]]
-                         [::wheel-radius [:vector :double]]
-                         [::wheel-speed [:vector :double]]
-                         [::throttle :double]
-                         [::rcs-count :int]
-                         [::supersonic :boolean]]]}
+  {:malli/schema [:=> [:cat] audio-state]}
   []
   {::settings (config/read-user-config "sound.edn" {::volume 0.5 ::no-music false})
    ::music nil
@@ -318,7 +322,7 @@
 
 (defn trigger-music
   "Method for playing music tracks"
-  {:malli/schema [:=> [:cat :map :map :map :any] :map]}
+  {:malli/schema [:=> [:cat audio-state :map :map :any] :map]}
   [state audio-runtime physics _inputs]
   (let [height       (get-height physics config/planet-config)
         radius       (:sfsim.planet/radius config/planet-config)
@@ -466,6 +470,7 @@
 
 
 (defn update-state
+  {:malli/schema [:=> [:cat audio-state :map :map :map :map] audio-state]}
   [state audio-runtime physics inputs camera]
   (let [sources                     (::sources audio-runtime)
         [origin camera-orientation] ((juxt :sfsim.camera/position :sfsim.camera/orientation)
