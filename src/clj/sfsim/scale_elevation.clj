@@ -8,7 +8,7 @@
   "Convert large elevation image into lower resolution image with half the width and height."
   (:require
     [clojure.math :refer (sqrt round)]
-    [sfsim.util :refer (slurp-shorts spit-shorts)]))
+     [sfsim.util :refer (non-empty-string slurp-shorts spit-shorts)]))
 
 
 (set! *unchecked-math* :warn-on-boxed)
@@ -17,6 +17,7 @@
 
 (defn scale-elevation
   "Program to scale elevation images"
+  {:malli/schema [:=> [:cat non-empty-string non-empty-string] :nil]}
   [input-data output-data]
   (let [data          (slurp-shorts input-data)
         n             (alength data)
