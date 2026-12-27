@@ -14,11 +14,16 @@
 
 
 (defn start-clock
+  {:malli/schema [:=> [:cat] :double]}
   []
   (reset! clock (GLFW/glfwGetTime)))
 
 
 (defn elapsed-time
+  {:malli/schema [:function
+                  [:=> [:cat] :double]
+                  [:=> [:cat :double] :double]
+                  [:=> [:cat :double :double] :double]]}
   ([] (elapsed-time 0.0))
   ([min-dt] (elapsed-time min-dt 0.2))
   ([min-dt max-dt]
