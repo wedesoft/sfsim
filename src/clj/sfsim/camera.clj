@@ -9,8 +9,9 @@
       [clojure.math :refer (to-radians pow exp atan2 hypot)]
       [fastmath.vector :refer (vec3 mult add div cross normalize mag dot)]
       [fastmath.matrix :refer (cols->mat col)]
+      [malli.core :as m]
       [sfsim.quaternion :as q]
-      [sfsim.matrix :refer (matrix->quaternion quaternion->matrix)]
+      [sfsim.matrix :refer (fmat3 matrix->quaternion quaternion->matrix)]
       [sfsim.physics :as physics]
       [sfsim.util :refer (limit-angle)]))
 
@@ -20,6 +21,7 @@
 
 
 (defn make-camera-state
+  {:malli/schema [:=> [:cat] :map]}
   []
   {::domain ::slow
    ::distance 100.0
@@ -35,6 +37,7 @@
 
 (defn unit-cross
   "Determine a vector which is orthogonal to both a and b"
+  {:malli/schema [:=> [:cat q/fvec3 q/fvec3] q/fvec3]}
   [a b]
   (let [c      (cross a b)
         length (mag c)]
@@ -45,6 +48,7 @@
 
 (defn euler->quaternion
   "Convert Euler angles to quaternion for camera system"
+  {:malli/schema [:=> [:cat :double :double :double] q/quaternion]}
   [yaw pitch roll]
   (let [rotation-y (q/rotation yaw (vec3 0 1 0))
         rotation-x (q/rotation pitch (vec3 1 0 0))
@@ -54,6 +58,8 @@
 
 (defn quaternion->euler
   "Convert quaternion to Euler angles"
+  {:malli/schema [:=> [:cat q/quaternion]
+                   [:map [:yaw :double] [:pitch :double] [:roll :double]]]}
   [quaternion]
   (let [matrix    (quaternion->matrix quaternion)
         x-axis    (col matrix 0)
@@ -68,6 +74,7 @@
 
 
 (defmulti get-forward-direction (fn [domain _physics-state] domain))
+(m/=> get-forward-direction [:=> [:cat :keyword :map] q/fvec3])
 
 
 (defmethod get-forward-direction ::slow
@@ -83,6 +90,7 @@
 
 (defn horizon-system
   "Determine horizon-aligned camera matrix for given nose or speed vector and position"
+  {:malli/schema [:=> [:cat q/fvec3 q/fvec3] fmat3]}
   [nose-or-speed position]
   (let [up       (normalize position)
         right    (unit-cross nose-or-speed up)
@@ -92,6 +100,7 @@
 
 (defn horizon-for-domain
   "Determine horizon-align4ed camera matrix for given camera domain and physics state"
+  {:malli/schema [:=> [:cat :map :keyword] fmat3]}
   [physics-state domain]
   (let [position      (physics/get-position :sfsim.physics/surface physics-state)
         nose-or-speed (get-forward-direction domain physics-state)]
@@ -100,12 +109,15 @@
 
 (defn camera->horizon
   "Quaternion for converting camera vectors to horizon vectors"
+  {:malli/schema [:=> [:cat :map] q/quaternion]}
   [{::keys [yaw pitch roll]}]
   (euler->quaternion yaw pitch roll))
 
 
 (defn get-camera-pose
   "Get camera pose in surface coordinates"
+  {:malli/schema [:=> [:cat :map :map]
+                   [:map [::position q/fvec3] [::orientation q/quaternion]]]}
   [camera-state physics-state]
   (let [position           (physics/get-position :sfsim.physics/surface physics-state)
         domain             (::domain camera-state)
@@ -165,6 +177,7 @@
 
 (defn horizons-angle
   "Determine angle between forward direction of horizon systems"
+  {:malli/schema [:=> [:cat :map] :double]}
   [physics-state]
   (let [slow-horizon (horizon-for-domain physics-state ::slow)
         fast-horizon (horizon-for-domain physics-state ::fast)]
@@ -172,6 +185,7 @@
 
 
 (defmulti set-mode (fn [state target _physics-state] [(::domain state) target]))
+(m/=> set-mode [:=> [:cat :map :keyword :map] :map])
 
 
 (defmethod set-mode :default
@@ -200,6 +214,7 @@
 
 (defn camera-step
   "Perform camera updates"
+  {:malli/schema [:=> [:cat :map :map :map :double] :map]}
   [state physics-state camera-input dt]
   (let [speed (mag (physics/get-linear-speed :sfsim.physics/surface physics-state))
         mode  (if (>= speed 500.0) ::fast ::slow)]
