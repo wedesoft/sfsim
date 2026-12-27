@@ -9,7 +9,7 @@
   (:gen-class)
   (:require
     [clojure.math :refer (sqrt)]
-    [sfsim.util :refer (slurp-shorts spit-shorts tile-dir tile-path)])
+    [sfsim.util :refer (non-empty-string N N0 slurp-shorts spit-shorts tile-dir tile-path)])
   (:import
     (java.io
       File)))
@@ -17,6 +17,7 @@
 
 (defn make-elevation-tiles
   "Program to generate elevation tiles"
+  {:malli/schema [:=> [:cat non-empty-string N N0 :string N0 N0] :nil]}
   [input-data tilesize level prefix y-offset x-offset]
   (let [dy         (bit-shift-left y-offset level)
         dx         (bit-shift-left x-offset level)
