@@ -264,9 +264,9 @@
 
 (facts "Compute drag for given speed in body system"
        (with-redefs [aerodynamics/coefficient-of-drag coefficient-of-drag-mock]
-         (drag {:sfsim.aerodynamics/alpha 0.0 :sfsim.aerodynamics/beta 0.0 :sfsim.aerodynamics/speed 160} 320.0 1.225 0.25 0.4)
+         (drag {:sfsim.aerodynamics/alpha 0.0 :sfsim.aerodynamics/beta 0.0 :sfsim.aerodynamics/speed 160.0} 320.0 1.225 0.25 0.4)
          => (roughly (* 0.047475 0.5 1.225 (* 160 160) reference-area) 1e-6)
-         (drag {:sfsim.aerodynamics/alpha 0.0 :sfsim.aerodynamics/beta 0.0 :sfsim.aerodynamics/speed 160} 320.0 1.0 0.25 0.4)
+         (drag {:sfsim.aerodynamics/alpha 0.0 :sfsim.aerodynamics/beta 0.0 :sfsim.aerodynamics/speed 160.0} 320.0 1.0 0.25 0.4)
          => (roughly (* 0.047475 0.5 1.0 (* 160 160) reference-area) 1e-6)))
 
 
