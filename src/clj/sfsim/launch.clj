@@ -11,8 +11,10 @@
       [clojure.math :refer (PI sqrt cos sin atan2 acos asin exp)]
       [fastmath.vector :refer (vec3 mult add sub mag div normalize dot cross)]
       [fastmath.matrix :refer (mulv inverse cols->mat)]
+      [malli.core :as m]
       [libpython-clj2.require :refer (require-python)]
       [libpython-clj2.python :refer (py. py.-) :as py]
+      [sfsim.matrix :refer (fvec3)]
       [sfsim.util :refer (sqr sign)]
       [sfsim.quaternion :refer (orthogonal)]
       [sfsim.physics :refer (geographic->vector state-add state-scale runge-kutta gravitational-constant) :as physics]
@@ -64,7 +66,19 @@
    :weight-fuel-reward 0.0001
    :weight-angle-reward 0.0001
    :weight-orbit-reward 10.0
-   :weight-dynamic-pressure-reward 0.01})
+    :weight-dynamic-pressure-reward 0.01})
+
+
+(def launch-state
+  (m/schema [:map [:position fvec3] [:speed fvec3] [:t :double]]))
+
+
+(def observation-state
+  (m/schema [:map [:position fvec3] [:speed fvec3] [:t {:optional true} :double]]))
+
+
+(def launch-action
+  (m/schema [:map [:control fvec3]]))
 
 
 (defn setup
@@ -183,6 +197,7 @@
 
 (defn update-state
   "Perform simulation step for spacecraft"
+  {:malli/schema [:=> [:cat launch-state launch-action :map] launch-state]}
   [{:keys [t] :as state} action {:keys [dt steps] :as config}]
    (let [gravitation   (gravitation config)
          drag-and-lift (drag-and-lift action config)
@@ -198,6 +213,8 @@
 
 (defn action
   "Convert array to action with length of direction vector as latent variable"
+  {:malli/schema [:=> [:cat [:or [:tuple number? number?] [:tuple number? number? number?]]]
+                   launch-action]}
   [array]
   (let [direction (vec3 (nth array 0) (nth array 1) (nth array 2 0))]
     {:control direction}))
@@ -205,6 +222,7 @@
 
 (defn observation
   "Get observation of state"
+  {:malli/schema [:=> [:cat observation-state :map] [:tuple :double :double :double :double]]}
   [{:keys [position speed] :as state} {:keys [radius orbit planet-mass] :as config}]
   (let [distance          (mag position)
         normalised-height (/ (- distance ^double radius) ^double orbit)
