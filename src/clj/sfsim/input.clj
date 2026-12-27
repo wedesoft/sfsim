@@ -34,36 +34,42 @@
 
 (defn make-event-buffer
   "Create empty event buffer"
+  {:malli/schema [:=> [:cat] [:sequential :map]]}
   []
   PersistentQueue/EMPTY)
 
 
 (defn add-char-event
   "Add character input event to event buffer"
+  {:malli/schema [:=> [:cat [:sequential :map] :int] [:sequential :map]]}
   [event-buffer codepoint]
   (conj event-buffer {::event ::char ::codepoint codepoint}))
 
 
 (defn add-key-event
   "Add keyboard event to event buffer"
+  {:malli/schema [:=> [:cat [:sequential :map] :int :int :int] [:sequential :map]]}
   [event-buffer k action mods]
   (conj event-buffer {::event ::key ::k k ::action action ::mods mods}))
 
 
 (defn add-mouse-button-event
   "Add mouse button event to event buffer"
+  {:malli/schema [:=> [:cat [:sequential :map] :int number? number? :int :int] [:sequential :map]]}
   [event-buffer button x y action mods]
   (conj event-buffer {::event ::mouse-button ::button button ::x x ::y y ::action action ::mods mods}))
 
 
 (defn add-mouse-move-event
   "Add mouse move event to event buffer"
+  {:malli/schema [:=> [:cat [:sequential :map] number? number?] [:sequential :map]]}
   [event-buffer x y]
   (conj event-buffer {::event ::mouse-move ::x x ::y y}))
 
 
 (defn add-scroll-event
   "Add scroll event to event buffer"
+  {:malli/schema [:=> [:cat [:sequential :map] number? number?] [:sequential :map]]}
   [event-buffer dx dy]
   (conj event-buffer {::event ::scroll ::dx dx ::dy dy}))
 
@@ -292,6 +298,7 @@
 
 (defn process-events
   "Take events from the event buffer and process them"
+  {:malli/schema [:=> [:cat :any [:sequential :map] :any] :any]}
   [state event-buffer handler]
   (let [state state event-buffer event-buffer]
     (if (peek event-buffer)
@@ -322,6 +329,7 @@
 
 (defn make-initial-state
   "Create initial state of game and space craft."
+  {:malli/schema [:=> [:cat] :map]}
   []
   {::menu       true
    ::focus      0
