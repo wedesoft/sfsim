@@ -93,6 +93,11 @@
 
 (defn load-vorbis
   "Load Ogg Vorbis file"
+  {:malli/schema [:=> [:cat :string]
+                   [:map [::channels :int]
+                         [::sample-rate :int]
+                         [::samples :int]
+                         [::pcm [:fn (fn [buffer] (instance? java.nio.ShortBuffer buffer))]]]]}
   [path]
   (let [error  (int-array 1)
         vorbis (STBVorbis/stb_vorbis_open_filename ^String path ^ints error nil)
@@ -271,6 +276,16 @@
 
 
 (defn make-audio-state
+  {:malli/schema [:=> [:cat]
+                   [:map [::settings :map]
+                         [::music [:maybe :keyword]]
+                         [::gear-down :boolean]
+                         [::wheel-contact [:vector :boolean]]
+                         [::wheel-radius [:vector :double]]
+                         [::wheel-speed [:vector :double]]
+                         [::throttle :double]
+                         [::rcs-count :int]
+                         [::supersonic :boolean]]]}
   []
   {::settings (config/read-user-config "sound.edn" {::volume 0.5 ::no-music false})
    ::music nil
@@ -303,6 +318,7 @@
 
 (defn trigger-music
   "Method for playing music tracks"
+  {:malli/schema [:=> [:cat :map :map :map :any] :map]}
   [state audio-runtime physics _inputs]
   (let [height       (get-height physics config/planet-config)
         radius       (:sfsim.planet/radius config/planet-config)
