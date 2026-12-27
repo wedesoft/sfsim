@@ -89,6 +89,15 @@
       ((interpolation-table [(vec3 2 3 5) (vec3 3 5 9)] (linear-space [-1.0] [1.0] [2])) 0.0) => (vec3 2.5 4.0 7.0))
 
 
+(fact "Interpolate vector samples from vector and boolean coordinates"
+      (let [interpolate (interpolation-table
+                          [(vec3 0 0 0) (vec3 2 4 6)]
+                          {:sfsim.interpolate/shape [2]
+                           :sfsim.interpolate/forward (fn [_point _direction _above-horizon] [0.5])
+                           :sfsim.interpolate/backward (fn [_index] [])})]
+        (interpolate (vec3 1 2 3) (vec3 0 0 1) true) => (vec3 1 2 3)))
+
+
 (tabular "Linear interpolation using a 2D table"
          (fact ((interpolation-table [[2 3 5] [7 11 13]] (linear-space [?y0 ?x0] [?y1 ?x1] [2 3])) ?y ?x) => ?result)
          ?y0  ?x0 ?y1 ?x1  ?y  ?x  ?result

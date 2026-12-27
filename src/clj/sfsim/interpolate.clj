@@ -26,6 +26,11 @@
   (m/schema [:map [::shape {:optional true} [:vector N]] [::forward fn?] [::backward fn?]]))
 
 
+(def vector-proto (m/schema [:fn (fn [value] (satisfies? VectorProto value))]))
+(def interpolation-value (m/schema [:or number? vector-proto]))
+(def interpolation-coordinate (m/schema [:or number? vector-proto :boolean]))
+
+
 (defn- linear-forward
   "Linear mapping onto interpolation table of given shape"
   {:malli/schema [:=> [:cat [:vector :double] [:vector :double] [:vector N]] [:=> [:cat [:* :double]] [:vector :double]]]}
@@ -65,9 +70,7 @@
 
 
 (def table
-  (m/schema [:schema {:registry {::slice [:vector [:or number?
-                                                    [:fn (fn [value] (satisfies? VectorProto value))]
-                                                    [:ref ::slice]]]}}
+  (m/schema [:schema {:registry {::slice [:vector [:or interpolation-value [:ref ::slice]]]}}
              [:ref ::slice]]))
 
 
@@ -106,14 +109,16 @@
 
 (defn interpolation-table
   "Linear interpolation using lookup table and mapping function"
-  {:malli/schema [:=> [:cat table interpolation-space] [:=> [:cat [:* number?]] :some]]}
+  {:malli/schema [:=> [:cat table interpolation-space]
+                   [:=> [:cat [:* interpolation-coordinate]] interpolation-value]]}
   [^clojure.lang.PersistentVector lookup-table {:sfsim.interpolate/keys [forward]}]
   (fn interpolation-table [& coords] (interpolate-value lookup-table (apply forward coords))))
 
 
 (defn interpolate-function
   "Linear interpolation of function"
-  {:malli/schema [:=> [:cat fn? interpolation-space] [:=> [:cat [:* number?]] :some]]}
+  {:malli/schema [:=> [:cat fn? interpolation-space]
+                   [:=> [:cat [:* interpolation-coordinate]] interpolation-value]]}
   [fun space]
   (interpolation-table (make-lookup-table fun space) space))
 
