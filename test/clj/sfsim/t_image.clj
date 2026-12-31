@@ -58,6 +58,10 @@
          (seq (:sfsim.image/data image)) => [-1 0 0 -1, 0 0 0 -1, 0 0 0 -1, 0 -1 0 -1]))
 
 
+(fact "Throw exception if image not found"
+      (slurp-image "test/clj/sfsim/fixtures/image/nosuchimage.png") => (throws java.io.FileNotFoundException))
+
+
 (facts "Saving and loading of PNG image"
        (let [file-name (.getPath (File/createTempFile "spit" ".png"))
              value     [1 2 3 -1]]
