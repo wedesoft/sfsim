@@ -107,7 +107,7 @@
         vorbis (STBVorbis/stb_vorbis_open_filename ^String path ^ints error nil)
         info   (STBVorbisInfo/malloc)]
     (when (zero? ^long vorbis)
-      (throw (RuntimeException. (format "Error opening Ogg Vorbis file \"%s\"." path))))
+      (throw (java.io.FileNotFoundException. path)))
     (STBVorbis/stb_vorbis_get_info vorbis info)
     (try
       (let [channels    (.channels info)

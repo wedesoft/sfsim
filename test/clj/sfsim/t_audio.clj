@@ -23,7 +23,7 @@
 
 
 (facts "Load Ogg Vorbis audio"
-       (load-vorbis "test/clj/sfsim/fixtures/audio/nosuchfile.ogg") => (throws RuntimeException)
+       (load-vorbis "test/clj/sfsim/fixtures/audio/nosuchfile.ogg") => (throws java.io.FileNotFoundException)
        (let [sound (load-vorbis "test/clj/sfsim/fixtures/audio/beep.ogg")]
          (:sfsim.audio/channels sound) => 2
          (:sfsim.audio/sample-rate sound) => 48000
