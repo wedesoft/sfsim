@@ -62,6 +62,8 @@
          width  (aget width 0)
          height (aget height 0)
          data   (byte-array (* width height 4))]
+     (when (not buffer)
+       (throw (java.io.FileNotFoundException. path)))
      (.get ^DirectByteBuffer buffer ^bytes data)
      (.flip ^DirectByteBuffer buffer)
      (STBImage/stbi_image_free ^DirectByteBuffer buffer)
