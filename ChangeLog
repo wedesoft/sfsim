@@ -1,3 +1,11 @@
+sfsim (0.60-1)
+
+	* Bugfix for missing level-of-detail for Perlin noise.
+	* Modify cloud parameters.
+	* Adding some missing Malli schemas.
+	* Change flight control surfaces display (spacecraft does not have
+	elevators).
+
 sfsim (0.59-2)
 
 	* Bugfix for wrong speed value for orbital scenario
