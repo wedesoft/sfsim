@@ -2113,7 +2113,7 @@
 
 (defn draw-vertical-control
   "Display aileron or elevator control input"
-  {:malli/schema [:=> [:cat :some :some :some :string :double :double] :any]}
+  {:malli/schema [:=> [:cat :some :some :some :string [:maybe :double] [:maybe :double]] :any]}
   [gui canvas canvas-rect text current1 current2]
   (let [font        (::bitmap-font gui)
         x0          (.x ^NkRect canvas-rect)
@@ -2129,8 +2129,8 @@
         size-marker (/ text-height 4.0)
         size1       (/ text-height 6.0)
         size2       (* size1 (sqrt 3.0))
-        y-marker1   (+ y-centre (* ^double current1 bar-height 0.5))
-        y-marker2   (+ y-centre (* ^double current2 bar-height 0.5))]
+        y-marker1   (when current1 (+ y-centre (* ^double current1 bar-height 0.5)))
+        y-marker2   (when current2 (+ y-centre (* ^double current2 bar-height 0.5)))]
     (with-colors
       [bg       0   0   0
        green    0 255   0
@@ -2141,10 +2141,12 @@
       (stroke-line canvas (- x1 size-marker) y1 (+ x1 size-marker) y1 (scale gui 2.0) bright)
       (stroke-line canvas (- x1 size-marker) y-centre (+ x1 size-marker) y-centre (scale gui 2.0) bright)
       (stroke-line canvas (- x1 size-marker) (+ y1 bar-height) (+ x1 size-marker) (+ y1 bar-height) (scale gui 2.0) bright)
-      (stroke-polygon canvas [[x1 y-marker1] [(- x1 size2) (+ y-marker1 size1)] [(- x1 size2) (- y-marker1 size1)]]
-                      (scale gui 2) green)
-      (stroke-polygon canvas [[x1 y-marker2] [(+ x1 size2) (+ y-marker2 size1)] [(+ x1 size2) (- y-marker2 size1)]]
-                      (scale gui 2) green))))
+      (when y-marker1
+        (stroke-polygon canvas [[x1 y-marker1] [(- x1 size2) (+ ^double y-marker1 size1)] [(- x1 size2) (- ^double y-marker1 size1)]]
+                        (scale gui 2) green))
+      (when y-marker2
+        (stroke-polygon canvas [[x1 y-marker2] [(+ x1 size2) (+ ^double y-marker2 size1)] [(+ x1 size2) (- ^double y-marker2 size1)]]
+                        (scale gui 2) green)))))
 
 
 (defn draw-rudder-control
@@ -2152,20 +2154,6 @@
   {:malli/schema [:=> [:cat :some :some :some :double] :any]}
   [gui canvas canvas-rect current]
   (draw-horizontal-control gui canvas canvas-rect "RUDDER" current))
-
-
-(defn draw-elevator-control
-  "Display elevator control input"
-  {:malli/schema [:=> [:cat :some :some :some :double] :any]}
-  [gui canvas canvas-rect current]
-  (draw-vertical-control gui canvas canvas-rect "ELEVATOR" current current))
-
-
-(defn draw-aileron-control
-  "Display aileron control input"
-  {:malli/schema [:=> [:cat :some :some :some :double] :any]}
-  [gui canvas canvas-rect current]
-  (draw-vertical-control gui canvas canvas-rect "AILERON" (- ^double current) (+ ^double current)))
 
 
 (defn controls-mfd
@@ -2185,9 +2173,9 @@
               (with-rect rect (+ x0 (scale gui 1)) (+ y0 (scale gui 1)) (- w (scale gui 2)) (- h (scale gui 2))
                 (stroke-rect canvas rect 0.0 (scale gui 3.0) border))
               (with-rect rect (+ x0 (scale gui 2)) (+ y0 (scale gui 2)) (- (* 0.5 w) (scale gui 4)) (- h1 (scale gui 4))
-                (draw-aileron-control gui canvas rect aileron))
+                (draw-vertical-control gui canvas rect "L AIL" nil (* 0.5 (- ^double elevator ^double aileron))))
               (with-rect rect (+ x0 (* 0.5 w) (scale gui 2)) (+ y0 (scale gui 2)) (- (* 0.5 w) (scale gui 4)) (- h1 (scale gui 4))
-                (draw-elevator-control gui canvas rect elevator))
+                (draw-vertical-control gui canvas rect "R AIL" (* 0.5 (+ ^double elevator ^double aileron)) nil))
               (with-rect rect (+ x0 (scale gui 2))  (+ y0 h1 (scale gui 2)) (- w (scale gui 4)) (- h2 (scale gui 4))
                 (draw-rudder-control gui canvas rect rudder))))))
 

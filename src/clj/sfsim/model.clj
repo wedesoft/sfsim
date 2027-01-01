@@ -67,7 +67,7 @@
 
 (defn- decode-matrix
   "Convert AIMatrix4x4 to mat4x4"
-  {:malli/schema [:=> [:cat :some] fmat4]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIMatrix4x4 %)]] fmat4]}
   [m]
   (mat4x4 (.a1 ^AIMatrix4x4 m) (.a2 ^AIMatrix4x4 m) (.a3 ^AIMatrix4x4 m) (.a4 ^AIMatrix4x4 m)
           (.b1 ^AIMatrix4x4 m) (.b2 ^AIMatrix4x4 m) (.b3 ^AIMatrix4x4 m) (.b4 ^AIMatrix4x4 m)
@@ -85,7 +85,7 @@
 
 (defn- decode-node
   "Fetch data of a node"
-  {:malli/schema [:=> [:cat :some] node]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AINode %)]] node]}
   [node]
   (let [meshes       (.mMeshes ^AINode node)
         num-meshes   (.mNumMeshes ^AINode node)
@@ -99,7 +99,7 @@
 
 (defn- decode-face
   "Get indices from face"
-  {:malli/schema [:=> [:cat :some] [:sequential N0]]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIFace %)]] [:sequential N0]]}
   [face]
   (let [indices (.mIndices ^AIFace face)]
     (mapv #(.get indices ^long %) (range (.mNumIndices ^AIFace face)))))
@@ -107,7 +107,7 @@
 
 (defn- decode-indices
   "Get vertex indices of faces from mesh"
-  {:malli/schema [:=> [:cat :some] [:vector N0]]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIMesh %)]] [:vector N0]]}
   [mesh]
   (let [faces (.mFaces ^AIMesh mesh)]
     (vec (mapcat #(decode-face (.get faces ^long %)) (range (.mNumFaces ^AIMesh mesh))))))
@@ -115,21 +115,21 @@
 
 (defn- decode-vector2
   "Get x and inverse y from 2D vector"
-  {:malli/schema [:=> [:cat :some] [:tuple :double :double]]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIVector3D %)]] [:tuple :double :double]]}
   [^AIVector3D v]
   [(.x v) (- 1.0 (.y v))])
 
 
 (defn- decode-vector3
   "Get x, y, and z from vector"
-  {:malli/schema [:=> [:cat :some] [:tuple :double :double :double]]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIVector3D %)]] [:tuple :double :double :double]]}
   [^AIVector3D v]
   [(.x v) (.y v) (.z v)])
 
 
 (defn- decode-vertices
   "Get vertex data from mesh"
-  {:malli/schema [:=> [:cat :some :boolean :boolean] [:vector :double]]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIMesh %)] :boolean :boolean] [:vector :double]]}
   [^AIMesh mesh has-color-texture has-normal-texture]
   (let [vertices   (.mVertices mesh)
         tangents   (.mTangents mesh)
@@ -151,7 +151,7 @@
 
 (defn- decode-color
   "Get RGB color of material"
-  {:malli/schema [:=> [:cat :some :string] fvec3]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIMaterial %)] :string] fvec3]}
   [^AIMaterial material ^String property]
   (let [color  (AIColor4D/create)
         result (Assimp/aiGetMaterialColor material property Assimp/aiTextureType_NONE 0 color)]
@@ -161,7 +161,7 @@
 
 (defn- decode-factor
   "Get float property of material"
-  {:malli/schema [:=> [:cat :some :string] :double]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIMaterial %)] :string] :double]}
   [^AIMaterial material ^String property]
   (let [factor  (PointerBuffer/allocateDirect 1)
         result (Assimp/aiGetMaterialProperty material property 0 0 factor)]
@@ -174,7 +174,7 @@
 
 (defn- decode-texture-index
   "Get texture index of material"
-  {:malli/schema [:=> [:cat :some :string] [:maybe :int]]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIMaterial %)] :string] [:maybe :int]]}
   [^AIMaterial material ^String property]
   (when (not (zero? (Assimp/aiGetMaterialTextureCount material property)))
     (let [path (AIString/calloc)]
@@ -195,7 +195,7 @@
 
 (defn- decode-material
   "Fetch material data for material with given index"
-  {:malli/schema [:=> [:cat :some N0] material]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIScene %)] N0] material]}
   [^AIScene scene ^long i]
   (let [material (AIMaterial/create ^long (.get (.mMaterials scene) ^long i))]
     {::diffuse              (decode-color material Assimp/AI_MATKEY_COLOR_DIFFUSE)
@@ -214,7 +214,7 @@
 
 (defn- decode-mesh
   "Fetch vertex and index data for mesh with given index"
-  {:malli/schema [:=> [:cat :some [:vector material] N0] mesh]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIScene %)] [:vector material] N0] mesh]}
   [scene materials i]
   (let [buffer              (.mMeshes ^AIScene scene)
         mesh                (AIMesh/create ^long (.get buffer ^long i))
@@ -234,7 +234,7 @@
 
 (defn- decode-texture
   "Read texture with specified index from memory"
-  {:malli/schema [:=> [:cat :some N0] image]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIScene %)] N0] image]}
   [scene i]
   (let [texture  (AITexture/create ^long (.get (.mTextures ^AIScene scene) ^long i))
         width    (int-array 1)
@@ -253,7 +253,7 @@
 
 (defn- decode-position-key
   "Read a position key from an animation channel"
-  {:malli/schema [:=> [:cat :some :double N0] position-key]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AINodeAnim %)] :double N0] position-key]}
   [channel ^double ticks-per-second ^long i]
   (let [position-key (.get (.mPositionKeys ^AINodeAnim channel) ^long i)
         position     (.mValue ^AIVectorKey position-key)]
@@ -266,7 +266,7 @@
 
 (defn- decode-rotation-key
   "Read a rotation key from an animation channel"
-  {:malli/schema [:=> [:cat :some :double N0] rotation-key]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AINodeAnim %)] :double N0] rotation-key]}
   [channel ^double ticks-per-second i]
   (let [rotation-key (.get (.mRotationKeys ^AINodeAnim channel) ^long i)
         rotation     (.mValue ^AIQuatKey rotation-key)]
@@ -279,7 +279,7 @@
 
 (defn- decode-scaling-key
   "Read a scaling key from an animation channel"
-  {:malli/schema [:=> [:cat :some :double N0] scaling-key]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AINodeAnim %)] :double N0] scaling-key]}
   [channel ^double ticks-per-second ^long i]
   (let [scaling-key (.get (.mScalingKeys ^AINodeAnim channel) ^long i)
         scaling     (.mValue ^AIVectorKey scaling-key)]
@@ -295,7 +295,7 @@
 
 (defn- decode-channel
   "Read channel of an animation"
-  {:malli/schema [:=> [:cat :some :double N0] [:tuple :string channel]]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIAnimation %)] :double N0] [:tuple :string channel]]}
   [animation ^double ticks-per-second ^long i]
   (let [channel (AINodeAnim/create ^long (.get (.mChannels ^AIAnimation animation) ^long i))]
     [(.dataString (.mNodeName channel))
@@ -306,7 +306,7 @@
 
 (defn- decode-animation
   "Read animation data of scene"
-  {:malli/schema [:=> [:cat :some N0] [:tuple :string [:map [::duration :double] [::channels [:map-of :string channel]]]]]}
+  {:malli/schema [:=> [:cat [:fn #(instance? org.lwjgl.assimp.AIScene %)] N0] [:tuple :string [:map [::duration :double] [::channels [:map-of :string channel]]]]]}
   [scene i]
   (let [animation        (AIAnimation/create ^long (.get (.mAnimations ^AIScene scene) ^long i))
         ticks-per-second (.mTicksPerSecond animation)]
@@ -339,7 +339,7 @@
 
 (defn- get-node-path-subtree
   "Get path in sub-tree of model to node with given name"
-  {:malli/schema [:=> [:cat [:map-of :keyword :some] :string] [:maybe [:vector :some]]]}
+  {:malli/schema [:=> [:cat [:map-of :keyword :some] :string] [:maybe [:vector [:or :keyword :int]]]]}
   [node path-prefix node-name]
   (if (= (::name node) node-name)
     path-prefix
@@ -353,7 +353,7 @@
 
 (defn get-node-path
   "Get path in model to node with given name"
-  {:malli/schema [:=> [:cat [:map [::root :some]] :string] [:maybe [:vector :some]]]}
+  {:malli/schema [:=> [:cat [:map [::root :some]] :string] [:maybe [:vector [:or :keyword :int]]]]}
   [scene node-name]
   (get-node-path-subtree (::root scene) [::root] node-name))
 
@@ -454,7 +454,7 @@
 
 (defn render-scene
   "Render meshes of specified scene"
-  {:malli/schema [:=> [:cat [:=> [:cat material] :nil] :int :map [:vector fmat4] scene ifn?
+  {:malli/schema [:=> [:cat [:=> [:cat material] :int] :int :map [:vector fmat4] scene ifn?
                        [:? [:cat fmat4 fmat4 node]]] :nil]}
   ([program-selection texture-offset render-vars scene-shadow-matrices scene callback]
    (render-scene program-selection texture-offset render-vars scene-shadow-matrices scene callback (::transform (::root scene))
@@ -479,7 +479,7 @@
 
 (defn- interpolate-frame
   "Interpolate between pose frames"
-  {:malli/schema [:=> [:cat [:vector [:map [::time :double]]] :double :keyword fn?] :some]}
+  {:malli/schema [:=> [:cat [:vector [:map [::time :double]]] :double :keyword fn?] [:or fvec3 quaternion]]}
   [key-frames ^double t k lerp]
   (let [n       (count key-frames)
         t0      (::time (first key-frames))
@@ -844,6 +844,7 @@
 
 (defn setup-model-geometry-uniforms
   "Set up uniforms for different model geometry shader programs"
+  {:malli/schema [:=> [:cat scene-geometry-renderer fmat4 :boolean] :nil]}
   [geometry-renderer projection full]
   (doseq [[[textured bump] program] (::programs geometry-renderer)]
          (use-program program)
@@ -896,6 +897,7 @@
 
 (defn- build-bsp-tree
   "Recursively build binary space partitioning (BSP) tree"
+  {:malli/schema [:=> [:cat :map] :map]}
   [bsp-node]
   (let [node-name (::name bsp-node)
         transform (::transform bsp-node)
@@ -912,6 +914,7 @@
 
 (defn get-bsp-tree
   "Get binary space partitioning (BSP) tree from model"
+  {:malli/schema [:=> [:cat scene :string] :map]}
   [scene bsp-root-name]
   (let [bsp-root-path    (get-node-path scene bsp-root-name)
         bsp-root         (get-in scene bsp-root-path)]
@@ -920,6 +923,7 @@
 
 (defn bsp-render-order
   "Get BSP render order given camera origin"
+  {:malli/schema [:=> [:cat :map fvec3] [:sequential :string]]}
   [bsp-node origin]
   (if (and (contains? bsp-node ::back-children) (contains? bsp-node ::front-children))
     (let [transformed-origin     (vec4->vec3 (mulv (inverse (::transform bsp-node)) (vec3->vec4 origin 1.0)))
@@ -933,6 +937,7 @@
 
 (defn make-geometry-buffers
   "Initialize textures for storing geometry"
+  {:malli/schema [:=> [:cat N N] [:map [::width N] [::height N] [::depth texture-2d] [::point-texture texture-2d] [::normal-texture texture-2d] [::diffuse-texture texture-2d] [::metallic-texture texture-2d] [::specular-texture texture-2d] [::emissive-texture texture-2d]]]}
   [width height]
   {::width             width
    ::height            height
@@ -964,6 +969,7 @@
 
 (defn geometry-buffer-uniforms
   "Set up geometry uniforms for lighting pass"
+  {:malli/schema [:=> [:cat [:map [::width N] [::height N]] :int :int] :nil]}
   [{::keys [width height]} program texture-offset]
   (uniform-int program "width" width)
   (uniform-int program "height" height)
@@ -977,6 +983,7 @@
 
 (defn use-geometry-buffer-textures
   "Set up geometry buffers for lighting pass"
+  {:malli/schema [:=> [:cat [:map [::point-texture texture-2d] [::normal-texture texture-2d] [::diffuse-texture texture-2d] [::metallic-texture texture-2d] [::specular-texture texture-2d] [::emissive-texture texture-2d]] :int] :nil]}
   [{::keys [point-texture normal-texture diffuse-texture metallic-texture specular-texture emissive-texture]} texture-offset]
   (use-textures {texture-offset point-texture
                  (inc ^long texture-offset) normal-texture
@@ -1003,6 +1010,7 @@
 
 (defn destroy-geometry-buffers
   "Destroy geometry buffer textures"
+  {:malli/schema [:=> [:cat [:map [::depth texture-2d] [::point-texture texture-2d] [::normal-texture texture-2d] [::diffuse-texture texture-2d] [::metallic-texture texture-2d] [::specular-texture texture-2d] [::emissive-texture texture-2d]]] :nil]}
   [{::keys [depth point-texture normal-texture diffuse-texture metallic-texture specular-texture emissive-texture]}]
   (destroy-texture depth)
   (destroy-texture point-texture)

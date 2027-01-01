@@ -36,6 +36,9 @@
 
 
 (defn read-user-config
+  {:malli/schema [:function
+                  [:=> [:cat :string :map] :map]
+                  [:=> [:cat :string :string :string :map] :map]]}
   ([filename default]
    (read-user-config sfsim-data separator filename default))
   ([sfsim-data separator filename default]
@@ -46,6 +49,9 @@
 
 
 (defn write-user-config
+  {:malli/schema [:function
+                  [:=> [:cat :string :map] :nil]
+                  [:=> [:cat :string :string :string :map] :nil]]}
   ([filename value]
    (write-user-config sfsim-data separator filename value))
   ([sfsim-data separator filename value]

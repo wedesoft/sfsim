@@ -8,6 +8,7 @@
     "OpenAL method calls for sound output"
     (:require [fastmath.vector :refer (vec3 mag)]
               [fastmath.matrix :refer (mulm mulv inverse eye)]
+              [malli.core :as m]
               [sfsim.config :as config]
               [sfsim.matrix :refer (transformation-matrix quaternion->matrix get-translation get-rotation)]
               [sfsim.physics :refer (get-height get-linear-speed get-position get-orientation periapsis apoapsis eccentricity)]
@@ -91,14 +92,22 @@
   (ALC10/alcCloseDevice (::device audio)))
 
 
+(def decoded-audio
+  (m/schema [:map [::channels :int]
+                  [::sample-rate :int]
+                  [::samples :int]
+                  [::pcm [:fn (fn [buffer] (instance? java.nio.ShortBuffer buffer))]]]))
+
+
 (defn load-vorbis
   "Load Ogg Vorbis file"
+  {:malli/schema [:=> [:cat :string] decoded-audio]}
   [path]
   (let [error  (int-array 1)
         vorbis (STBVorbis/stb_vorbis_open_filename ^String path ^ints error nil)
         info   (STBVorbisInfo/malloc)]
     (when (zero? ^long vorbis)
-      (throw (RuntimeException. (format "Error opening Ogg Vorbis file \"%s\"." path))))
+      (throw (java.io.FileNotFoundException. path)))
     (STBVorbis/stb_vorbis_get_info vorbis info)
     (try
       (let [channels    (.channels info)
@@ -124,6 +133,7 @@
 
 (defn make-audio-buffer
   "Create audio buffer from PCM data"
+  {:malli/schema [:=> [:cat decoded-audio] :int]}
   [sound]
   (let [buffer (AL10/alGenBuffers)]
     (AL10/alBufferData buffer (audio-format (::channels sound)) ^java.nio.DirectShortBufferU (::pcm sound) ^long (::sample-rate sound))
@@ -150,6 +160,7 @@
 
 (defn make-source
   "Create audio source"
+  {:malli/schema [:=> [:cat :int :boolean :boolean] :int]}
   [buffer looping attenuation]
   (let [source (AL10/alGenSources)]
     (AL10/alSourcei source AL10/AL_BUFFER buffer)
@@ -163,48 +174,56 @@
 
 (defn source-play
   "Play audio source"
+  {:malli/schema [:=> [:cat :int] :nil]}
   [source]
   (AL10/alSourcePlay source))
 
 
 (defn source-pause
   "Pause audio source"
+  {:malli/schema [:=> [:cat :int] :nil]}
   [source]
   (AL10/alSourcePause source))
 
 
 (defn source-state
   "Get state of audio source"
+  {:malli/schema [:=> [:cat :int] :int]}
   [source]
   (AL10/alGetSourcei source AL10/AL_SOURCE_STATE))
 
 
 (defn source-playing?
   "Determine whether an audio source is playing"
+  {:malli/schema [:=> [:cat :int] :boolean]}
   [source]
   (= (source-state source) AL10/AL_PLAYING))
 
 
 (defn source-paused?
   "Determine whether an audio source is paused"
+  {:malli/schema [:=> [:cat :int] :boolean]}
   [source]
   (= (source-state source) AL10/AL_PAUSED))
 
 
 (defn source-stop
   "Stop playing audio source"
+  {:malli/schema [:=> [:cat :int] :nil]}
   [source]
   (AL10/alSourceStop source))
 
 
 (defn get-source-offset
   "Get current time of audio track"
+  {:malli/schema [:=> [:cat :int] number?]}
   [source]
   (AL10/alGetSourcef source AL11/AL_SEC_OFFSET))
 
 
 (defn set-source-offset
   "Seek to specified time in audio track"
+  {:malli/schema [:=> [:cat :int number?] :nil]}
   [source offset]
   (AL10/alSourcef source AL11/AL_SEC_OFFSET offset))
 
@@ -270,7 +289,20 @@
      ::tyre-skid-sources [tyre-skid-source-0 tyre-skid-source-1 tyre-skid-source-2]}))
 
 
+(def audio-state
+  (m/schema [:map [::settings :map]
+                  [::music [:maybe :keyword]]
+                  [::gear-down :boolean]
+                  [::wheel-contact [:vector :boolean]]
+                  [::wheel-radius [:vector :double]]
+                  [::wheel-speed [:vector :double]]
+                  [::throttle :double]
+                  [::rcs-count :int]
+                  [::supersonic :boolean]]))
+
+
 (defn make-audio-state
+  {:malli/schema [:=> [:cat] audio-state]}
   []
   {::settings (config/read-user-config "sound.edn" {::volume 0.5 ::no-music false})
    ::music nil
@@ -303,6 +335,7 @@
 
 (defn trigger-music
   "Method for playing music tracks"
+  {:malli/schema [:=> [:cat audio-state :map :map :any] :map]}
   [state audio-runtime physics _inputs]
   (let [height       (get-height physics config/planet-config)
         radius       (:sfsim.planet/radius config/planet-config)
@@ -450,6 +483,7 @@
 
 
 (defn update-state
+  {:malli/schema [:=> [:cat audio-state :map :map :map :map] audio-state]}
   [state audio-runtime physics inputs camera]
   (let [sources                     (::sources audio-runtime)
         [origin camera-orientation] ((juxt :sfsim.camera/position :sfsim.camera/orientation)

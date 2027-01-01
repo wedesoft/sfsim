@@ -18,7 +18,7 @@
     [sfsim.shaders :refer (vertex-passthrough)]
     [sfsim.texture :refer (make-int-buffer make-float-buffer make-empty-texture-2d make-empty-depth-texture-2d
                            make-empty-depth-stencil-texture-2d texture->image destroy-texture texture texture-2d)]
-    [sfsim.util :refer (N)])
+    [sfsim.util :refer (N N0 non-empty-string)])
   (:import
     (clojure.lang
       PersistentQueue)
@@ -48,8 +48,8 @@
 
 ;; Malli schema for recursive vector of strings
 (def shaders
-  (m/schema [:schema {:registry {::node [:sequential [:or :string [:ref ::node]]]}}
-             [:ref ::node]]))
+  (m/schema [:schema {:registry {::shader-source [:sequential [:or :string [:ref ::shader-source]]]}}
+             [:ref ::shader-source]]))
 
 
 (defmacro with-culling
@@ -164,7 +164,7 @@
 
 
 (definline set-scissor
-  {:malli/schema [:=> [:cat number? number? number? number?] :nil]}
+  {:malli/schema [:=> [:cat N0 N0 N0 N0] :nil]}
   [x y w h]
   `(GL11/glScissor (int ~x) (int ~y) (int ~w) (int ~h)))
 
@@ -195,7 +195,7 @@
 
 (defn make-window
   "Method to create a window and make the context current and create the capabilities"
-  {:malli/schema [:=> [:cat :string N N :boolean] :int]}
+  {:malli/schema [:=> [:cat non-empty-string N N :boolean] :int]}
   [title width height border]
   (setup-window-hints true border)
   (let [window (GLFW/glfwCreateWindow ^long width ^long height ^String title 0 0)]
@@ -249,6 +249,7 @@
 
 (defn clear-buffer
   "Clear specified color attachement when doing framebuffer rendering"
+  {:malli/schema [:=> [:cat N0] :nil]}
   [index]
   (GL30/glClearBufferfv GL11/GL_COLOR ^long index ^java.nio.DirectFloatBufferU (make-float-buffer (float-array [0.0 0.0 0.0 0.0]))))
 
@@ -507,6 +508,7 @@
 
 
 (defn- float-vec
+  {:malli/schema [:=> [:cat :int :int :int] [:vector :double]]}
   [^long program ^long location ^long n]
   (let [buf (BufferUtils/createFloatBuffer n)]
     (GL20/glGetUniformfv program location buf)
@@ -514,6 +516,7 @@
 
 
 (defn- int-vec
+  {:malli/schema [:=> [:cat :int :int :int] [:vector :int]]}
   [^long program ^long location ^long n]
   (let [buf (BufferUtils/createIntBuffer n)]
     (GL20/glGetUniformiv program location buf)
@@ -523,6 +526,8 @@
 (defmulti get-uniform
   "Read a uniform value from a linked program."
   (fn [_program _location gl-type _size] (long gl-type)))
+
+(m/=> get-uniform [:=> [:cat :int :int :int :int] :any])
 
 
 (defmethod get-uniform :default
@@ -593,7 +598,7 @@
 (defn program-uniforms
   "Return all active uniforms of a linked program as maps:
    {:name string :type int :size int :location int :value any}"
-  {:malli/schema [:=> [:cat :int] [:sequential :map]]}
+  {:malli/schema [:=> [:cat :int] [:vector [:map [:key :string] [:value :any]]]]}
   [program]
   (let [num-uniforms (GL20/glGetProgrami program GL20/GL_ACTIVE_UNIFORMS)]
     (mapv (fn [i]
@@ -795,7 +800,7 @@
     (* 2.0 (atan dxy))))
 
 
-(def render-config (m/schema [:map [::amplification :double] [::vfov :double] [::min-z-near :double] [::cloud-subsampling :int]]))
+(def render-config (m/schema [:map [::amplification :double] [::vfov :double] [::min-z-near :double] [::cloud-subsampling N]]))
 
 
 (def render-vars
@@ -812,7 +817,7 @@
 
 (defn make-render-vars2
   "Create hash map with render variables for rendering current frame with specified depth range"
-  {:malli/schema [:=> [:cat [:map [::vfov :double] [::cloud-subsampling :int]] N N fvec3 quaternion fvec3 :double :double]
+  {:malli/schema [:=> [:cat [:map [::vfov :double] [::cloud-subsampling N]] N N fvec3 quaternion fvec3 :double :double]
                       render-vars]}
   [render-config window-width window-height camera-position camera-orientation light-direction z-near z-far]
   (let [vfov               (::vfov render-config)
@@ -832,6 +837,7 @@
 
 (defn make-subsampled-vars
   "Create lower resolution configuration"
+  {:malli/schema [:=> [:cat render-vars [:map [::vfov :double] [::cloud-subsampling N]]] render-vars]}
   [render-vars render-config]
   (let [vfov              (::vfov render-config)
         cloud-subsampling (::cloud-subsampling render-config)
@@ -851,7 +857,7 @@
 
 (defn make-render-vars
   "Create hash map with render variables for rendering current frame with specified depth range"
-  {:malli/schema [:=> [:cat [:map [::vfov :double] [::cloud-subsampling :int]] N N fvec3 quaternion fvec3 fvec3 quaternion
+  {:malli/schema [:=> [:cat [:map [::vfov :double] [::cloud-subsampling N]] N N fvec3 quaternion fvec3 fvec3 quaternion
                             :double :double :double :double]
                       render-vars]}
   [render-config window-width window-height camera-position camera-orientation light-direction object-position object-orientation
@@ -996,12 +1002,14 @@
 
 
 (defn destroy-opengl-query-pair
+  {:malli/schema [:=> [:cat [:map [:start :int] [:end :int]]] :nil]}
   [{:keys [start end]}]
   (GL15/glDeleteQueries ^long start)
   (GL15/glDeleteQueries ^long end))
 
 
 (defn destroy-opengl-queries
+  {:malli/schema [:=> [:cat] :any]}
   []
   (doseq [[_text queue] @opengl-query-timestamps]
          (doseq [query-pair queue]
@@ -1022,6 +1030,7 @@
 
 
 (defn show-opengl-timing
+  {:malli/schema [:=> [:cat :string [:sequential [:map [:start :int] [:end :int]]]] [:sequential [:map [:start :int] [:end :int]]]]}
   [text queue]
   (if-let [{:keys [start end] :as query-pair} (peek queue)]
           (if (and (query-result-available? start) (query-result-available? end))

@@ -475,26 +475,6 @@
           0.0     "rudder-control-centre.png")
 
 
-(tabular "Display elevator control input"
-         (fact
-           (widget-test gui canvas rect 120 120 (draw-elevator-control gui canvas rect ?control))
-           => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
-         ?control ?result
-          1.0     "elevator-control-down.png"
-         -1.0     "elevator-control-up.png"
-          0.0     "elevator-control-centre.png")
-
-
-(tabular "Display aileron control input"
-         (fact
-           (widget-test gui canvas rect 120 120 (draw-aileron-control gui canvas rect ?control))
-           => (is-image (str "test/clj/sfsim/fixtures/gui/" ?result) 0.1))
-         ?control ?result
-          1.0     "aileron-control-left.png"
-         -1.0     "aileron-control-right.png"
-          0.0     "aileron-control-centre.png")
-
-
 (def control-settings #:sfsim.input{:aileron 0.25 :elevator 0.5 :rudder 1.0})
 
 

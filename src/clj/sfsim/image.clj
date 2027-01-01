@@ -10,7 +10,7 @@
     [clojure.math :refer (round)]
     [fastmath.vector :refer (vec3 vec4)]
     [malli.core :as m]
-    [sfsim.util :refer (byte->ubyte ubyte->byte dimensions N N0 non-empty-string tarfile slurp-bytes-tar)])
+    [sfsim.util :refer (byte->ubyte ubyte->byte dimensions N N0 non-empty-string tarfile slurp-bytes-tar floats?)])
   (:import
     (java.nio
       DirectByteBuffer)
@@ -26,11 +26,11 @@
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
 
-(def image (m/schema [:map [::width N] [::height N] [::channels N] [::data seqable?]]))
+(def image (m/schema [:map [::width N] [::height N] [::channels N] [::data bytes?]]))
 (def byte-image (m/schema [:map [::width N] [::height N] [::data bytes?]]))
-(def float-image-2d (m/schema [:map [::width N] [::height N] [::data seqable?]]))
-(def float-image-3d (m/schema [:map [::width N] [::height N] [::depth N] [::data seqable?]]))
-(def float-image-4d (m/schema [:map [::width N] [::height N] [::depth N] [::hyperdepth N] [::data seqable?]]))
+(def float-image-2d (m/schema [:map [::width N] [::height N] [::data floats?]]))
+(def float-image-3d (m/schema [:map [::width N] [::height N] [::depth N] [::data floats?]]))
+(def float-image-4d (m/schema [:map [::width N] [::height N] [::depth N] [::hyperdepth N] [::data floats?]]))
 (defn make-image
   "Create an empty RGBA image"
   [^long width ^long height]
@@ -62,6 +62,8 @@
          width  (aget width 0)
          height (aget height 0)
          data   (byte-array (* width height 4))]
+     (when (not buffer)
+       (throw (java.io.FileNotFoundException. path)))
      (.get ^DirectByteBuffer buffer ^bytes data)
      (.flip ^DirectByteBuffer buffer)
      (STBImage/stbi_image_free ^DirectByteBuffer buffer)
@@ -120,7 +122,7 @@
      img)))
 
 
-(def normals (m/schema [:map [::width N] [::height N] [::data seqable?]]))
+(def normals (m/schema [:map [::width N] [::height N] [::data floats?]]))
 
 
 (defn spit-normals
@@ -223,7 +225,7 @@
   (aset-float data (+ (* width y) x) value))
 
 
-(def field-3d (m/schema [:map [::width N] [::height N] [::depth N] [::data seqable?]]))
+(def field-3d (m/schema [:map [::width N] [::height N] [::depth N] [::data floats?]]))
 
 
 (defn get-float-3d
@@ -292,8 +294,8 @@
     value))
 
 
-(def array-2d [:vector [:vector :any]])
-(def array-4d [:vector [:vector [:vector [:vector :any]]]])
+(def array-2d [:vector [:vector [:or number? [:vector number?]]]])
+(def array-4d [:vector [:vector [:vector [:vector [:or number? [:vector number?]]]]]])
 
 
 (defn convert-4d-to-2d

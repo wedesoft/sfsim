@@ -23,7 +23,7 @@
 
 
 (facts "Load Ogg Vorbis audio"
-       (load-vorbis "test/clj/sfsim/fixtures/audio/nosuchfile.ogg") => (throws RuntimeException)
+       (load-vorbis "test/clj/sfsim/fixtures/audio/nosuchfile.ogg") => (throws java.io.FileNotFoundException)
        (let [sound (load-vorbis "test/clj/sfsim/fixtures/audio/beep.ogg")]
          (:sfsim.audio/channels sound) => 2
          (:sfsim.audio/sample-rate sound) => 48000
@@ -36,8 +36,9 @@
              audio-runtime {::audio/sources {::audio/surrealism-mix 1
                                              ::audio/edge-of-space 2
                                              ::audio/in-silence 3}}
-             state         {::audio/settings {::audio/no-music true}
-                            ::audio/music ::audio/edge-of-space}]
+              state         (assoc (make-audio-state)
+                                   ::audio/settings {::audio/no-music true}
+                                   ::audio/music ::audio/edge-of-space)]
          (with-redefs [physics/get-height (double-mock 200000.0)
                        audio/source-stop (fn [source] (swap! calls conj [:stop source]))
                        audio/set-source-gain (fn [source gain] (swap! calls conj [:gain source gain]))
@@ -48,8 +49,9 @@
              audio-runtime {::audio/sources {::audio/surrealism-mix 1
                                              ::audio/edge-of-space 2
                                              ::audio/in-silence 3}}
-             state         {::audio/settings {::audio/no-music false}
-                            ::audio/music nil}]
+              state         (assoc (make-audio-state)
+                                   ::audio/settings {::audio/no-music false}
+                                   ::audio/music nil)]
          (with-redefs [physics/get-height (double-mock 99999.0)
                        audio/source-stop (fn [source] (swap! calls conj [:stop source]))
                        audio/set-source-gain (fn [source gain] (swap! calls conj [:gain source gain]))
@@ -60,8 +62,9 @@
              audio-runtime {::audio/sources {::audio/surrealism-mix 1
                                              ::audio/edge-of-space 2
                                              ::audio/in-silence 3}}
-             state         {::audio/settings {::audio/no-music false}
-                            ::audio/music nil}]
+              state         (assoc (make-audio-state)
+                                   ::audio/settings {::audio/no-music false}
+                                   ::audio/music nil)]
          (with-redefs [physics/get-height (double-mock 10000.0)
                        audio/source-stop (fn [source] (swap! calls conj [:stop source]))
                        audio/set-source-gain (fn [source gain] (swap! calls conj [:gain source gain]))
@@ -75,8 +78,9 @@
              audio-runtime {::audio/sources {::audio/surrealism-mix 1
                                              ::audio/edge-of-space 2
                                              ::audio/in-silence 3}}
-             state         {::audio/settings {::audio/no-music false}
-                            ::audio/music nil}]
+              state         (assoc (make-audio-state)
+                                   ::audio/settings {::audio/no-music false}
+                                   ::audio/music nil)]
          (with-redefs [physics/get-height (double-mock 100000.0)
                        physics/periapsis (double-mock 6500000.0)
                        audio/source-stop (fn [source] (swap! calls conj [:stop source]))
@@ -91,8 +95,9 @@
              audio-runtime {::audio/sources {::audio/surrealism-mix 1
                                              ::audio/edge-of-space 2
                                              ::audio/in-silence 3}}
-             state         {::audio/settings {::audio/no-music false}
-                            ::audio/music ::audio/edge-of-space}]
+              state         (assoc (make-audio-state)
+                                   ::audio/settings {::audio/no-music false}
+                                   ::audio/music ::audio/edge-of-space)]
          (with-redefs [physics/get-height (double-mock 200000.0)
                        physics/periapsis (double-mock 6538000.0)
                        physics/eccentricity (double-mock 0.5)

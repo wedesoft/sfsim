@@ -427,6 +427,7 @@
 
 (defn get-indicated-air-speed
   "Get indicated airspeed"
+  {:malli/schema [:=> [:cat :double q/quaternion fvec3] :double]}
   [height orientation linear-speed]
   (let [speed-rotated (q/rotate-vector (q/inverse orientation) linear-speed)
         speed         (max 0.0 ^double (speed-rotated 0))
@@ -454,6 +455,7 @@
 
 (defn drag
   "Compute drag for given speed in wind system"
+  {:malli/schema [:=> [:cat speed-data :double :double :double :double] :double]}
   [{::keys [^double alpha ^double beta ^double speed]} speed-of-sound density gear air-brake]
   (* ^double (coefficient-of-drag (/ speed ^double speed-of-sound) alpha beta gear air-brake)
      (dynamic-pressure density speed) ^double reference-area))
@@ -655,6 +657,7 @@
 
 (defn heating
   "Determine heat power (drag times speed)"
+  {:malli/schema [:=> [:cat :double q/quaternion fvec3 :double :double] :double]}
   [height orientation linear-speed gear air-brake]
   (let [density             (atmosphere/density-at-height height)
         temperature         (atmosphere/temperature-at-height height)
@@ -669,7 +672,10 @@
 
 (defn aerodynamic-loads
   "Determine aerodynamic forces and moments"
-  {:malli/schema [:=> [:cat :double q/quaternion fvec3 fvec3 fvec3 :double :double] :some]}
+  {:malli/schema [:=> [:cat :double q/quaternion fvec3 fvec3 fvec3 :double :double]
+                   [:map [::forces fvec3]
+                         [::moments fvec3]
+                         [::shockwave-strength :double]]]}
   [height orientation linear-speed angular-speed control gear air-brake]
   (let [density             (atmosphere/density-at-height height)
         temperature         (atmosphere/temperature-at-height height)

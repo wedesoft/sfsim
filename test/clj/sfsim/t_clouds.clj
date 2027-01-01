@@ -31,7 +31,7 @@
     (org.lwjgl.glfw
       GLFW)
    (org.lwjgl.opengl
-      GL11 GL30)))
+      GL11)))
 
 
 (mi/collect! {:ns (all-ns)})
@@ -762,18 +762,18 @@ void main()
 
 
 (def sphere-noise-probe
-  (template/fn [x y z]
+  (template/fn [x y z lod]
     "#version 450 core
 out vec3 fragColor;
-float base_noise(vec3 point)
+float base_noise(vec3 idx, float lod)
 {
-  return point.x;
+  return idx.x + lod;
 }
-float sphere_noise(vec3 point);
+float sphere_noise(vec3 point, float lod);
 void main()
 {
   vec3 point = vec3(<%= x %>, <%= y %>, <%= z %>);
-  float noise = sphere_noise(point);
+  float noise = sphere_noise(point, <%= lod %>);
   fragColor = vec3(noise, 0, 0);
 }"))
 
@@ -788,35 +788,36 @@ void main()
 
 
 (tabular "Sample 3D noise on the surface of a sphere"
-         (fact ((sphere-noise-test [?radius ?cloud-scale] [?x ?y ?z]) 0) => (roughly ?result 1e-5))
-         ?radius ?cloud-scale ?x  ?y  ?z  ?result
-         100.0   100.0        1.0 0.0 0.0   1.0
-         100.0    10.0        1.0 0.0 0.0  10.0
-         100.0    10.0       -1.0 0.0 0.0 -10.0
-         100.0    10.0        2.0 0.0 0.0  10.0)
+         (fact ((sphere-noise-test [?radius ?cloud-scale] [?x ?y ?z ?lod]) 0) => (roughly ?result 1e-5))
+         ?radius ?cloud-scale ?x  ?y  ?z  ?lod ?result
+         100.0   100.0        1.0 0.0 0.0   0.0   1.0
+         100.0    10.0        1.0 0.0 0.0   0.0  10.0
+         100.0    10.0       -1.0 0.0 0.0   0.0 -10.0
+         100.0    10.0        2.0 0.0 0.0   0.0  10.0
+         100.0   100.0        1.0 0.0 0.0   2.0   3.0)
 
 
 (def cloud-base-probe
-  (template/fn [x y z]
+  (template/fn [x y z lod]
     "#version 450 core
 out vec3 fragColor;
 float cloud_cover(vec3 point)
 {
   return point.x >= 0.0 ? 1.0 : 0.0;
 }
-float sphere_noise(vec3 point)
+float sphere_noise(vec3 point, float lod)
 {
-  return point.y >= 0.0 ? 0.4 : 0.0;
+  return point.y >= 0.0 ? 0.4 + 0.1 * lod : 0.0;
 }
 float cloud_profile(vec3 point)
 {
   return max(1.0 - 0.01 * abs(length(point) - 1000), 0.0);
 }
-float cloud_base(vec3 point);
+float cloud_base(vec3 point, float lod);
 void main()
 {
   vec3 point = vec3(<%= x %>, <%= y %>, <%= z %>);
-  float result = cloud_base(point);
+  float result = cloud_base(point, <%= lod %>);
   fragColor = vec3(result, 0, 0);
 }"))
 
@@ -832,17 +833,18 @@ void main()
 
 
 (tabular "Shader for determining cloud density at specified point"
-         (fact ((cloud-base-test [?cover ?clouds ?threshold] [?x ?y ?z]) 0) => (roughly ?result 1e-5))
-         ?cover ?clouds ?threshold ?x   ?y ?z ?result
-         1.0     1.0     0.0       1000 -1  0  1.0
-         1.0     1.0     0.0      -1000 -1  0  0.0
-         0.5     1.0     0.0       1000 -1  0  0.5
-         0.0     1.0     0.0       1000  1  0  0.4
-         0.0     0.5     0.0       1000  1  0  0.2
-         1.0     1.0     0.5       1000  1  0  0.9
-         1.0     1.0     0.5        950  1  0  0.45
-         1.0     1.0     3.0       1000 -1  0 -1.0
-         1.0     1.0     1.5        950  1  0  0.0)
+         (fact ((cloud-base-test [?cover ?clouds ?threshold] [?x ?y ?z ?lod]) 0) => (roughly ?result 1e-5))
+         ?cover ?clouds ?threshold ?x   ?y ?z ?lod ?result
+         1.0     1.0     0.0       1000 -1  0  0.0  1.0
+         1.0     1.0     0.0      -1000 -1  0  0.0  0.0
+         0.5     1.0     0.0       1000 -1  0  0.0  0.5
+         0.0     1.0     0.0       1000  1  0  0.0  0.4
+         0.0     0.5     0.0       1000  1  0  0.0  0.2
+         1.0     1.0     0.5       1000  1  0  0.0  0.9
+         1.0     1.0     0.5        950  1  0  0.0  0.45
+         1.0     1.0     3.0       1000 -1  0  0.0 -1.0
+         1.0     1.0     1.5        950  1  0  0.0  0.0
+         0.0     1.0     0.0       1000  1  0  1.0  0.5)
 
 
 (def cloud-cover-probe
@@ -895,7 +897,7 @@ void main()
   (template/fn [lod x y z]
     "#version 450 core
 out vec3 fragColor;
-float cloud_base(vec3 point)
+float cloud_base(vec3 point, float lod)
 {
   return point.x;
 }
@@ -915,7 +917,9 @@ void main()
 (def cloud-density-test
   (shader-test
     (fn [program cap]
-      (uniform-float program "cap" cap))
+      (uniform-float program "cap" cap)
+      (uniform-float program "detail_scale" 1.0)
+      (uniform-float program "cloud_scale" 1.0))
     cloud-density-probe
     (last (cloud-density [] []))
     shaders/remap))
@@ -932,6 +936,86 @@ void main()
          1.0  0.0  2.0 0.5  0.0 0.75
          1.0  0.0  0.5 0.25 0.0 0.0
          1.0  0.5  1.0 1.0  0.0 0.5)
+
+
+(def cloud-density-lod-probe
+  (template/fn [lod x]
+    "#version 450 core
+out vec3 fragColor;
+float cloud_base(vec3 point, float lod)
+{
+  return point.x + lod;
+}
+float cloud_noise(vec3 point, float lod)
+{
+  return 0.0;
+}
+float cloud_density(vec3 point, float lod);
+void main()
+{
+  vec3 point = vec3(<%= x %>, 0.0, 0.0);
+  float result = cloud_density(point, <%= lod %>);
+  fragColor = vec3(result, 0, 0);
+}"))
+
+
+(def cloud-density-lod-test
+  (shader-test
+    (fn [program detail-scale cloud-scale]
+      (uniform-float program "detail_scale" detail-scale)
+      (uniform-float program "cloud_scale" cloud-scale))
+    cloud-density-lod-probe
+    (last (cloud-density [] []))
+    shaders/remap))
+
+
+(tabular "Shift base-shape level of detail from detail scale to cloud scale"
+         (fact ((cloud-density-lod-test [?detail-scale ?cloud-scale] [?lod ?x]) 0) => (roughly ?result 1e-5))
+         ?detail-scale ?cloud-scale ?lod  ?x    ?result
+          1.0            1.0        -2.0   0.5  -1.5
+          8.0            2.0        -3.0   1.0   0.0
+          2.0            8.0         1.0  -2.5  -3.5
+         16.0            1.0        -4.5   0.25 -0.25
+          1.0            1.0         0.5  -1.25 -0.75)
+
+
+(def cloud-density-noise-lod-probe
+  (template/fn [lod]
+    "#version 450 core
+out vec3 fragColor;
+float cloud_base(vec3 point, float lod)
+{
+  return 0.5;
+}
+float cloud_noise(vec3 point, float lod)
+{
+  return 0.75 + 0.25 * lod;
+}
+float cloud_density(vec3 point, float lod);
+void main()
+{
+  float result = cloud_density(vec3(0.0, 0.0, 0.0), <%= lod %>);
+  fragColor = vec3(result, 0, 0);
+}"))
+
+
+(def cloud-density-noise-lod-test
+  (shader-test
+    (fn [program cap detail-scale cloud-scale]
+      (uniform-float program "cap" cap)
+      (uniform-float program "detail_scale" detail-scale)
+      (uniform-float program "cloud_scale" cloud-scale))
+    cloud-density-noise-lod-probe
+    (last (cloud-density [] []))
+    shaders/remap))
+
+
+(tabular "Cloud noise level of detail is not shifted to cloud scale"
+         (fact ((cloud-density-noise-lod-test [?cap ?detail-scale ?cloud-scale] [?lod]) 0) => (roughly ?result 1e-5))
+         ?cap ?detail-scale ?cloud-scale ?lod  ?result
+         1.0  4.0           1.0         0.0   0.5
+         1.0  1.0           4.0         0.5   0.75
+         0.8  1.0           1.0        -0.5   0.2)
 
 
 (def cloud-transfer-probe
@@ -1348,16 +1432,20 @@ void main()
 
 
 (facts "Test level-of-detail offset computation"
-       (lod-offset {:sfsim.render/vfov (/ PI 2)} {:sfsim.clouds/detail-scale worley-size} {:sfsim.render/window-height 1})
+       (lod-offset {:sfsim.render/vfov (/ PI 2)} {:sfsim.clouds/detail-scale worley-size} {:sfsim.render/overlay-height 1})
        => (roughly 1.0 1e-5)
-       (lod-offset {:sfsim.render/vfov (/ PI 2)} {:sfsim.clouds/detail-scale worley-size} {:sfsim.render/window-height 1024})
+       (lod-offset {:sfsim.render/vfov (/ PI 2)} {:sfsim.clouds/detail-scale worley-size} {:sfsim.render/overlay-height 1024})
        => (roughly -9.0 1e-5)
        (lod-offset {:sfsim.render/vfov (/ PI 2)} {:sfsim.clouds/detail-scale (/ worley-size 2)}
-                   {:sfsim.render/window-height 1})
+                   {:sfsim.render/overlay-height 1})
        => (roughly 2.0 1e-5)
        (lod-offset {:sfsim.render/vfov (* 2 (atan 2))} {:sfsim.clouds/detail-scale worley-size}
-                   {:sfsim.render/window-height 1})
-       => (roughly 2.0 1e-5))
+                   {:sfsim.render/overlay-height 1})
+       => (roughly 2.0 1e-5)
+       ;; The offset must be based on the (subsampled) overlay height, not the window height
+       (lod-offset {:sfsim.render/vfov (/ PI 2)} {:sfsim.clouds/detail-scale worley-size}
+                   {:sfsim.render/window-height 1024 :sfsim.render/overlay-height 1})
+       => (roughly 1.0 1e-5))
 
 
 (def environmental-shading-probe

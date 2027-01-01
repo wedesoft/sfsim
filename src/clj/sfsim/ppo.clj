@@ -9,10 +9,12 @@
     (:require
       ; [libpython-clj2.require :refer (require-python)]
       ; [libpython-clj2.python :refer (py.) :as py]
+      [malli.core :as m]
       ; [sfsim.mlp :refer (tensor logprob-of-action without-gradient mse-loss indeterministic-act entropy-of-distribution
       ;                    critic-observation)]
       [sfsim.environment :refer (environment-observation environment-update environment-reward environment-done?
-                                 environment-truncate?)]))
+                                 environment-truncate?)]
+      [sfsim.util :refer (N)]))
 
 
 (comment  ; Disabled under Windows
@@ -21,8 +23,34 @@
                 '[builtins :as python])
 
 
+;; Trajectory samples collected from an environment before conversion to tensors.
+(def samples
+  (m/schema [:map [:observations [:sequential [:sequential number?]]]
+             [:actions [:sequential [:sequential number?]]]
+             [:logprobs [:sequential [:sequential number?]]]
+             [:next-observations [:sequential [:sequential number?]]]
+             [:rewards [:sequential number?]]
+             [:dones [:sequential :boolean]]
+             [:truncates [:sequential :boolean]]]))
+
+(def advantaged-samples
+  (m/schema [:map [:observations [:sequential [:sequential number?]]]
+             [:actions [:sequential [:sequential number?]]]
+             [:logprobs [:sequential [:sequential number?]]]
+             [:next-observations [:sequential [:sequential number?]]]
+             [:rewards [:sequential number?]]
+             [:dones [:sequential :boolean]]
+             [:truncates [:sequential :boolean]]
+             [:advantages [:sequential number?]]]))
+
+;; Samples whose values are opaque Torch tensors (e.g. after tensor-batch).
+(def tensor-samples
+  (m/schema [:map-of :keyword :any]))
+
+
 (defn sample-environment
   "Collect trajectory data from environment"
+  {:malli/schema [:=> [:cat fn? fn? N] samples]}
   [environment-factory policy size]
   (loop [state             (environment-factory)
          observations      []
@@ -63,12 +91,15 @@
 
 (defn random-order
   "Create a list of randomly ordered indices"
+  {:malli/schema [:=> [:cat N] [:sequential :int]]}
   [n]
   (shuffle (range n)))
 
 
 (defn shuffle-samples
   "Random shuffle of samples"
+  {:malli/schema [:function [:=> [:cat tensor-samples] tensor-samples]
+                  [:=> [:cat tensor-samples :any] tensor-samples]]}
   ([samples]
    (shuffle-samples samples (random-order (python/len (first (vals samples))))))
   ([samples indices]
@@ -77,12 +108,21 @@
 
 (defn create-batches
   "Create mini batches from environment samples"
+  {:malli/schema [:=> [:cat N tensor-samples] [:vector tensor-samples]]}
   [batch-size samples]
   (apply mapv (fn [& args] (zipmap (keys samples) args)) (map #(py. % split batch-size) (vals samples))))
 
 
 (defn tensor-batch
   "Convert batch to Torch tensors"
+  {:malli/schema [:=> [:cat [:map [:observations [:sequential [:sequential number?]]]
+                              [:logprobs [:sequential [:sequential number?]]]
+                              [:actions [:sequential [:sequential number?]]]
+                              [:advantages [:sequential number?]]]]
+                  [:map [:observations :any]
+                        [:logprobs :any]
+                        [:actions :any]
+                        [:advantages :any]]]}
   [batch]
   {:observations (tensor (:observations batch))
    :logprobs (tensor (:logprobs batch))
@@ -92,6 +132,11 @@
 
 (defn deltas
   "Compute difference between actual reward plus discounted estimate of next state and estimated value of current state"
+  {:malli/schema [:=> [:cat [:map [:observations [:sequential [:sequential number?]]]
+                              [:next-observations [:sequential [:sequential number?]]]
+                              [:rewards [:sequential number?]]
+                              [:dones [:sequential :boolean]]]
+                       fn? number?] [:vector number?]]}
   [{:keys [observations next-observations rewards dones]} critic gamma]
   (mapv (fn [observation next-observation reward done]
             (- (+ reward (if done 0.0 (* gamma (critic next-observation)))) (critic observation)))
@@ -100,6 +145,9 @@
 
 (defn advantages
   "Compute advantages attributed to each action"
+  {:malli/schema [:=> [:cat [:map [:dones [:sequential :boolean]]
+                              [:truncates [:sequential :boolean]]]
+                       [:sequential number?] number? number?] [:vector number?]]}
   [{:keys [dones truncates]} deltas gamma lambda]
   (vec
     (reverse
@@ -111,8 +159,19 @@
         (reverse (map vector deltas dones truncates)))))))
 
 
+;; Subset of sample keys actually needed by deltas/advantages (partial batches in tests omit the rest).
+(def partial-samples
+  (m/schema [:map [:observations [:sequential [:sequential number?]]]
+             [:next-observations [:sequential [:sequential number?]]]
+             [:rewards [:sequential number?]]
+             [:dones [:sequential :boolean]]
+             [:truncates [:sequential :boolean]]]))
+
+
 (defn assoc-advantages
   "Associate advantages with batch of samples"
+  {:malli/schema [:=> [:cat fn? number? number? partial-samples]
+                      [:and partial-samples [:map [:advantages [:sequential number?]]]]]}
   [critic gamma lambda batch]
   (let [deltas     (deltas batch critic gamma)
         advantages (advantages batch deltas gamma lambda)]
@@ -121,12 +180,14 @@
 
 (defn critic-target
   "Determine target values for critic"
+  {:malli/schema [:=> [:cat [:map [:observations :any] [:advantages :any]] fn?] :any]}
   [{:keys [observations advantages]} critic]
   (without-gradient (torch/add (critic observations) advantages)))
 
 
 (defn assoc-critic-target
   "Associate critic target values with batch of samples"
+  {:malli/schema [:=> [:cat fn? tensor-samples] tensor-samples]}
   [critic batch]
   (let [target (critic-target batch critic)]
     (assoc batch :critic-target target)))
@@ -134,6 +195,7 @@
 
 (defn normalize-advantages
   "Normalize advantages"
+  {:malli/schema [:=> [:cat [:map [:advantages :any]]] [:map [:advantages :any]]]}
   [batch]
   (let [advantages (:advantages batch)]
     (assoc batch :advantages (torch/div (torch/sub advantages (torch/mean advantages)) (torch/std advantages)))))
@@ -141,6 +203,7 @@
 
 (defn sample-with-advantage-and-critic-target
   "Create batches of samples and add add advantages and critic target values"
+  {:malli/schema [:=> [:cat fn? :any :any N N number? number?] [:vector tensor-samples]]}
   [environment-factory actor critic size batch-size gamma lambda]
   (->> (sample-environment environment-factory (indeterministic-act actor) size)
        (assoc-advantages (critic-observation critic) gamma lambda)
@@ -153,6 +216,7 @@
 
 (defn probability-ratios
   "Probability ratios for a actions using updated policy and old policy"
+  {:malli/schema [:=> [:cat [:map [:observations :any] [:logprobs :any] [:actions :any]] fn?] :any]}
   [{:keys [observations logprobs actions]} logprob-of-action]
   (let [updated-logprobs (logprob-of-action observations actions)]
     (torch/exp (torch/clamp (py. (torch/sub updated-logprobs logprobs) sum 1) -4.0 4.0))))
@@ -160,6 +224,7 @@
 
 (defn clipped-surrogate-loss
   "Clipped surrogate loss (negative objective)"
+  {:malli/schema [:=> [:cat :any :any number?] :any]}
   [probability-ratios advantages epsilon]
   (torch/mean
     (torch/neg
@@ -170,6 +235,8 @@
 
 (defn actor-loss
   "Compute loss value for batch of samples and actor"
+  {:malli/schema [:=> [:cat [:map [:observations :any] [:logprobs :any] [:actions :any] [:advantages :any]]
+                       :any number? number?] :any]}
   [samples actor epsilon entropy-factor]
   (let [ratios         (probability-ratios samples (logprob-of-action actor))
         entropy        (torch/mul entropy-factor (torch/neg (torch/mean (entropy-of-distribution actor (:observations samples)))))
@@ -179,6 +246,7 @@
 
 (defn critic-loss
   "Compute loss value for batch of samples and critic"
+  {:malli/schema [:=> [:cat [:map [:observations :any] [:critic-target :any]] :any] :any]}
   [samples critic]
   (let [criterion (mse-loss)
         loss      (criterion (critic (:observations samples)) (:critic-target samples))]

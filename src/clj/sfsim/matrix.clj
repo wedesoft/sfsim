@@ -12,7 +12,7 @@
     [fastmath.vector :as fv]
     [malli.core :as m]
     [sfsim.quaternion :refer (quaternion rotate-vector rotation orthogonal)]
-    [sfsim.util :refer (N N0)])
+    [sfsim.util :refer (N N0 floats?)])
   (:import
     [fastmath.vector
      Vec3]
@@ -115,7 +115,7 @@
 
 (defn projection-matrix
   "Compute OpenGL projection matrix (frustum)"
-  {:malli/schema [:=> [:cat :int :int :double :double :double] fmat4]}
+  {:malli/schema [:=> [:cat N N :double :double :double] fmat4]}
   [width height near far vertical-field-of-view]
   (let [dy (/ 1.0 (tan (* 0.5 ^double vertical-field-of-view)))
         dx (-> dy (* ^long height) (/ ^long width))
@@ -127,9 +127,14 @@
                0   0 -1  0)))
 
 
+(def nested-numbers
+  (m/schema [:schema {:registry {::nested-numbers [:sequential [:or number? [:fn #(instance? fastmath.vector.Vec3 %)] [:ref ::nested-numbers]]]}}
+             [:ref ::nested-numbers]]))
+
+
 (defn pack-matrices
   "Pack nested vector of matrices into float array"
-  {:malli/schema [:=> [:cat [:vector :some]] seqable?]}
+  {:malli/schema [:=> [:cat nested-numbers] floats?]}
   [array]
   (float-array (flatten array)))
 
@@ -240,7 +245,7 @@
 
 (defn- bounding-box-for-rotated-frustum
   "Determine bounding box for rotated frustum"
-  {:malli/schema [:=> [:cat fmat4 fmat4 fmat4 :double :double :double]]}
+  {:malli/schema [:=> [:cat fmat4 fmat4 fmat4 :double :double :double] bbox]}
   [camera-to-world light-matrix projection-matrix longest-shadow ndc1 ndc2]
   (let [corners         (frustum-corners projection-matrix ndc1 ndc2)
         rotated-corners (transform-point-list camera-to-world corners)
@@ -301,14 +306,17 @@
 
 (defn split-list
   "Get list of splits including z-far"
-  {:malli/schema [:=> [:cat :map :map] [:vector :double]]}
+  {:malli/schema [:=> [:cat [:map [:sfsim.opacity/mix :double] [:sfsim.opacity/num-steps N]]
+                       [:map [:sfsim.render/z-near :double] [:sfsim.render/z-far :double]]] [:vector :double]]}
   [{:sfsim.opacity/keys [^double mix ^long num-steps]} {:sfsim.render/keys [^double z-near ^double z-far]}]
   (mapv (partial split-mixed mix z-near z-far num-steps) (range (inc num-steps))))
 
 
 (defn shadow-matrix-cascade
   "Compute cascade of shadow matrices for view frustum"
-  {:malli/schema [:=> [:cat :map :map] [:vector shadow-box]]}
+  {:malli/schema [:=> [:cat [:map [:sfsim.opacity/num-steps N] [:sfsim.opacity/mix :double] [:sfsim.opacity/depth :double]]
+                       [:map [:sfsim.render/projection fmat4] [:sfsim.render/camera-to-world fmat4]
+                            [:sfsim.render/light-direction fvec3] [:sfsim.render/z-near :double] [:sfsim.render/z-far :double]]] [:vector shadow-box]]}
   [{:sfsim.opacity/keys [num-steps mix depth]} {:sfsim.render/keys [projection camera-to-world light-direction z-near z-far]}]
   (mapv (fn shadow-matrices-for-segment
           [^long idx]

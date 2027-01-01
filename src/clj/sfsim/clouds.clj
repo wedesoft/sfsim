@@ -36,7 +36,7 @@
 (set! *warn-on-reflection* true)
 
 
-(def cover-size 512)
+(def cover-size 2048)
 
 
 (defn cloud-noise
@@ -232,8 +232,8 @@
   "Shader for determining cloud density at specified point"
   {:malli/schema [:=> [:cat [:vector :double]] render/shaders]}
   [perlin-octaves]
-  [cloud-cover cloud-profile (sphere-noise "perlin_octaves") (shaders/lookup-3d "lookup_perlin" "perlin")
-   (shaders/noise-octaves "perlin_octaves" "lookup_perlin" perlin-octaves) (slurp "resources/shaders/clouds/cloud-base.glsl")])
+  [cloud-cover cloud-profile (sphere-noise "perlin_octaves") (shaders/lookup-3d-lod "lookup_perlin" "perlin")
+   (shaders/noise-octaves-lod "perlin_octaves" "lookup_perlin" perlin-octaves) (slurp "resources/shaders/clouds/cloud-base.glsl")])
 
 
 (defn cloud-density
@@ -346,8 +346,10 @@
   "Compute level of detail offset for sampling cloud textures"
   {:malli/schema [:=> [:cat :map :map :map] :double]}
   [render-config cloud-data render-vars]
+  ;; The cloud noise is sampled once per overlay pixel, so the level-of-detail
+  ;; has to be based on the overlay resolution, not the window resolution.
   (/ (log (/ (tan (* 0.5 ^double (:sfsim.render/vfov render-config)))
-             (* 0.5 ^long (:sfsim.render/window-height render-vars))
+             (* 0.5 ^long (:sfsim.render/overlay-height render-vars))
              (/ ^double (::detail-scale cloud-data) ^long worley-size))) (log 2.0)))
 
 
@@ -389,6 +391,7 @@
         bluenoise-data       #:sfsim.image{:width noise-size :height noise-size :data bluenoise-floats :channels 1}
         bluenoise            (make-float-texture-2d :sfsim.texture/nearest :sfsim.texture/repeat bluenoise-data)]
     (generate-mipmap worley)
+    (generate-mipmap perlin-worley)
     (assoc cloud-config
            ::worley worley
            ::perlin-worley perlin-worley

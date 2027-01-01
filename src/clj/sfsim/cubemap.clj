@@ -11,9 +11,10 @@
     [clojure.math :refer (cos sin sqrt floor atan2 round PI)]
     [fastmath.matrix :refer (mulv rotation-matrix-3d-y rotation-matrix-3d-z)]
     [fastmath.vector :refer (vec3 add mult div cross mag normalize)]
+    [malli.core :as m]
     [sfsim.image :refer (slurp-image get-pixel get-short)]
     [sfsim.matrix :refer (fvec3)]
-    [sfsim.util :refer (slurp-shorts tile-path sqr)])
+    [sfsim.util :refer (N0 slurp-shorts tile-path sqr)])
   (:import
     [clojure.lang
      Keyword]
@@ -23,6 +24,9 @@
 
 (set! *unchecked-math* :warn-on-boxed)
 (set! *warn-on-reflection* true)
+
+
+(def face (m/schema [:enum ::face0 ::face1 ::face2 ::face3 ::face4 ::face5]))
 
 
 (defn cube-map-x
@@ -69,7 +73,7 @@
 
 (defn determine-face
   "Determine which face a point gets projected on when projecting onto a cube"
-  {:malli/schema [:=> [:cat fvec3] :keyword]}
+  {:malli/schema [:=> [:cat fvec3] face]}
   ^Keyword [^Vec3 point]
   (let [[^double x ^double y ^double z] point]
     (cond
@@ -282,7 +286,7 @@
 
 (defn tile-center
   "Determine the 3D center of a cube map tile"
-  {:malli/schema [:=> [:cat :keyword :int :int :int :double] fvec3]}
+  {:malli/schema [:=> [:cat face N0 N0 N0 :double] fvec3]}
   [face level row column radius]
   (let [j (cube-coordinate level 3 row 1.0)
         i (cube-coordinate level 3 column 1.0)]

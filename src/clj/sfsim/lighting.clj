@@ -9,22 +9,67 @@
     (:require
       [comb.template :as template]
       [fastmath.matrix :refer (mulm inverse)]
+      [malli.core :as m]
       [sfsim.render :refer (make-program destroy-program setup-shadow-and-opacity-maps uniform-sampler uniform-float uniform-int
-                            use-program uniform-matrix4 uniform-vector3 setup-shadow-matrices use-textures)]
+                            use-program uniform-matrix4 uniform-vector3 setup-shadow-matrices use-textures) :as render]
       [sfsim.shaders :as shaders]
       [sfsim.atmosphere :as atmosphere]
       [sfsim.matrix :as matrix]
       [sfsim.model :as model]
       [sfsim.clouds :as clouds]
-      [sfsim.planet :as planet]))
+      [sfsim.planet :as planet]
+      [sfsim.quaternion :refer (quaternion)]
+      [sfsim.texture :as texture]
+      [sfsim.util :refer (N N0)]))
+
+
+(def lighting-data
+  (m/schema [:map [:sfsim.render/config render/render-config]
+             [:sfsim.planet/config planet/planet-config]
+             [:sfsim.opacity/data matrix/shadow-data]
+             [:sfsim.clouds/data clouds/cloud-data]
+             [:sfsim.atmosphere/luts atmosphere/atmosphere-luts]]))
+
+
+(def lighting-renderer
+  (m/schema [:map [::programs [:map-of :int :int]]
+             [::render-config render/render-config]
+             [::atmosphere-luts atmosphere/atmosphere-luts]]))
+
+
+(def geometry-buffers
+  (m/schema [:map [:sfsim.model/width N] [:sfsim.model/height N]
+             [:sfsim.model/depth texture/texture-2d]
+             [:sfsim.model/point-texture texture/texture-2d]
+             [:sfsim.model/normal-texture texture/texture-2d]
+             [:sfsim.model/diffuse-texture texture/texture-2d]
+             [:sfsim.model/metallic-texture texture/texture-2d]
+             [:sfsim.model/specular-texture texture/texture-2d]
+             [:sfsim.model/emissive-texture texture/texture-2d]]))
+
+
+(def cloud-render-vars
+  (m/schema [:map [:sfsim.render/window-width N] [:sfsim.render/window-height N]
+             [:sfsim.render/overlay-width N] [:sfsim.render/overlay-height N]
+             [:sfsim.render/overlay-projection matrix/fmat4]
+             [:sfsim.render/origin matrix/fvec3] [:sfsim.render/light-direction matrix/fvec3]
+             [:sfsim.render/amplification :double]
+             [:sfsim.render/camera-to-world matrix/fmat4] [:sfsim.render/camera-to-object matrix/fmat4]
+             [:sfsim.render/object-distance :double]]))
+
+
+(def cloud-geometry
+  (m/schema [:map [:sfsim.clouds/points :any] [:sfsim.clouds/distance :any]]))
 
 
 (defn fragment-lighting
+  {:malli/schema [:=> [:cat N0] :string]}
   [num-scene-shadows]
   (template/eval (slurp "resources/shaders/lighting/fragment.glsl") {:num-scene-shadows num-scene-shadows}))
 
 
 (defn make-lighting-program
+  {:malli/schema [:=> [:cat N0 N] :int]}
   [num-scene-shadows num-steps]
   (make-program :sfsim.render/vertex [shaders/vertex-passthrough]
                 :sfsim.render/fragment [(fragment-lighting num-scene-shadows) shaders/phong shaders/ray-sphere
@@ -37,6 +82,7 @@
 
 
 (defn setup-scene-shadows
+  {:malli/schema [:=> [:cat :int matrix/shadow-data N0 N0] :nil]}
   [program shadow-data texture-offset num-scene-shadows]
   (let [scene-shadow-size  (:sfsim.opacity/scene-shadow-size shadow-data)]
     (uniform-int program "scene_shadow_size" scene-shadow-size)
@@ -45,6 +91,7 @@
 
 
 (defn set-static-lighting-uniforms
+  {:malli/schema [:=> [:cat lighting-data :int N0] :nil]}
   [data program num-scene-shadows]
   (let [render-config       (:sfsim.render/config data)
         planet-config       (:sfsim.planet/config data)
@@ -72,6 +119,7 @@
 
 
 (defn make-lighting-renderer
+  {:malli/schema [:=> [:cat lighting-data] lighting-renderer]}
   [data]
   (let [render-config       (:sfsim.render/config data)
         shadow-config       (:sfsim.opacity/data data)
@@ -87,12 +135,16 @@
 
 
 (defn destroy-lighting-renderer
+  {:malli/schema [:=> [:cat lighting-renderer] :nil]}
   [renderer]
   (doseq [program (vals (::programs renderer))]
     (destroy-program program)))
 
 
 (defn set-dynamic-lighting-uniforms
+  {:malli/schema [:=> [:cat lighting-renderer N N matrix/fvec3 quaternion matrix/fvec3 render/render-vars
+                       cloud-render-vars planet/shadow-vars cloud-geometry :any
+                       [:sequential model/scene-shadow] :double :double] :nil]}
   [lighting-renderer width height camera-position camera-orientation light-direction planet-render-vars
    cloud-render-vars shadow-vars cloud-geometry clouds object-shadows tint desaturation]
   (let [program           ((::programs lighting-renderer) (count object-shadows))
@@ -136,6 +188,9 @@
 
 
 (defn render-lighting
+  {:malli/schema [:=> [:cat lighting-renderer N N geometry-buffers matrix/shadow-data matrix/fvec3 quaternion
+                       matrix/fvec3 render/render-vars cloud-render-vars planet/shadow-vars cloud-geometry :any
+                       [:sequential model/scene-shadow] :boolean] :nil]}
   [lighting-renderer width height geometry-buffers shadow-config camera-position camera-orientation
    light-direction planet-render-vars cloud-render-vars shadow-vars cloud-geometry clouds object-shadows
    darken]

@@ -12,7 +12,6 @@
     [fastmath.matrix :refer (inverse)]
     [fastmath.vector :refer (vec3 mag normalize add sub div dot mult emult) :as fv]
     [malli.core :as m]
-    [sfsim.interpolate :refer (interpolation-space)]
     [sfsim.matrix :refer (fvec3 projection-matrix)]
     [sfsim.units :refer (rankin foot pound-force slugs)]
     [sfsim.ray :refer (integral-ray ray)]
@@ -312,7 +311,11 @@
 
 (defn transmittance-space
   "Create transformations for interpolating transmittance function"
-  {:malli/schema [:=> [:cat atmosphere [:tuple N N]] interpolation-space]}
+  {:malli/schema [:=> [:cat atmosphere [:tuple N N]]
+                   [:map [:sfsim.interpolate/shape [:tuple N N]]
+                         [:sfsim.interpolate/forward [:=> [:cat fvec3 fvec3 :boolean] [:tuple :double :double]]]
+                         [:sfsim.interpolate/backward
+                          [:=> [:cat :double :double] [:tuple fvec3 fvec3 :boolean]]]]]}
   [planet shape]
   #:sfsim.interpolate{:shape shape
                       :forward (transmittance-forward planet shape)
@@ -358,7 +361,10 @@
 
 (defn surface-radiance-space
   "Create transformations for interpolating surface-radiance function"
-  {:malli/schema [:=> [:cat atmosphere [:tuple N N]] interpolation-space]}
+  {:malli/schema [:=> [:cat atmosphere [:tuple N N]]
+                   [:map [:sfsim.interpolate/shape [:tuple N N]]
+                         [:sfsim.interpolate/forward [:=> [:cat fvec3 fvec3] [:tuple :double :double]]]
+                         [:sfsim.interpolate/backward [:=> [:cat :double :double] [:tuple fvec3 fvec3]]]]]}
   [planet shape]
   #:sfsim.interpolate{:shape shape
                       :forward (surface-radiance-forward planet shape)
@@ -414,7 +420,12 @@
 
 (defn ray-scatter-space
   "Create transformation for interpolating ray scatter function"
-  {:malli/schema [:=> [:cat atmosphere [:tuple N N N N]] interpolation-space]}
+  {:malli/schema [:=> [:cat atmosphere [:tuple N N N N]]
+                   [:map [:sfsim.interpolate/shape [:tuple N N N N]]
+                         [:sfsim.interpolate/forward
+                          [:=> [:cat fvec3 fvec3 fvec3 :boolean] [:tuple :double :double :double :double]]]
+                         [:sfsim.interpolate/backward
+                          [:=> [:cat :double :double :double :double] [:tuple fvec3 fvec3 fvec3 :boolean]]]]]}
   [planet shape]
   #:sfsim.interpolate {:shape shape :forward (ray-scatter-forward planet shape) :backward (ray-scatter-backward planet shape)})
 

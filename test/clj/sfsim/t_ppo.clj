@@ -1,5 +1,7 @@
 (ns sfsim.t-ppo
     (:require
+      [malli.dev.pretty :as pretty]
+      [malli.instrument :as mi]
       [midje.sweet :refer :all]
       ; [libpython-clj2.python :refer (py.) :as py]
       [sfsim.environment :refer (Environment)]
@@ -8,6 +10,10 @@
 
 
 (comment  ; Disabled under Windows
+
+(mi/collect! {:ns (all-ns)})
+(mi/instrument! {:report (pretty/thrower)})
+
 
 (defrecord TestEnvironment [state]
   Environment
