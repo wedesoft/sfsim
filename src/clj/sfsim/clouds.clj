@@ -36,7 +36,7 @@
 (set! *warn-on-reflection* true)
 
 
-(def cover-size 512)
+(def cover-size 2048)
 
 
 (defn cloud-noise

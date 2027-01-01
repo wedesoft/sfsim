@@ -67,8 +67,8 @@
                                                :sfsim.clouds/worley-north worley-north
                                                :sfsim.clouds/worley-cover worley-cover
                                                :sfsim.clouds/flow-octaves [0.5 0.25 0.125]
-                                               :sfsim.clouds/cloud-octaves [0.25 0.25 0.125 0.125 0.0625 0.0625]
-                                               :sfsim.clouds/whirl 1.0
+                                               :sfsim.clouds/cloud-octaves [0.175 0.158 0.142 0.128 0.115 0.14 0.093 0.084]
+                                               :sfsim.clouds/whirl 2.0
                                                :sfsim.clouds/prevailing 0.0
                                                :sfsim.clouds/curl-scale 2.0
                                                :sfsim.clouds/cover-scale 1.0
