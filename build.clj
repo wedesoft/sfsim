@@ -71,7 +71,7 @@
                                                :sfsim.clouds/whirl 2.0
                                                :sfsim.clouds/prevailing 0.0
                                                :sfsim.clouds/curl-scale 2.0
-                                               :sfsim.clouds/cover-scale 1.0
+                                               :sfsim.clouds/cover-scale 0.5
                                                :sfsim.clouds/num-iterations 50
                                                :sfsim.clouds/flow-scale 6e-3)]
       (doseq [i (range 6)]
