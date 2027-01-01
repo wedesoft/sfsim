@@ -31,7 +31,7 @@
     (org.lwjgl.glfw
       GLFW)
    (org.lwjgl.opengl
-      GL11 GL30)))
+      GL11)))
 
 
 (mi/collect! {:ns (all-ns)})
@@ -1348,16 +1348,20 @@ void main()
 
 
 (facts "Test level-of-detail offset computation"
-       (lod-offset {:sfsim.render/vfov (/ PI 2)} {:sfsim.clouds/detail-scale worley-size} {:sfsim.render/window-height 1})
+       (lod-offset {:sfsim.render/vfov (/ PI 2)} {:sfsim.clouds/detail-scale worley-size} {:sfsim.render/overlay-height 1})
        => (roughly 1.0 1e-5)
-       (lod-offset {:sfsim.render/vfov (/ PI 2)} {:sfsim.clouds/detail-scale worley-size} {:sfsim.render/window-height 1024})
+       (lod-offset {:sfsim.render/vfov (/ PI 2)} {:sfsim.clouds/detail-scale worley-size} {:sfsim.render/overlay-height 1024})
        => (roughly -9.0 1e-5)
        (lod-offset {:sfsim.render/vfov (/ PI 2)} {:sfsim.clouds/detail-scale (/ worley-size 2)}
-                   {:sfsim.render/window-height 1})
+                   {:sfsim.render/overlay-height 1})
        => (roughly 2.0 1e-5)
        (lod-offset {:sfsim.render/vfov (* 2 (atan 2))} {:sfsim.clouds/detail-scale worley-size}
-                   {:sfsim.render/window-height 1})
-       => (roughly 2.0 1e-5))
+                   {:sfsim.render/overlay-height 1})
+       => (roughly 2.0 1e-5)
+       ;; The offset must be based on the (subsampled) overlay height, not the window height
+       (lod-offset {:sfsim.render/vfov (/ PI 2)} {:sfsim.clouds/detail-scale worley-size}
+                   {:sfsim.render/window-height 1024 :sfsim.render/overlay-height 1})
+       => (roughly 1.0 1e-5))
 
 
 (def environmental-shading-probe

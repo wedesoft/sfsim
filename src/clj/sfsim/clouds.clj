@@ -346,8 +346,10 @@
   "Compute level of detail offset for sampling cloud textures"
   {:malli/schema [:=> [:cat :map :map :map] :double]}
   [render-config cloud-data render-vars]
+  ;; The cloud noise is sampled once per overlay pixel, so the level-of-detail
+  ;; has to be based on the overlay resolution, not the window resolution.
   (/ (log (/ (tan (* 0.5 ^double (:sfsim.render/vfov render-config)))
-             (* 0.5 ^long (:sfsim.render/window-height render-vars))
+             (* 0.5 ^long (:sfsim.render/overlay-height render-vars))
              (/ ^double (::detail-scale cloud-data) ^long worley-size))) (log 2.0)))
 
 
