@@ -232,8 +232,8 @@
   "Shader for determining cloud density at specified point"
   {:malli/schema [:=> [:cat [:vector :double]] render/shaders]}
   [perlin-octaves]
-  [cloud-cover cloud-profile (sphere-noise "perlin_octaves") (shaders/lookup-3d "lookup_perlin" "perlin")
-   (shaders/noise-octaves "perlin_octaves" "lookup_perlin" perlin-octaves) (slurp "resources/shaders/clouds/cloud-base.glsl")])
+  [cloud-cover cloud-profile (sphere-noise "perlin_octaves") (shaders/lookup-3d-lod "lookup_perlin" "perlin")
+   (shaders/noise-octaves-lod "perlin_octaves" "lookup_perlin" perlin-octaves) (slurp "resources/shaders/clouds/cloud-base.glsl")])
 
 
 (defn cloud-density
@@ -391,6 +391,7 @@
         bluenoise-data       #:sfsim.image{:width noise-size :height noise-size :data bluenoise-floats :channels 1}
         bluenoise            (make-float-texture-2d :sfsim.texture/nearest :sfsim.texture/repeat bluenoise-data)]
     (generate-mipmap worley)
+    (generate-mipmap perlin-worley)
     (assoc cloud-config
            ::worley worley
            ::perlin-worley perlin-worley
